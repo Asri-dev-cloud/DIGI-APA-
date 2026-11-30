@@ -20,7 +20,7 @@ export async function authenticateToken(req, res, next) {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     const [rows] = await pool.query(
-      'SELECT id, store_id, name, email, role, is_active FROM users WHERE id = ? AND store_id = ? LIMIT 1',
+      'SELECT id, id_toko AS store_id, nama AS name, email, peran AS role, aktif AS is_active FROM pengguna WHERE id = ? AND id_toko = ? LIMIT 1',
       [decoded.id, decoded.store_id]
     );
 

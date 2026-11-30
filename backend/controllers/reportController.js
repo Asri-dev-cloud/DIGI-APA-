@@ -29,7 +29,7 @@ function formatRupiah(value) {
 
 async function fetchReportData(storeId, month, year) {
   const [storeRows] = await pool.query(
-    'SELECT id, name, logo_url, address, phone, currency FROM stores WHERE id = ? LIMIT 1',
+    'SELECT id, nama AS name, url_logo AS logo_url, alamat AS address, telepon AS phone, mata_uang AS currency FROM toko WHERE id = ? LIMIT 1',
     [storeId]
   );
   const store = storeRows[0] || {
@@ -41,13 +41,13 @@ async function fetchReportData(storeId, month, year) {
 
   const [summaryRows] = await pool.query(
     `SELECT
-       COALESCE(SUM(CASE WHEN type = 'in' THEN amount ELSE 0 END), 0) AS total_income,
-       COALESCE(SUM(CASE WHEN type = 'out' THEN amount ELSE 0 END), 0) AS total_expense,
-       COALESCE(SUM(CASE WHEN type = 'transfer' THEN amount ELSE 0 END), 0) AS total_transfer
-     FROM transactions
-     WHERE store_id = ?
-       AND MONTH(transaction_date) = ?
-       AND YEAR(transaction_date) = ?`,
+       COALESCE(SUM(CASE WHEN tipe = 'in' THEN nominal ELSE 0 END), 0) AS total_income,
+       COALESCE(SUM(CASE WHEN tipe = 'out' THEN nominal ELSE 0 END), 0) AS total_expense,
+       COALESCE(SUM(CASE WHEN tipe = 'transfer' THEN nominal ELSE 0 END), 0) AS total_transfer
+     FROM transaksi
+     WHERE id_toko = ?
+       AND MONTH(tanggal_transaksi) = ?
+       AND YEAR(tanggal_transaksi) = ?`,
     [storeId, month, year]
   );
 
@@ -57,34 +57,34 @@ async function fetchReportData(storeId, month, year) {
   const netProfit = totalIncome - totalExpense;
 
   const [categoryBreakdown] = await pool.query(
-    `SELECT COALESCE(c.name, 'Tanpa Kategori') AS category_name,
-            t.type,
-            SUM(t.amount) AS total
-     FROM transactions t
-     LEFT JOIN categories c ON c.id = t.category_id
-     WHERE t.store_id = ?
-       AND t.type IN ('in', 'out')
-       AND MONTH(t.transaction_date) = ?
-       AND YEAR(t.transaction_date) = ?
-     GROUP BY c.name, t.type
-     ORDER BY t.type ASC, total DESC`,
+    `SELECT COALESCE(c.nama, 'Tanpa Kategori') AS category_name,
+            t.tipe AS type,
+            SUM(t.nominal) AS total
+     FROM transaksi t
+     LEFT JOIN kategori c ON c.id = t.id_kategori
+     WHERE t.id_toko = ?
+       AND t.tipe IN ('in', 'out')
+       AND MONTH(t.tanggal_transaksi) = ?
+       AND YEAR(t.tanggal_transaksi) = ?
+     GROUP BY c.nama, t.tipe
+     ORDER BY t.tipe ASC, total DESC`,
     [storeId, month, year]
   );
 
   const [transactions] = await pool.query(
-    `SELECT DATE_FORMAT(t.transaction_date, '%Y-%m-%d') AS transaction_date,
-            t.type,
-            t.amount,
-            t.description,
-            w.name AS wallet_name,
-            COALESCE(c.name, IF(t.type = 'transfer', 'Transfer Dompet', 'Tanpa Kategori')) AS category_name
-     FROM transactions t
-     JOIN wallets w ON w.id = t.wallet_id
-     LEFT JOIN categories c ON c.id = t.category_id
-     WHERE t.store_id = ?
-       AND MONTH(t.transaction_date) = ?
-       AND YEAR(t.transaction_date) = ?
-     ORDER BY t.transaction_date ASC, t.id ASC`,
+    `SELECT DATE_FORMAT(t.tanggal_transaksi, '%Y-%m-%d') AS transaction_date,
+            t.tipe AS type,
+            t.nominal AS amount,
+            t.keterangan AS description,
+            w.nama AS wallet_name,
+            COALESCE(c.nama, IF(t.tipe = 'transfer', 'Transfer Dompet', 'Tanpa Kategori')) AS category_name
+     FROM transaksi t
+     JOIN dompet w ON w.id = t.id_dompet
+     LEFT JOIN kategori c ON c.id = t.id_kategori
+     WHERE t.id_toko = ?
+       AND MONTH(t.tanggal_transaksi) = ?
+       AND YEAR(t.tanggal_transaksi) = ?
+     ORDER BY t.tanggal_transaksi ASC, t.id ASC`,
     [storeId, month, year]
   );
 
@@ -406,17 +406,19 @@ export async function getDashboardAnalytics(req, res) {
       [budgets],
       [bills],
     ] = await Promise.all([
-      pool.query('SELECT id, name, logo_url, address, phone, currency FROM stores WHERE id = ? LIMIT 1', [storeId]),
-      pool.query('SELECT id, name, type, balance FROM wallets WHERE store_id = ?', [storeId]),
-      pool.query('SELECT id, name, type FROM categories WHERE store_id = ?', [storeId]),
+      pool.query('SELECT id, nama AS name, url_logo AS logo_url, alamat AS address, telepon AS phone, mata_uang AS currency FROM toko WHERE id = ? LIMIT 1', [storeId]),
+      pool.query('SELECT id, nama AS name, tipe AS type, saldo AS balance FROM dompet WHERE id_toko = ?', [storeId]),
+      pool.query('SELECT id, nama AS name, tipe AS type FROM kategori WHERE id_toko = ?', [storeId]),
       pool.query(
-        `SELECT id, store_id, wallet_id, to_wallet_id, category_id, user_id, type, amount, description, receipt_url,
-                DATE_FORMAT(transaction_date, '%Y-%m-%d') AS transaction_date, created_at
-         FROM transactions WHERE store_id = ?`,
+        `SELECT id, id_toko AS store_id, id_dompet AS wallet_id, id_dompet_tujuan AS to_wallet_id,
+                id_kategori AS category_id, id_pengguna AS user_id, tipe AS type, nominal AS amount,
+                keterangan AS description, url_nota AS receipt_url,
+                DATE_FORMAT(tanggal_transaksi, '%Y-%m-%d') AS transaction_date, dibuat_pada AS created_at
+         FROM transaksi WHERE id_toko = ?`,
         [storeId]
       ),
-      pool.query('SELECT id FROM budgets WHERE store_id = ?', [storeId]),
-      pool.query('SELECT id, store_id, title, amount, due_day, is_active FROM recurring_bills WHERE store_id = ?', [storeId]),
+      pool.query('SELECT id FROM anggaran WHERE id_toko = ?', [storeId]),
+      pool.query('SELECT id, id_toko AS store_id, judul AS title, nominal AS amount, tanggal_jatuh_tempo AS due_day, aktif AS is_active FROM tagihan_rutin WHERE id_toko = ?', [storeId]),
     ]);
 
     const store = storeRows[0] || {};
@@ -540,13 +542,15 @@ export async function getCashFlowReport(req, res) {
     const periodEnd = toIsoDate(new Date(year, month, 0));
 
     const [[storeRows], [wallets], [categories], [allTx]] = await Promise.all([
-      pool.query('SELECT id, name, logo_url, address, phone, currency FROM stores WHERE id = ? LIMIT 1', [storeId]),
-      pool.query('SELECT id, name, type, balance FROM wallets WHERE store_id = ?', [storeId]),
-      pool.query('SELECT id, name, type FROM categories WHERE store_id = ?', [storeId]),
+      pool.query('SELECT id, nama AS name, url_logo AS logo_url, alamat AS address, telepon AS phone, mata_uang AS currency FROM toko WHERE id = ? LIMIT 1', [storeId]),
+      pool.query('SELECT id, nama AS name, tipe AS type, saldo AS balance FROM dompet WHERE id_toko = ?', [storeId]),
+      pool.query('SELECT id, nama AS name, tipe AS type FROM kategori WHERE id_toko = ?', [storeId]),
       pool.query(
-        `SELECT id, store_id, wallet_id, to_wallet_id, category_id, user_id, type, amount, description, receipt_url,
-                DATE_FORMAT(transaction_date, '%Y-%m-%d') AS transaction_date, created_at
-         FROM transactions WHERE store_id = ?`,
+        `SELECT id, id_toko AS store_id, id_dompet AS wallet_id, id_dompet_tujuan AS to_wallet_id,
+                id_kategori AS category_id, id_pengguna AS user_id, tipe AS type, nominal AS amount,
+                keterangan AS description, url_nota AS receipt_url,
+                DATE_FORMAT(tanggal_transaksi, '%Y-%m-%d') AS transaction_date, dibuat_pada AS created_at
+         FROM transaksi WHERE id_toko = ?`,
         [storeId]
       ),
     ]);
@@ -630,13 +634,15 @@ export async function getCategoryLedger(req, res) {
     const prefix = `${year}-${String(month).padStart(2, '0')}`;
 
     const [[storeRows], [wallets], [categories], [allTx]] = await Promise.all([
-      pool.query('SELECT id, name, logo_url, address, phone, currency FROM stores WHERE id = ? LIMIT 1', [storeId]),
-      pool.query('SELECT id, name FROM wallets WHERE store_id = ?', [storeId]),
-      pool.query('SELECT id, name, type FROM categories WHERE store_id = ?', [storeId]),
+      pool.query('SELECT id, nama AS name, url_logo AS logo_url, alamat AS address, telepon AS phone, mata_uang AS currency FROM toko WHERE id = ? LIMIT 1', [storeId]),
+      pool.query('SELECT id, nama AS name FROM dompet WHERE id_toko = ?', [storeId]),
+      pool.query('SELECT id, nama AS name, tipe AS type FROM kategori WHERE id_toko = ?', [storeId]),
       pool.query(
-        `SELECT id, store_id, wallet_id, to_wallet_id, category_id, user_id, type, amount, description, receipt_url,
-                DATE_FORMAT(transaction_date, '%Y-%m-%d') AS transaction_date, created_at
-         FROM transactions WHERE store_id = ?`,
+        `SELECT id, id_toko AS store_id, id_dompet AS wallet_id, id_dompet_tujuan AS to_wallet_id,
+                id_kategori AS category_id, id_pengguna AS user_id, tipe AS type, nominal AS amount,
+                keterangan AS description, url_nota AS receipt_url,
+                DATE_FORMAT(tanggal_transaksi, '%Y-%m-%d') AS transaction_date, dibuat_pada AS created_at
+         FROM transaksi WHERE id_toko = ?`,
         [storeId]
       ),
     ]);
@@ -702,13 +708,13 @@ export async function getAgingReport(req, res) {
   try {
     const storeId = req.user.store_id;
     const [[storeRows], [debts]] = await Promise.all([
-      pool.query('SELECT id, name, logo_url, address, phone, currency FROM stores WHERE id = ? LIMIT 1', [storeId]),
+      pool.query('SELECT id, nama AS name, url_logo AS logo_url, alamat AS address, telepon AS phone, mata_uang AS currency FROM toko WHERE id = ? LIMIT 1', [storeId]),
       pool.query(
-        `SELECT id, store_id, type, contact_name, contact_phone,
-                total_amount, remaining_amount,
-                DATE_FORMAT(due_date, '%Y-%m-%d') AS due_date,
-                status, description, created_at
-         FROM debts WHERE store_id = ?`,
+        `SELECT id, id_toko AS store_id, tipe AS type, nama_kontak AS contact_name, telepon_kontak AS contact_phone,
+                total_nominal AS total_amount, sisa_nominal AS remaining_amount,
+                DATE_FORMAT(jatuh_tempo, '%Y-%m-%d') AS due_date,
+                status, keterangan AS description, dibuat_pada AS created_at
+         FROM hutang_piutang WHERE id_toko = ?`,
         [storeId]
       ),
     ]);

@@ -4,7 +4,7 @@ import { logAudit } from '../utils/audit.js';
 export async function getStoreProfile(req, res) {
   try {
     const [rows] = await pool.query(
-      'SELECT id, name, logo_url, address, phone, currency, updated_at FROM stores WHERE id = ? LIMIT 1',
+      'SELECT id, nama AS name, url_logo AS logo_url, alamat AS address, telepon AS phone, mata_uang AS currency, diperbarui_pada AS updated_at FROM toko WHERE id = ? LIMIT 1',
       [req.user.store_id]
     );
 
@@ -27,7 +27,7 @@ export async function updateStoreProfile(req, res) {
     }
 
     const [currentRows] = await pool.query(
-      'SELECT logo_url FROM stores WHERE id = ? LIMIT 1',
+      'SELECT url_logo AS logo_url FROM toko WHERE id = ? LIMIT 1',
       [req.user.store_id]
     );
     if (!currentRows.length) {
@@ -39,8 +39,8 @@ export async function updateStoreProfile(req, res) {
       : currentRows[0].logo_url;
 
     await pool.query(
-      `UPDATE stores
-       SET name = ?, logo_url = ?, address = ?, phone = ?, currency = ?
+      `UPDATE toko
+       SET nama = ?, url_logo = ?, alamat = ?, telepon = ?, mata_uang = ?
        WHERE id = ?`,
       [
         String(name).trim(),
@@ -62,7 +62,7 @@ export async function updateStoreProfile(req, res) {
     });
 
     const [updated] = await pool.query(
-      'SELECT id, name, logo_url, address, phone, currency, updated_at FROM stores WHERE id = ?',
+      'SELECT id, nama AS name, url_logo AS logo_url, alamat AS address, telepon AS phone, mata_uang AS currency, diperbarui_pada AS updated_at FROM toko WHERE id = ?',
       [req.user.store_id]
     );
 
@@ -98,7 +98,7 @@ export async function seedDemoData(req, res) {
     await withTransaction(async (conn) => {
       // 1. Ensure wallets exist
       const [existingWallets] = await conn.query(
-        'SELECT id, name, type, balance FROM wallets WHERE store_id = ?',
+        'SELECT id, nama AS name, tipe AS type, saldo AS balance FROM dompet WHERE id_toko = ?',
         [storeId]
       );
       let cashWalletId = existingWallets.find((w) => w.type === 'cash')?.id;
@@ -107,21 +107,21 @@ export async function seedDemoData(req, res) {
 
       if (!cashWalletId) {
         const [ins] = await conn.query(
-          'INSERT INTO wallets (store_id, name, type, balance) VALUES (?, ?, ?, ?)',
+          'INSERT INTO dompet (id_toko, nama, tipe, saldo) VALUES (?, ?, ?, ?)',
           [storeId, 'Kas Tunai', 'cash', 0]
         );
         cashWalletId = ins.insertId;
       }
       if (!bankWalletId) {
         const [ins] = await conn.query(
-          'INSERT INTO wallets (store_id, name, type, balance) VALUES (?, ?, ?, ?)',
+          'INSERT INTO dompet (id_toko, nama, tipe, saldo) VALUES (?, ?, ?, ?)',
           [storeId, 'BCA Bisnis', 'bank', 0]
         );
         bankWalletId = ins.insertId;
       }
       if (!ewalletId) {
         const [ins] = await conn.query(
-          'INSERT INTO wallets (store_id, name, type, balance) VALUES (?, ?, ?, ?)',
+          'INSERT INTO dompet (id_toko, nama, tipe, saldo) VALUES (?, ?, ?, ?)',
           [storeId, 'QRIS Toko', 'ewallet', 0]
         );
         ewalletId = ins.insertId;
@@ -129,7 +129,7 @@ export async function seedDemoData(req, res) {
 
       // 2. Fetch categories
       const [cats] = await conn.query(
-        'SELECT id, name, type FROM categories WHERE store_id = ?',
+        'SELECT id, nama AS name, tipe AS type FROM kategori WHERE id_toko = ?',
         [storeId]
       );
       const findCat = (keyword, type) =>
@@ -147,7 +147,7 @@ export async function seedDemoData(req, res) {
 
       // 3. Seed Contacts if empty
       const [existingContacts] = await conn.query(
-        'SELECT id FROM contacts WHERE store_id = ?',
+        'SELECT id FROM kontak WHERE id_toko = ?',
         [storeId]
       );
       if (!existingContacts.length) {
@@ -159,7 +159,7 @@ export async function seedDemoData(req, res) {
         ];
         for (const c of sampleContacts) {
           await conn.query(
-            'INSERT INTO contacts (store_id, name, type, phone, email, address, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO kontak (id_toko, nama, tipe, telepon, email, alamat, catatan) VALUES (?, ?, ?, ?, ?, ?, ?)',
             [storeId, ...c]
           );
         }
@@ -167,9 +167,11 @@ export async function seedDemoData(req, res) {
 
       // 4. Seed Transactions across last 5 months + this month
       const [existingTx] = await conn.query(
-        `SELECT id, store_id, wallet_id, to_wallet_id, category_id, user_id, type, amount, description, receipt_url,
-                DATE_FORMAT(transaction_date, '%Y-%m-%d') AS transaction_date, created_at
-         FROM transactions WHERE store_id = ?`,
+        `SELECT id, id_toko AS store_id, id_dompet AS wallet_id, id_dompet_tujuan AS to_wallet_id,
+                id_kategori AS category_id, id_pengguna AS user_id, tipe AS type, nominal AS amount,
+                keterangan AS description, url_nota AS receipt_url,
+                DATE_FORMAT(tanggal_transaksi, '%Y-%m-%d') AS transaction_date, dibuat_pada AS created_at
+         FROM transaksi WHERE id_toko = ?`,
         [storeId]
       );
 
@@ -200,7 +202,7 @@ export async function seedDemoData(req, res) {
         const walletDeltas = new Map();
         for (const tx of sampleTxs) {
           await conn.query(
-            `INSERT INTO transactions (store_id, wallet_id, category_id, user_id, type, amount, description, transaction_date)
+            `INSERT INTO transaksi (id_toko, id_dompet, id_kategori, id_pengguna, tipe, nominal, keterangan, tanggal_transaksi)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             [storeId, tx.wid, tx.cid, userId, tx.type, tx.amount, tx.desc, tx.date]
           );
@@ -210,7 +212,7 @@ export async function seedDemoData(req, res) {
 
         // Wallet transfer example
         await conn.query(
-          `INSERT INTO transactions (store_id, wallet_id, to_wallet_id, category_id, user_id, type, amount, description, transaction_date)
+          `INSERT INTO transaksi (id_toko, id_dompet, id_dompet_tujuan, id_kategori, id_pengguna, tipe, nominal, keterangan, tanggal_transaksi)
            VALUES (?, ?, ?, NULL, ?, 'transfer', ?, ?, ?)`,
           [storeId, cashWalletId, bankWalletId, userId, 1500000, 'Setor tunai hasil jualan ke BCA Bisnis', isoDaysAgo(2)]
         );
@@ -219,7 +221,7 @@ export async function seedDemoData(req, res) {
 
         for (const [wid, delta] of walletDeltas.entries()) {
           await conn.query(
-            'UPDATE wallets SET balance = balance + ? WHERE id = ? AND store_id = ?',
+            'UPDATE dompet SET saldo = saldo + ? WHERE id = ? AND id_toko = ?',
             [delta, wid, storeId]
           );
         }
@@ -227,34 +229,34 @@ export async function seedDemoData(req, res) {
 
       // 5. Seed Debts if empty
       const [existingDebts] = await conn.query(
-        'SELECT id FROM debts WHERE store_id = ?',
+        'SELECT id FROM hutang_piutang WHERE id_toko = ?',
         [storeId]
       );
       if (!existingDebts.length) {
         const [d1] = await conn.query(
-          `INSERT INTO debts (store_id, type, contact_name, contact_phone, total_amount, remaining_amount, due_date, status, description)
+          `INSERT INTO hutang_piutang (id_toko, tipe, nama_kontak, telepon_kontak, total_nominal, sisa_nominal, jatuh_tempo, status, keterangan)
            VALUES (?, ?, ?, ?, ?, ?, ?, 'unpaid', ?)`,
           [storeId, 'receivable', 'Ibu Sari (Reseller)', '081234567891', 750000, 750000, isoDaysFromNow(7), 'Pesanan 60 box Surabi Kinca']
         );
         // Record partial payment on d1 so progress bar is visible
         await conn.query(
-          `INSERT INTO debt_payments (store_id, debt_id, wallet_id, amount, payment_date, note)
+          `INSERT INTO pembayaran_hutang (id_toko, id_hutang, id_dompet, nominal, tanggal_bayar, catatan)
            VALUES (?, ?, ?, ?, ?, ?)`,
           [storeId, d1.insertId, cashWalletId, 300000, isoDaysAgo(2), 'DP 40% pesanan']
         );
         await conn.query(
-          'UPDATE debts SET remaining_amount = ?, status = ? WHERE id = ? AND store_id = ?',
+          'UPDATE hutang_piutang SET sisa_nominal = ?, status = ? WHERE id = ? AND id_toko = ?',
           [450000, 'partial', d1.insertId, storeId]
         );
 
         await conn.query(
-          `INSERT INTO debts (store_id, type, contact_name, contact_phone, total_amount, remaining_amount, due_date, status, description)
+          `INSERT INTO hutang_piutang (id_toko, tipe, nama_kontak, telepon_kontak, total_nominal, sisa_nominal, jatuh_tempo, status, keterangan)
            VALUES (?, ?, ?, ?, ?, ?, ?, 'unpaid', ?)`,
           [storeId, 'receivable', 'Warung Berkah', '081398765432', 420000, 420000, isoDaysAgo(5), 'Titip jual minggu ke-2']
         );
 
         await conn.query(
-          `INSERT INTO debts (store_id, type, contact_name, contact_phone, total_amount, remaining_amount, due_date, status, description)
+          `INSERT INTO hutang_piutang (id_toko, tipe, nama_kontak, telepon_kontak, total_nominal, sisa_nominal, jatuh_tempo, status, keterangan)
            VALUES (?, ?, ?, ?, ?, ?, ?, 'unpaid', ?)`,
           [storeId, 'payable', 'CV Tepung Nusantara', '081122334455', 1100000, 1100000, isoDaysFromNow(10), 'Tempo bahan tepung 10 karung']
         );
@@ -265,37 +267,37 @@ export async function seedDemoData(req, res) {
       const month = now.getMonth() + 1;
       const year = now.getFullYear();
       const [existingBudgets] = await conn.query(
-        'SELECT id FROM budgets WHERE store_id = ?',
+        'SELECT id FROM anggaran WHERE id_toko = ?',
         [storeId]
       );
       if (!existingBudgets.length) {
         if (catBahan) {
           await conn.query(
-            `INSERT INTO budgets (store_id, category_id, amount_limit, month, year)
-             VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE amount_limit = VALUES(amount_limit)`,
+            `INSERT INTO anggaran (id_toko, id_kategori, batas_nominal, bulan, tahun)
+             VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE batas_nominal = VALUES(batas_nominal)`,
             [storeId, catBahan, 3000000, month, year]
           );
         }
         if (catOps) {
           await conn.query(
-            `INSERT INTO budgets (store_id, category_id, amount_limit, month, year)
-             VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE amount_limit = VALUES(amount_limit)`,
+            `INSERT INTO anggaran (id_toko, id_kategori, batas_nominal, bulan, tahun)
+             VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE batas_nominal = VALUES(batas_nominal)`,
             [storeId, catOps, 1000000, month, year]
           );
         }
       }
 
       const [existingBills] = await conn.query(
-        'SELECT id FROM recurring_bills WHERE store_id = ?',
+        'SELECT id FROM tagihan_rutin WHERE id_toko = ?',
         [storeId]
       );
       if (!existingBills.length) {
         await conn.query(
-          'INSERT INTO recurring_bills (store_id, title, amount, due_day, is_active) VALUES (?, ?, ?, ?, 1)',
+          'INSERT INTO tagihan_rutin (id_toko, judul, nominal, tanggal_jatuh_tempo, aktif) VALUES (?, ?, ?, ?, 1)',
           [storeId, 'Listrik PLN & Air Toko', 450000, 20]
         );
         await conn.query(
-          'INSERT INTO recurring_bills (store_id, title, amount, due_day, is_active) VALUES (?, ?, ?, ?, 1)',
+          'INSERT INTO tagihan_rutin (id_toko, judul, nominal, tanggal_jatuh_tempo, aktif) VALUES (?, ?, ?, ?, 1)',
           [storeId, 'Sewa Ruko / Kios Bulanan', 1500000, 5]
         );
       }

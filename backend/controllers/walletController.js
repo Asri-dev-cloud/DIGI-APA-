@@ -1,13 +1,16 @@
 import pool, { withTransaction } from '../config/db.js';
 import { logAudit } from '../utils/audit.js';
 
+const WALLET_COLS =
+  'id, id_toko AS store_id, nama AS name, tipe AS type, saldo AS balance, dibuat_pada AS created_at';
+
 export async function listWallets(req, res) {
   try {
     const [wallets] = await pool.query(
-      `SELECT id, store_id, name, type, balance, created_at
-       FROM wallets
-       WHERE store_id = ?
-       ORDER BY created_at ASC`,
+      `SELECT ${WALLET_COLS}
+       FROM dompet
+       WHERE id_toko = ?
+       ORDER BY dibuat_pada ASC`,
       [req.user.store_id]
     );
 
@@ -40,7 +43,7 @@ export async function createWallet(req, res) {
     }
 
     const [insert] = await pool.query(
-      'INSERT INTO wallets (store_id, name, type, balance) VALUES (?, ?, ?, ?)',
+      'INSERT INTO dompet (id_toko, nama, tipe, saldo) VALUES (?, ?, ?, ?)',
       [req.user.store_id, String(name).trim(), type, initialBalance]
     );
 
@@ -53,7 +56,7 @@ export async function createWallet(req, res) {
       details: { name: String(name).trim(), type, initialBalance },
     });
 
-    const [rows] = await pool.query('SELECT * FROM wallets WHERE id = ? AND store_id = ?', [
+    const [rows] = await pool.query(`SELECT ${WALLET_COLS} FROM dompet WHERE id = ? AND id_toko = ?`, [
       insert.insertId,
       req.user.store_id,
     ]);
@@ -82,7 +85,7 @@ export async function updateWallet(req, res) {
     }
 
     const [result] = await pool.query(
-      'UPDATE wallets SET name = ?, type = ? WHERE id = ? AND store_id = ?',
+      'UPDATE dompet SET nama = ?, tipe = ? WHERE id = ? AND id_toko = ?',
       [String(name).trim(), type, id, req.user.store_id]
     );
 
@@ -99,7 +102,7 @@ export async function updateWallet(req, res) {
       details: { name: String(name).trim(), type },
     });
 
-    const [rows] = await pool.query('SELECT * FROM wallets WHERE id = ? AND store_id = ?', [
+    const [rows] = await pool.query(`SELECT ${WALLET_COLS} FROM dompet WHERE id = ? AND id_toko = ?`, [
       id,
       req.user.store_id,
     ]);
@@ -120,7 +123,7 @@ export async function deleteWallet(req, res) {
     const { id } = req.params;
 
     const [txRefs] = await pool.query(
-      'SELECT id FROM transactions WHERE (wallet_id = ? OR to_wallet_id = ?) AND store_id = ? LIMIT 1',
+      'SELECT id FROM transaksi WHERE (id_dompet = ? OR id_dompet_tujuan = ?) AND id_toko = ? LIMIT 1',
       [id, id, req.user.store_id]
     );
     if (txRefs.length) {
@@ -131,7 +134,7 @@ export async function deleteWallet(req, res) {
     }
 
     const [result] = await pool.query(
-      'DELETE FROM wallets WHERE id = ? AND store_id = ?',
+      'DELETE FROM dompet WHERE id = ? AND id_toko = ?',
       [id, req.user.store_id]
     );
 
@@ -176,11 +179,11 @@ export async function transferBetweenWallets(req, res) {
 
     const txId = await withTransaction(async (conn) => {
       const [sourceRows] = await conn.query(
-        'SELECT id, name, balance FROM wallets WHERE id = ? AND store_id = ? FOR UPDATE',
+        'SELECT id, nama AS name, saldo AS balance FROM dompet WHERE id = ? AND id_toko = ? FOR UPDATE',
         [fromWalletId, req.user.store_id]
       );
       const [targetRows] = await conn.query(
-        'SELECT id, name, balance FROM wallets WHERE id = ? AND store_id = ? FOR UPDATE',
+        'SELECT id, nama AS name, saldo AS balance FROM dompet WHERE id = ? AND id_toko = ? FOR UPDATE',
         [toWalletId, req.user.store_id]
       );
 
@@ -196,12 +199,12 @@ export async function transferBetweenWallets(req, res) {
         throw err;
       }
 
-      await conn.query('UPDATE wallets SET balance = balance - ? WHERE id = ? AND store_id = ?', [
+      await conn.query('UPDATE dompet SET saldo = saldo - ? WHERE id = ? AND id_toko = ?', [
         transferAmount,
         fromWalletId,
         req.user.store_id,
       ]);
-      await conn.query('UPDATE wallets SET balance = balance + ? WHERE id = ? AND store_id = ?', [
+      await conn.query('UPDATE dompet SET saldo = saldo + ? WHERE id = ? AND id_toko = ?', [
         transferAmount,
         toWalletId,
         req.user.store_id,
@@ -213,8 +216,8 @@ export async function transferBetweenWallets(req, res) {
           : `Transfer ${sourceRows[0].name} → ${targetRows[0].name}`;
 
       const [insertTx] = await conn.query(
-        `INSERT INTO transactions
-         (store_id, wallet_id, to_wallet_id, category_id, user_id, type, amount, description, transaction_date)
+        `INSERT INTO transaksi
+         (id_toko, id_dompet, id_dompet_tujuan, id_kategori, id_pengguna, tipe, nominal, keterangan, tanggal_transaksi)
          VALUES (?, ?, ?, NULL, ?, 'transfer', ?, ?, ?)`,
         [
           req.user.store_id,
@@ -265,7 +268,7 @@ export async function getWalletMutations(req, res) {
     const { startDate, endDate } = req.query;
 
     const [walletRows] = await pool.query(
-      'SELECT * FROM wallets WHERE id = ? AND store_id = ?',
+      `SELECT ${WALLET_COLS} FROM dompet WHERE id = ? AND id_toko = ?`,
       [wid, storeId]
     );
     if (!walletRows.length) {
@@ -274,13 +277,15 @@ export async function getWalletMutations(req, res) {
     const wallet = walletRows[0];
 
     const [allTx] = await pool.query(
-      `SELECT id, store_id, wallet_id, to_wallet_id, category_id, user_id, type, amount, description, receipt_url,
-              DATE_FORMAT(transaction_date, '%Y-%m-%d') AS transaction_date, created_at
-       FROM transactions WHERE store_id = ?`,
+      `SELECT id, id_toko AS store_id, id_dompet AS wallet_id, id_dompet_tujuan AS to_wallet_id,
+              id_kategori AS category_id, id_pengguna AS user_id, tipe AS type, nominal AS amount,
+              keterangan AS description, url_nota AS receipt_url,
+              DATE_FORMAT(tanggal_transaksi, '%Y-%m-%d') AS transaction_date, dibuat_pada AS created_at
+       FROM transaksi WHERE id_toko = ?`,
       [storeId]
     );
-    const [wallets] = await pool.query('SELECT id, name FROM wallets WHERE store_id = ?', [storeId]);
-    const [categories] = await pool.query('SELECT id, name FROM categories WHERE store_id = ?', [storeId]);
+    const [wallets] = await pool.query('SELECT id, nama AS name FROM dompet WHERE id_toko = ?', [storeId]);
+    const [categories] = await pool.query('SELECT id, nama AS name FROM kategori WHERE id_toko = ?', [storeId]);
 
     const walletMap = Object.fromEntries(wallets.map((w) => [Number(w.id), w.name]));
     const catMap = Object.fromEntries(categories.map((c) => [Number(c.id), c.name]));

@@ -5,10 +5,10 @@ import { logAudit } from '../utils/audit.js';
 export async function listTeamMembers(req, res) {
   try {
     const [members] = await pool.query(
-      `SELECT id, name, email, role, is_active, created_at
-       FROM users
-       WHERE store_id = ?
-       ORDER BY FIELD(role, 'owner', 'staff'), created_at ASC`,
+      `SELECT id, nama AS name, email, peran AS role, aktif AS is_active, dibuat_pada AS created_at
+       FROM pengguna
+       WHERE id_toko = ?
+       ORDER BY FIELD(peran, 'owner', 'staff'), dibuat_pada ASC`,
       [req.user.store_id]
     );
     return res.json({ success: true, members });
@@ -32,7 +32,7 @@ export async function addTeamMember(req, res) {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
-    const [existing] = await pool.query('SELECT id FROM users WHERE email = ? LIMIT 1', [
+    const [existing] = await pool.query('SELECT id FROM pengguna WHERE email = ? LIMIT 1', [
       normalizedEmail,
     ]);
     if (existing.length) {
@@ -44,7 +44,7 @@ export async function addTeamMember(req, res) {
 
     const passwordHash = await bcrypt.hash(String(password), 10);
     const [insert] = await pool.query(
-      `INSERT INTO users (store_id, name, email, password_hash, role, is_active)
+      `INSERT INTO pengguna (id_toko, nama, email, kata_sandi_hash, peran, aktif)
        VALUES (?, ?, ?, ?, ?, 1)`,
       [req.user.store_id, String(name).trim(), normalizedEmail, passwordHash, role]
     );
@@ -81,7 +81,7 @@ export async function updateTeamMember(req, res) {
     }
 
     const [rows] = await pool.query(
-      'SELECT id, role, is_active FROM users WHERE id = ? AND store_id = ? LIMIT 1',
+      'SELECT id, peran AS role, aktif AS is_active FROM pengguna WHERE id = ? AND id_toko = ? LIMIT 1',
       [id, req.user.store_id]
     );
     if (!rows.length) {
@@ -92,7 +92,7 @@ export async function updateTeamMember(req, res) {
     const nextActive = typeof isActive === 'boolean' ? (isActive ? 1 : 0) : rows[0].is_active;
 
     await pool.query(
-      'UPDATE users SET role = ?, is_active = ? WHERE id = ? AND store_id = ?',
+      'UPDATE pengguna SET peran = ?, aktif = ? WHERE id = ? AND id_toko = ?',
       [nextRole, nextActive, id, req.user.store_id]
     );
 
@@ -115,12 +115,13 @@ export async function updateTeamMember(req, res) {
 export async function listAuditLogs(req, res) {
   try {
     const [logs] = await pool.query(
-      `SELECT a.id, a.action, a.entity_type, a.entity_id, a.details, a.created_at,
-              u.name AS actor_name, u.role AS actor_role
-       FROM audit_logs a
-       JOIN users u ON u.id = a.user_id
-       WHERE a.store_id = ?
-       ORDER BY a.created_at DESC, a.id DESC
+      `SELECT a.id, a.aksi AS action, a.tipe_entitas AS entity_type, a.id_entitas AS entity_id,
+              a.detail AS details, a.dibuat_pada AS created_at,
+              u.nama AS actor_name, u.peran AS actor_role
+       FROM log_audit a
+       JOIN pengguna u ON u.id = a.id_pengguna
+       WHERE a.id_toko = ?
+       ORDER BY a.dibuat_pada DESC, a.id DESC
        LIMIT 100`,
       [req.user.store_id]
     );

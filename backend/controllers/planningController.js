@@ -9,25 +9,25 @@ export async function listBudgets(req, res) {
 
     const [rows] = await pool.query(
       `SELECT c.id AS category_id,
-              c.name AS category_name,
+              c.nama AS category_name,
               b.id AS budget_id,
-              COALESCE(b.amount_limit, 0) AS amount_limit,
-              COALESCE(SUM(t.amount), 0) AS spent_amount
-       FROM categories c
-       LEFT JOIN budgets b
-         ON b.category_id = c.id
-        AND b.store_id = c.store_id
-        AND b.month = ?
-        AND b.year = ?
-       LEFT JOIN transactions t
-         ON t.category_id = c.id
-        AND t.store_id = c.store_id
-        AND t.type = 'out'
-        AND MONTH(t.transaction_date) = ?
-        AND YEAR(t.transaction_date) = ?
-       WHERE c.store_id = ? AND c.type = 'out'
-       GROUP BY c.id, c.name, b.id, b.amount_limit
-       ORDER BY c.name ASC`,
+              COALESCE(b.batas_nominal, 0) AS amount_limit,
+              COALESCE(SUM(t.nominal), 0) AS spent_amount
+       FROM kategori c
+       LEFT JOIN anggaran b
+         ON b.id_kategori = c.id
+        AND b.id_toko = c.id_toko
+        AND b.bulan = ?
+        AND b.tahun = ?
+       LEFT JOIN transaksi t
+         ON t.id_kategori = c.id
+        AND t.id_toko = c.id_toko
+        AND t.tipe = 'out'
+        AND MONTH(t.tanggal_transaksi) = ?
+        AND YEAR(t.tanggal_transaksi) = ?
+       WHERE c.id_toko = ? AND c.tipe = 'out'
+       GROUP BY c.id, c.nama, b.id, b.batas_nominal
+       ORDER BY c.nama ASC`,
       [month, year, month, year, req.user.store_id]
     );
 
@@ -66,7 +66,7 @@ export async function upsertBudget(req, res) {
     }
 
     const [catRows] = await pool.query(
-      'SELECT id, name FROM categories WHERE id = ? AND store_id = ? AND type = "out" LIMIT 1',
+      'SELECT id, nama AS name FROM kategori WHERE id = ? AND id_toko = ? AND tipe = "out" LIMIT 1',
       [categoryId, req.user.store_id]
     );
     if (!catRows.length) {
@@ -77,9 +77,9 @@ export async function upsertBudget(req, res) {
     }
 
     await pool.query(
-      `INSERT INTO budgets (store_id, category_id, amount_limit, month, year)
+      `INSERT INTO anggaran (id_toko, id_kategori, batas_nominal, bulan, tahun)
        VALUES (?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE amount_limit = VALUES(amount_limit)`,
+       ON DUPLICATE KEY UPDATE batas_nominal = VALUES(batas_nominal)`,
       [req.user.store_id, categoryId, limit, m, y]
     );
 
@@ -105,10 +105,11 @@ export async function upsertBudget(req, res) {
 export async function listRecurringBills(req, res) {
   try {
     const [bills] = await pool.query(
-      `SELECT id, store_id, title, amount, due_day, is_active, created_at
-       FROM recurring_bills
-       WHERE store_id = ?
-       ORDER BY is_active DESC, due_day ASC`,
+      `SELECT id, id_toko AS store_id, judul AS title, nominal AS amount,
+              tanggal_jatuh_tempo AS due_day, aktif AS is_active, dibuat_pada AS created_at
+       FROM tagihan_rutin
+       WHERE id_toko = ?
+       ORDER BY aktif DESC, tanggal_jatuh_tempo ASC`,
       [req.user.store_id]
     );
 
@@ -142,7 +143,7 @@ export async function createRecurringBill(req, res) {
     }
 
     const [insert] = await pool.query(
-      `INSERT INTO recurring_bills (store_id, title, amount, due_day, is_active)
+      `INSERT INTO tagihan_rutin (id_toko, judul, nominal, tanggal_jatuh_tempo, aktif)
        VALUES (?, ?, ?, ?, 1)`,
       [req.user.store_id, String(title).trim(), numAmount, day]
     );
@@ -172,7 +173,7 @@ export async function toggleRecurringBill(req, res) {
     const { isActive } = req.body || {};
 
     const [result] = await pool.query(
-      'UPDATE recurring_bills SET is_active = ? WHERE id = ? AND store_id = ?',
+      'UPDATE tagihan_rutin SET aktif = ? WHERE id = ? AND id_toko = ?',
       [isActive ? 1 : 0, id, req.user.store_id]
     );
     if (!result.affectedRows) {
@@ -190,7 +191,7 @@ export async function deleteRecurringBill(req, res) {
   try {
     const { id } = req.params;
     const [result] = await pool.query(
-      'DELETE FROM recurring_bills WHERE id = ? AND store_id = ?',
+      'DELETE FROM tagihan_rutin WHERE id = ? AND id_toko = ?',
       [id, req.user.store_id]
     );
     if (!result.affectedRows) {

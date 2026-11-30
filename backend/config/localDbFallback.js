@@ -77,8 +77,8 @@ function extractMonthYear(dateStr) {
 }
 
 /**
- * Lightweight local JSON-backed query executor compatible with all Phase 1 & Phase 2
- * controller queries when a MySQL server is not running locally.
+ * Lightweight local JSON-backed query executor compatible with Indonesian schema queries
+ * when a MySQL server is not running locally.
  */
 export function runLocalQuery(sql, params = [], activeDb = null) {
   const db = activeDb || loadDb();
@@ -92,8 +92,8 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [[{ 1: 1 }]];
   }
 
-  // ===== STORES =====
-  if (/^INSERT INTO stores/i.test(s)) {
+  // ===== TOKO (stores) =====
+  if (/^INSERT INTO toko/i.test(s)) {
     const id = nextId(db, 'stores');
     const row = {
       id,
@@ -110,12 +110,12 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ insertId: id, affectedRows: 1 }];
   }
 
-  if (/^SELECT .* FROM stores WHERE id = \?/i.test(s)) {
+  if (/^SELECT .* FROM toko WHERE id = \?/i.test(s)) {
     const row = db.stores.find((x) => Number(x.id) === Number(params[0]));
     return [row ? [row] : []];
   }
 
-  if (/^UPDATE stores SET/i.test(s)) {
+  if (/^UPDATE toko SET/i.test(s)) {
     const storeId = Number(params[5]);
     const idx = db.stores.findIndex((x) => Number(x.id) === storeId);
     if (idx === -1) return [{ affectedRows: 0 }];
@@ -132,21 +132,21 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: 1 }];
   }
 
-  // ===== USERS =====
-  if (/^SELECT id FROM users WHERE email = \?/i.test(s)) {
+  // ===== PENGGUNA (users) =====
+  if (/^SELECT id FROM pengguna WHERE email = \?/i.test(s)) {
     const email = String(params[0]).toLowerCase();
     const row = db.users.find((u) => u.email.toLowerCase() === email);
     return [row ? [{ id: row.id }] : []];
   }
 
-  if (/^SELECT id, store_id, name, email, role, is_active FROM users WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^SELECT id, id_toko AS store_id, nama AS name, email, peran AS role, aktif AS is_active FROM pengguna WHERE id = \? AND id_toko = \?/i.test(s)) {
     const row = db.users.find(
       (u) => Number(u.id) === Number(params[0]) && Number(u.store_id) === Number(params[1])
     );
     return [row ? [row] : []];
   }
 
-  if (/^SELECT u\.id, u\.store_id, .* FROM users u JOIN stores s/i.test(s)) {
+  if (/^SELECT u\.id, u\.id_toko AS store_id, .* FROM pengguna u JOIN toko s/i.test(s)) {
     const email = String(params[0]).toLowerCase();
     const u = db.users.find((x) => x.email.toLowerCase() === email);
     if (!u) return [[]];
@@ -162,13 +162,13 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     }]];
   }
 
-  if (/^SELECT id, reset_code, reset_expires_at FROM users WHERE email = \?/i.test(s)) {
+  if (/^SELECT id, kode_reset AS reset_code, kedaluwarsa_reset AS reset_expires_at FROM pengguna WHERE email = \?/i.test(s)) {
     const email = String(params[0]).toLowerCase();
     const u = db.users.find((x) => x.email.toLowerCase() === email);
     return [u ? [{ id: u.id, reset_code: u.reset_code, reset_expires_at: u.reset_expires_at }] : []];
   }
 
-  if (/^SELECT id, name, email, role, is_active, created_at FROM users WHERE store_id = \?/i.test(s)) {
+  if (/^SELECT id, nama AS name, email, peran AS role, aktif AS is_active, dibuat_pada AS created_at FROM pengguna WHERE id_toko = \?/i.test(s)) {
     const storeId = Number(params[0]);
     const list = db.users
       .filter((u) => Number(u.store_id) === storeId)
@@ -176,14 +176,14 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [list];
   }
 
-  if (/^SELECT id, role, is_active FROM users WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^SELECT id, peran AS role, aktif AS is_active FROM pengguna WHERE id = \? AND id_toko = \?/i.test(s)) {
     const u = db.users.find(
       (x) => Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1])
     );
     return [u ? [{ id: u.id, role: u.role, is_active: u.is_active }] : []];
   }
 
-  if (/^INSERT INTO users/i.test(s)) {
+  if (/^INSERT INTO pengguna/i.test(s)) {
     const id = nextId(db, 'users');
     const isTeamInsert = params.length === 5;
     const row = {
@@ -203,7 +203,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ insertId: id, affectedRows: 1 }];
   }
 
-  if (/^UPDATE users SET reset_code = \?, reset_expires_at = \? WHERE id = \?/i.test(s)) {
+  if (/^UPDATE pengguna SET kode_reset = \?, kedaluwarsa_reset = \? WHERE id = \?/i.test(s)) {
     const u = db.users.find((x) => Number(x.id) === Number(params[2]));
     if (!u) return [{ affectedRows: 0 }];
     u.reset_code = params[0];
@@ -212,7 +212,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: 1 }];
   }
 
-  if (/^UPDATE users SET password_hash = \?, reset_code = NULL/i.test(s)) {
+  if (/^UPDATE pengguna SET kata_sandi_hash = \?, kode_reset = NULL/i.test(s)) {
     const u = db.users.find((x) => Number(x.id) === Number(params[1]));
     if (!u) return [{ affectedRows: 0 }];
     u.password_hash = params[0];
@@ -222,7 +222,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: 1 }];
   }
 
-  if (/^UPDATE users SET role = \?, is_active = \? WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^UPDATE pengguna SET peran = \?, aktif = \? WHERE id = \? AND id_toko = \?/i.test(s)) {
     const u = db.users.find(
       (x) => Number(x.id) === Number(params[2]) && Number(x.store_id) === Number(params[3])
     );
@@ -233,8 +233,8 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: 1 }];
   }
 
-  // ===== WALLETS =====
-  if (/^INSERT INTO wallets/i.test(s)) {
+  // ===== DOMPET (wallets) =====
+  if (/^INSERT INTO dompet/i.test(s)) {
     const id = nextId(db, 'wallets');
     const row = {
       id,
@@ -249,19 +249,19 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ insertId: id, affectedRows: 1 }];
   }
 
-  if (/^SELECT .* FROM wallets WHERE store_id = \?/i.test(s)) {
+  if (/^SELECT .* FROM dompet WHERE id_toko = \?/i.test(s)) {
     const list = db.wallets.filter((w) => Number(w.store_id) === Number(params[0]));
     return [list];
   }
 
-  if (/^SELECT .* FROM wallets WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^SELECT .* FROM dompet WHERE id = \? AND id_toko = \?/i.test(s)) {
     const w = db.wallets.find(
       (x) => Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1])
     );
     return [w ? [w] : []];
   }
 
-  if (/^UPDATE wallets SET name = \?, type = \? WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^UPDATE dompet SET nama = \?, tipe = \? WHERE id = \? AND id_toko = \?/i.test(s)) {
     const w = db.wallets.find(
       (x) => Number(x.id) === Number(params[2]) && Number(x.store_id) === Number(params[3])
     );
@@ -272,7 +272,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: 1 }];
   }
 
-  if (/^UPDATE wallets SET balance = balance - \?/i.test(s)) {
+  if (/^UPDATE dompet SET saldo = saldo - \?/i.test(s)) {
     const w = db.wallets.find(
       (x) => Number(x.id) === Number(params[1]) && Number(x.store_id) === Number(params[2])
     );
@@ -282,7 +282,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: 1 }];
   }
 
-  if (/^UPDATE wallets SET balance = balance \+ \?/i.test(s)) {
+  if (/^UPDATE dompet SET saldo = saldo \+ \?/i.test(s)) {
     const w = db.wallets.find(
       (x) => Number(x.id) === Number(params[1]) && Number(x.store_id) === Number(params[2])
     );
@@ -292,7 +292,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: 1 }];
   }
 
-  if (/^DELETE FROM wallets WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^DELETE FROM dompet WHERE id = \? AND id_toko = \?/i.test(s)) {
     const before = db.wallets.length;
     db.wallets = db.wallets.filter(
       (x) => !(Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1]))
@@ -301,8 +301,8 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: before - db.wallets.length }];
   }
 
-  // ===== CATEGORIES =====
-  if (/^INSERT INTO categories/i.test(s)) {
+  // ===== KATEGORI (categories) =====
+  if (/^INSERT INTO kategori/i.test(s)) {
     const id = nextId(db, 'categories');
     const isDefault = s.includes(', 1)') ? 1 : 0;
     db.categories.push({
@@ -317,33 +317,33 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ insertId: id, affectedRows: 1 }];
   }
 
-  if (/^SELECT .* FROM categories WHERE store_id = \?/i.test(s)) {
-    let list = db.categories.filter((c) => Number(c.store_id) === Number(params[0]));
-    if (s.includes('AND type = ?') && params[1]) {
-      list = list.filter((c) => c.type === params[1]);
-    }
-    list.sort((a, b) => a.type.localeCompare(b.type) || b.is_default - a.is_default || a.name.localeCompare(b.name));
-    return [list];
-  }
-
-  if (/^SELECT .* FROM categories WHERE id = \? AND store_id = \?/i.test(s)) {
-    const c = db.categories.find((x) => {
-      const matchBase = Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1]);
-      if (!matchBase) return false;
-      if (s.includes('type = "out"')) return x.type === 'out';
-      return true;
-    });
-    return [c ? [c] : []];
-  }
-
-  if (/^SELECT id FROM categories WHERE store_id = \? AND type = \? AND name = \?/i.test(s)) {
+  if (/^SELECT id FROM kategori WHERE id_toko = \? AND tipe = \? AND nama = \?/i.test(s)) {
     const c = db.categories.find(
       (x) => Number(x.store_id) === Number(params[0]) && x.type === params[1] && x.name === params[2]
     );
     return [c ? [{ id: c.id }] : []];
   }
 
-  if (/^UPDATE categories SET name = \?, type = \? WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^SELECT .* FROM kategori WHERE id_toko = \?/i.test(s)) {
+    let list = db.categories.filter((c) => Number(c.store_id) === Number(params[0]));
+    if (s.includes('AND tipe = ?') && params[1]) {
+      list = list.filter((c) => c.type === params[1]);
+    }
+    list.sort((a, b) => a.type.localeCompare(b.type) || b.is_default - a.is_default || a.name.localeCompare(b.name));
+    return [list];
+  }
+
+  if (/^SELECT .* FROM kategori WHERE id = \? AND id_toko = \?/i.test(s)) {
+    const c = db.categories.find((x) => {
+      const matchBase = Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1]);
+      if (!matchBase) return false;
+      if (s.includes('tipe = "out"')) return x.type === 'out';
+      return true;
+    });
+    return [c ? [c] : []];
+  }
+
+  if (/^UPDATE kategori SET nama = \?, tipe = \? WHERE id = \? AND id_toko = \?/i.test(s)) {
     const c = db.categories.find(
       (x) => Number(x.id) === Number(params[2]) && Number(x.store_id) === Number(params[3])
     );
@@ -354,7 +354,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: 1 }];
   }
 
-  if (/^DELETE FROM categories WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^DELETE FROM kategori WHERE id = \? AND id_toko = \?/i.test(s)) {
     const before = db.categories.length;
     db.categories = db.categories.filter(
       (x) => !(Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1]))
@@ -363,8 +363,8 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: before - db.categories.length }];
   }
 
-  // ===== TRANSACTIONS =====
-  if (/^SELECT id FROM transactions WHERE \(wallet_id = \? OR to_wallet_id = \?\) AND store_id = \?/i.test(s)) {
+  // ===== TRANSAKSI (transactions) =====
+  if (/^SELECT id FROM transaksi WHERE \(id_dompet = \? OR id_dompet_tujuan = \?\) AND id_toko = \?/i.test(s)) {
     const wid = Number(params[0]);
     const storeId = Number(params[2]);
     const found = db.transactions.find(
@@ -373,10 +373,10 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [found ? [{ id: found.id }] : []];
   }
 
-  if (/^INSERT INTO transactions/i.test(s)) {
+  if (/^INSERT INTO transaksi/i.test(s)) {
     const id = nextId(db, 'transactions');
     let row;
-    if (s.includes('to_wallet_id')) {
+    if (s.includes('id_dompet_tujuan')) {
       row = {
         id,
         store_id: Number(params[0]),
@@ -391,7 +391,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
         transaction_date: params[6],
         created_at: nowIso(),
       };
-    } else if (s.includes('receipt_url')) {
+    } else if (s.includes('url_nota')) {
       row = {
         id,
         store_id: Number(params[0]),
@@ -427,14 +427,14 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ insertId: id, affectedRows: 1 }];
   }
 
-  if (/^SELECT \* FROM transactions WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^SELECT .* FROM transaksi WHERE id = \? AND id_toko = \?/i.test(s)) {
     const tx = db.transactions.find(
       (x) => Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1])
     );
     return [tx ? [tx] : []];
   }
 
-  if (/^UPDATE transactions SET/i.test(s)) {
+  if (/^UPDATE transaksi SET/i.test(s)) {
     const tx = db.transactions.find(
       (x) => Number(x.id) === Number(params[7]) && Number(x.store_id) === Number(params[8])
     );
@@ -450,7 +450,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: 1 }];
   }
 
-  if (/^DELETE FROM transactions WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^DELETE FROM transaksi WHERE id = \? AND id_toko = \?/i.test(s)) {
     const before = db.transactions.length;
     db.transactions = db.transactions.filter(
       (x) => !(Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1]))
@@ -460,29 +460,29 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
   }
 
   // Filtered listTransactions
-  if (/^SELECT t\.id, t\.store_id, t\.wallet_id/i.test(s)) {
+  if (/^SELECT t\.id, t\.id_toko AS store_id, t\.id_dompet AS wallet_id/i.test(s)) {
     const storeId = Number(params[0]);
     let idx = 1;
     let list = db.transactions.filter((t) => Number(t.store_id) === storeId);
 
-    if (s.includes('t.transaction_date >= ?')) {
+    if (s.includes('t.tanggal_transaksi >= ?')) {
       const sd = params[idx++];
       list = list.filter((t) => t.transaction_date >= sd);
     }
-    if (s.includes('t.transaction_date <= ?')) {
+    if (s.includes('t.tanggal_transaksi <= ?')) {
       const ed = params[idx++];
       list = list.filter((t) => t.transaction_date <= ed);
     }
-    if (s.includes('t.wallet_id = ? OR t.to_wallet_id = ?')) {
+    if (s.includes('t.id_dompet = ? OR t.id_dompet_tujuan = ?')) {
       const wid = Number(params[idx++]);
       idx++;
       list = list.filter((t) => Number(t.wallet_id) === wid || Number(t.to_wallet_id) === wid);
     }
-    if (s.includes('t.category_id = ?')) {
+    if (s.includes('t.id_kategori = ?')) {
       const cid = Number(params[idx++]);
       list = list.filter((t) => Number(t.category_id) === cid);
     }
-    if (s.includes('t.type = ?')) {
+    if (s.includes('t.tipe = ?')) {
       const tp = params[idx++];
       list = list.filter((t) => t.type === tp);
     }
@@ -507,8 +507,8 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [enriched];
   }
 
-  // ===== DEBTS & DEBT PAYMENTS =====
-  if (/^INSERT INTO debts/i.test(s)) {
+  // ===== HUTANG PIUTANG & PEMBAYARAN HUTANG (debts & debt_payments) =====
+  if (/^INSERT INTO hutang_piutang/i.test(s)) {
     const id = nextId(db, 'debts');
     db.debts.push({
       id,
@@ -527,11 +527,18 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ insertId: id, affectedRows: 1 }];
   }
 
-  if (/^SELECT .* FROM debts WHERE store_id = \?/i.test(s)) {
+  if (/^SELECT .* FROM hutang_piutang WHERE id = \? AND id_toko = \?/i.test(s)) {
+    const d = db.debts.find(
+      (x) => Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1])
+    );
+    return [d ? [d] : []];
+  }
+
+  if (/^SELECT .* FROM hutang_piutang WHERE id_toko = \?/i.test(s)) {
     const storeId = Number(params[0]);
     let idx = 1;
     let list = db.debts.filter((d) => Number(d.store_id) === storeId);
-    if (s.includes('AND type = ?')) {
+    if (s.includes('AND tipe = ?')) {
       const tp = params[idx++];
       list = list.filter((d) => d.type === tp);
     }
@@ -544,14 +551,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [list];
   }
 
-  if (/^SELECT \* FROM debts WHERE id = \? AND store_id = \?/i.test(s)) {
-    const d = db.debts.find(
-      (x) => Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1])
-    );
-    return [d ? [d] : []];
-  }
-
-  if (/^SELECT dp\.id, dp\.debt_id/i.test(s)) {
+  if (/^SELECT dp\.id, dp\.id_hutang AS debt_id/i.test(s)) {
     const storeId = Number(params[0]);
     const list = db.debt_payments
       .filter((p) => Number(p.store_id) === storeId)
@@ -563,7 +563,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [list];
   }
 
-  if (/^INSERT INTO debt_payments/i.test(s)) {
+  if (/^INSERT INTO pembayaran_hutang/i.test(s)) {
     const id = nextId(db, 'debt_payments');
     db.debt_payments.push({
       id,
@@ -579,7 +579,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ insertId: id, affectedRows: 1 }];
   }
 
-  if (/^UPDATE debts SET remaining_amount = \?, status = \? WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^UPDATE hutang_piutang SET sisa_nominal = \?, status = \? WHERE id = \? AND id_toko = \?/i.test(s)) {
     const d = db.debts.find(
       (x) => Number(x.id) === Number(params[2]) && Number(x.store_id) === Number(params[3])
     );
@@ -590,7 +590,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: 1 }];
   }
 
-  if (/^DELETE FROM debts WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^DELETE FROM hutang_piutang WHERE id = \? AND id_toko = \?/i.test(s)) {
     const before = db.debts.length;
     db.debts = db.debts.filter(
       (x) => !(Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1]))
@@ -599,7 +599,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: before - db.debts.length }];
   }
 
-  // ===== BUDGETS & RECURRING BILLS =====
+  // ===== ANGGARAN & TAGIHAN RUTIN (budgets & recurring_bills) =====
   if (/^SELECT c\.id AS category_id/i.test(s)) {
     const month = Number(params[0]);
     const year = Number(params[1]);
@@ -637,7 +637,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [result];
   }
 
-  if (/^INSERT INTO budgets/i.test(s)) {
+  if (/^INSERT INTO anggaran/i.test(s)) {
     const [storeId, categoryId, limit, month, year] = params.map(Number);
     const existing = db.budgets.find(
       (x) =>
@@ -663,7 +663,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: 1 }];
   }
 
-  if (/^SELECT .* FROM recurring_bills WHERE store_id = \?/i.test(s)) {
+  if (/^SELECT .* FROM tagihan_rutin WHERE id_toko = \?/i.test(s)) {
     const storeId = Number(params[0]);
     const list = db.recurring_bills
       .filter((b) => Number(b.store_id) === storeId)
@@ -671,7 +671,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [list];
   }
 
-  if (/^INSERT INTO recurring_bills/i.test(s)) {
+  if (/^INSERT INTO tagihan_rutin/i.test(s)) {
     const id = nextId(db, 'recurring_bills');
     db.recurring_bills.push({
       id,
@@ -686,7 +686,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ insertId: id, affectedRows: 1 }];
   }
 
-  if (/^UPDATE recurring_bills SET is_active = \? WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^UPDATE tagihan_rutin SET aktif = \? WHERE id = \? AND id_toko = \?/i.test(s)) {
     const b = db.recurring_bills.find(
       (x) => Number(x.id) === Number(params[1]) && Number(x.store_id) === Number(params[2])
     );
@@ -696,7 +696,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: 1 }];
   }
 
-  if (/^DELETE FROM recurring_bills WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^DELETE FROM tagihan_rutin WHERE id = \? AND id_toko = \?/i.test(s)) {
     const before = db.recurring_bills.length;
     db.recurring_bills = db.recurring_bills.filter(
       (x) => !(Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1]))
@@ -706,7 +706,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
   }
 
   // ===== REPORTS =====
-  if (/^SELECT COALESCE\(SUM\(CASE WHEN type = 'in'/i.test(s)) {
+  if (/^SELECT COALESCE\(SUM\(CASE WHEN tipe = 'in'/i.test(s)) {
     const [storeId, month, year] = params.map(Number);
     const matching = db.transactions.filter((t) => {
       if (Number(t.store_id) !== storeId) return false;
@@ -721,7 +721,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [[summary]];
   }
 
-  if (/^SELECT COALESCE\(c\.name, 'Tanpa Kategori'\) AS category_name/i.test(s)) {
+  if (/^SELECT COALESCE\(c\.nama, 'Tanpa Kategori'\) AS category_name/i.test(s)) {
     const [storeId, month, year] = params.map(Number);
     const matching = db.transactions.filter((t) => {
       if (Number(t.store_id) !== storeId || !['in', 'out'].includes(t.type)) return false;
@@ -741,7 +741,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [list];
   }
 
-  if (/^SELECT DATE_FORMAT\(t\.transaction_date/i.test(s)) {
+  if (/^SELECT DATE_FORMAT\(t\.tanggal_transaksi/i.test(s)) {
     const [storeId, month, year] = params.map(Number);
     const matching = db.transactions
       .filter((t) => {
@@ -766,8 +766,8 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [matching];
   }
 
-  // ===== CONTACTS =====
-  if (/^INSERT INTO contacts/i.test(s)) {
+  // ===== KONTAK (contacts) =====
+  if (/^INSERT INTO kontak/i.test(s)) {
     const id = nextId(db, 'contacts');
     const row = {
       id,
@@ -785,7 +785,14 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ insertId: id, affectedRows: 1 }];
   }
 
-  if (/^SELECT .* FROM contacts WHERE store_id = \?/i.test(s)) {
+  if (/^SELECT .* FROM kontak WHERE id = \? AND id_toko = \?/i.test(s)) {
+    const c = (db.contacts || []).find(
+      (x) => Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1])
+    );
+    return [c ? [c] : []];
+  }
+
+  if (/^SELECT .* FROM kontak WHERE id_toko = \?/i.test(s)) {
     const storeId = Number(params[0]);
     const list = (db.contacts || [])
       .filter((c) => Number(c.store_id) === storeId)
@@ -793,14 +800,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [list];
   }
 
-  if (/^SELECT \* FROM contacts WHERE id = \? AND store_id = \?/i.test(s)) {
-    const c = (db.contacts || []).find(
-      (x) => Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1])
-    );
-    return [c ? [c] : []];
-  }
-
-  if (/^UPDATE contacts SET/i.test(s)) {
+  if (/^UPDATE kontak SET/i.test(s)) {
     const c = (db.contacts || []).find(
       (x) => Number(x.id) === Number(params[6]) && Number(x.store_id) === Number(params[7])
     );
@@ -815,7 +815,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ affectedRows: 1 }];
   }
 
-  if (/^DELETE FROM contacts WHERE id = \? AND store_id = \?/i.test(s)) {
+  if (/^DELETE FROM kontak WHERE id = \? AND id_toko = \?/i.test(s)) {
     const before = (db.contacts || []).length;
     db.contacts = (db.contacts || []).filter(
       (x) => !(Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1]))
@@ -825,7 +825,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
   }
 
   // ===== SIMPLE STORE SCANS FOR ANALYTICS & MUTATIONS =====
-  if (/^SELECT id, store_id, wallet_id, to_wallet_id, category_id, user_id, type, amount, description, receipt_url, DATE_FORMAT\(transaction_date/i.test(s)) {
+  if (/^SELECT id, id_toko AS store_id, id_dompet AS wallet_id, id_dompet_tujuan AS to_wallet_id, id_kategori AS category_id, id_pengguna AS user_id, tipe AS type, nominal AS amount, keterangan AS description, url_nota AS receipt_url, DATE_FORMAT\(tanggal_transaksi/i.test(s)) {
     const storeId = Number(params[0]);
     const list = db.transactions
       .filter((t) => Number(t.store_id) === storeId)
@@ -833,7 +833,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [list];
   }
 
-  if (/^SELECT id FROM budgets WHERE store_id = \?/i.test(s)) {
+  if (/^SELECT id FROM anggaran WHERE id_toko = \?/i.test(s)) {
     const storeId = Number(params[0]);
     const list = db.budgets
       .filter((b) => Number(b.store_id) === storeId)
@@ -841,8 +841,8 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [list];
   }
 
-  // ===== AUDIT LOGS =====
-  if (/^INSERT INTO audit_logs/i.test(s)) {
+  // ===== LOG AUDIT (audit_logs) =====
+  if (/^INSERT INTO log_audit/i.test(s)) {
     const id = nextId(db, 'audit_logs');
     db.audit_logs.push({
       id,
@@ -858,7 +858,7 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     return [{ insertId: id, affectedRows: 1 }];
   }
 
-  if (/^SELECT a\.id, a\.action, a\.entity_type/i.test(s)) {
+  if (/^SELECT a\.id, a\.aksi AS action, a\.tipe_entitas AS entity_type/i.test(s)) {
     const storeId = Number(params[0]);
     const list = db.audit_logs
       .filter((a) => Number(a.store_id) === storeId)
@@ -878,12 +878,15 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
   throw new Error(`Query lokal belum didukung: ${s}`);
 }
 
-export async function runLocalTransaction(callback) {
-  const workingDb = loadDb();
+export function runLocalTransaction(callback) {
+  const db = loadDb();
   const txConn = {
-    query: async (sql, params = []) => runLocalQuery(sql, params, workingDb),
+    query(sql, params = []) {
+      return Promise.resolve(runLocalQuery(sql, params, db));
+    },
   };
-  const result = await callback(txConn);
-  saveDb(workingDb);
-  return result;
+  return Promise.resolve(callback(txConn)).then((result) => {
+    saveDb(db);
+    return result;
+  });
 }

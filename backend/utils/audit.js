@@ -14,7 +14,7 @@ export async function logAudit({
 }) {
   const executor = conn || pool;
   await executor.query(
-    `INSERT INTO audit_logs (store_id, user_id, action, entity_type, entity_id, details)
+    `INSERT INTO log_audit (id_toko, id_pengguna, aksi, tipe_entitas, id_entitas, detail)
      VALUES (?, ?, ?, ?, ?, ?)`,
     [
       storeId,

@@ -1,21 +1,23 @@
 import pool, { withTransaction } from '../config/db.js';
 import { logAudit } from '../utils/audit.js';
 
+const DEBT_COLS = `id, id_toko AS store_id, tipe AS type, nama_kontak AS contact_name, telepon_kontak AS contact_phone,
+  total_nominal AS total_amount, sisa_nominal AS remaining_amount,
+  DATE_FORMAT(jatuh_tempo, '%Y-%m-%d') AS due_date,
+  status, keterangan AS description, dibuat_pada AS created_at`;
+
 export async function listDebts(req, res) {
   try {
     const { type, status } = req.query;
     let sql = `
-      SELECT id, store_id, type, contact_name, contact_phone,
-             total_amount, remaining_amount,
-             DATE_FORMAT(due_date, '%Y-%m-%d') AS due_date,
-             status, description, created_at
-      FROM debts
-      WHERE store_id = ?
+      SELECT ${DEBT_COLS}
+      FROM hutang_piutang
+      WHERE id_toko = ?
     `;
     const params = [req.user.store_id];
 
     if (type === 'receivable' || type === 'payable') {
-      sql += ' AND type = ?';
+      sql += ' AND tipe = ?';
       params.push(type);
     }
     if (status && ['unpaid', 'partial', 'paid'].includes(status)) {
@@ -23,18 +25,18 @@ export async function listDebts(req, res) {
       params.push(status);
     }
 
-    sql += ' ORDER BY FIELD(status, "unpaid", "partial", "paid"), due_date ASC, id DESC';
+    sql += ' ORDER BY FIELD(status, "unpaid", "partial", "paid"), jatuh_tempo ASC, id DESC';
 
     const [debts] = await pool.query(sql, params);
 
     const [payments] = await pool.query(
-      `SELECT dp.id, dp.debt_id, dp.wallet_id, dp.amount,
-              DATE_FORMAT(dp.payment_date, '%Y-%m-%d') AS payment_date,
-              dp.note, w.name AS wallet_name
-       FROM debt_payments dp
-       JOIN wallets w ON w.id = dp.wallet_id
-       WHERE dp.store_id = ?
-       ORDER BY dp.payment_date DESC, dp.id DESC`,
+      `SELECT dp.id, dp.id_hutang AS debt_id, dp.id_dompet AS wallet_id, dp.nominal AS amount,
+              DATE_FORMAT(dp.tanggal_bayar, '%Y-%m-%d') AS payment_date,
+              dp.catatan AS note, w.nama AS wallet_name
+       FROM pembayaran_hutang dp
+       JOIN dompet w ON w.id = dp.id_dompet
+       WHERE dp.id_toko = ?
+       ORDER BY dp.tanggal_bayar DESC, dp.id DESC`,
       [req.user.store_id]
     );
 
@@ -72,8 +74,8 @@ export async function createDebt(req, res) {
     }
 
     const [insert] = await pool.query(
-      `INSERT INTO debts
-       (store_id, type, contact_name, contact_phone, total_amount, remaining_amount, due_date, status, description)
+      `INSERT INTO hutang_piutang
+       (id_toko, tipe, nama_kontak, telepon_kontak, total_nominal, sisa_nominal, jatuh_tempo, status, keterangan)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'unpaid', ?)`,
       [
         req.user.store_id,
@@ -96,7 +98,7 @@ export async function createDebt(req, res) {
       details: { type, contactName: String(contactName).trim(), totalAmount: numTotal },
     });
 
-    const [rows] = await pool.query('SELECT * FROM debts WHERE id = ? AND store_id = ?', [
+    const [rows] = await pool.query(`SELECT ${DEBT_COLS} FROM hutang_piutang WHERE id = ? AND id_toko = ?`, [
       insert.insertId,
       req.user.store_id,
     ]);
@@ -129,7 +131,7 @@ export async function payDebt(req, res) {
 
     const outcome = await withTransaction(async (conn) => {
       const [debtRows] = await conn.query(
-        'SELECT * FROM debts WHERE id = ? AND store_id = ? FOR UPDATE',
+        `SELECT ${DEBT_COLS} FROM hutang_piutang WHERE id = ? AND id_toko = ? FOR UPDATE`,
         [id, req.user.store_id]
       );
       if (!debtRows.length) {
@@ -151,7 +153,7 @@ export async function payDebt(req, res) {
       }
 
       const [walletRows] = await conn.query(
-        'SELECT id, name, balance FROM wallets WHERE id = ? AND store_id = ? FOR UPDATE',
+        'SELECT id, nama AS name, saldo AS balance FROM dompet WHERE id = ? AND id_toko = ? FOR UPDATE',
         [walletId, req.user.store_id]
       );
       if (!walletRows.length) {
@@ -171,7 +173,7 @@ export async function payDebt(req, res) {
       const nextStatus = nextRemaining <= 0 ? 'paid' : 'partial';
 
       await conn.query(
-        `INSERT INTO debt_payments (store_id, debt_id, wallet_id, amount, payment_date, note)
+        `INSERT INTO pembayaran_hutang (id_toko, id_hutang, id_dompet, nominal, tanggal_bayar, catatan)
          VALUES (?, ?, ?, ?, ?, ?)`,
         [
           req.user.store_id,
@@ -184,7 +186,7 @@ export async function payDebt(req, res) {
       );
 
       await conn.query(
-        'UPDATE debts SET remaining_amount = ?, status = ? WHERE id = ? AND store_id = ?',
+        'UPDATE hutang_piutang SET sisa_nominal = ?, status = ? WHERE id = ? AND id_toko = ?',
         [nextRemaining, nextStatus, debt.id, req.user.store_id]
       );
 
@@ -193,13 +195,13 @@ export async function payDebt(req, res) {
       const walletDelta = isReceivable ? payAmount : -payAmount;
 
       await conn.query(
-        'UPDATE wallets SET balance = balance + ? WHERE id = ? AND store_id = ?',
+        'UPDATE dompet SET saldo = saldo + ? WHERE id = ? AND id_toko = ?',
         [walletDelta, walletId, req.user.store_id]
       );
 
       const targetCategoryName = isReceivable ? 'Penerimaan Piutang' : 'Pembayaran Hutang';
       const [catRows] = await conn.query(
-        'SELECT id FROM categories WHERE store_id = ? AND type = ? AND name = ? LIMIT 1',
+        'SELECT id FROM kategori WHERE id_toko = ? AND tipe = ? AND nama = ? LIMIT 1',
         [req.user.store_id, txType, targetCategoryName]
       );
 
@@ -208,8 +210,8 @@ export async function payDebt(req, res) {
       }`;
 
       await conn.query(
-        `INSERT INTO transactions
-         (store_id, wallet_id, category_id, user_id, type, amount, description, transaction_date)
+        `INSERT INTO transaksi
+         (id_toko, id_dompet, id_kategori, id_pengguna, tipe, nominal, keterangan, tanggal_transaksi)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           req.user.store_id,
@@ -262,7 +264,7 @@ export async function deleteDebt(req, res) {
   try {
     const { id } = req.params;
     const [result] = await pool.query(
-      'DELETE FROM debts WHERE id = ? AND store_id = ?',
+      'DELETE FROM hutang_piutang WHERE id = ? AND id_toko = ?',
       [id, req.user.store_id]
     );
     if (!result.affectedRows) {

@@ -1,20 +1,23 @@
 import pool from '../config/db.js';
 import { logAudit } from '../utils/audit.js';
 
+const CATEGORY_COLS =
+  'id, id_toko AS store_id, nama AS name, tipe AS type, bawaan AS is_default, dibuat_pada AS created_at';
+
 export async function listCategories(req, res) {
   try {
     const { type } = req.query;
-    let sql = `SELECT id, store_id, name, type, is_default, created_at
-               FROM categories
-               WHERE store_id = ?`;
+    let sql = `SELECT ${CATEGORY_COLS}
+               FROM kategori
+               WHERE id_toko = ?`;
     const params = [req.user.store_id];
 
     if (type === 'in' || type === 'out') {
-      sql += ' AND type = ?';
+      sql += ' AND tipe = ?';
       params.push(type);
     }
 
-    sql += ' ORDER BY type ASC, is_default DESC, name ASC';
+    sql += ' ORDER BY tipe ASC, bawaan DESC, nama ASC';
 
     const [categories] = await pool.query(sql, params);
     return res.json({ success: true, categories });
@@ -35,7 +38,7 @@ export async function createCategory(req, res) {
     }
 
     const [insert] = await pool.query(
-      'INSERT INTO categories (store_id, name, type, is_default) VALUES (?, ?, ?, 0)',
+      'INSERT INTO kategori (id_toko, nama, tipe, bawaan) VALUES (?, ?, ?, 0)',
       [req.user.store_id, String(name).trim(), type]
     );
 
@@ -48,7 +51,7 @@ export async function createCategory(req, res) {
       details: { name: String(name).trim(), type },
     });
 
-    const [rows] = await pool.query('SELECT * FROM categories WHERE id = ? AND store_id = ?', [
+    const [rows] = await pool.query(`SELECT ${CATEGORY_COLS} FROM kategori WHERE id = ? AND id_toko = ?`, [
       insert.insertId,
       req.user.store_id,
     ]);
@@ -73,7 +76,7 @@ export async function updateCategory(req, res) {
     }
 
     const [result] = await pool.query(
-      'UPDATE categories SET name = ?, type = ? WHERE id = ? AND store_id = ?',
+      'UPDATE kategori SET nama = ?, tipe = ? WHERE id = ? AND id_toko = ?',
       [String(name).trim(), type, id, req.user.store_id]
     );
 
@@ -90,7 +93,7 @@ export async function updateCategory(req, res) {
       details: { name: String(name).trim(), type },
     });
 
-    const [rows] = await pool.query('SELECT * FROM categories WHERE id = ? AND store_id = ?', [
+    const [rows] = await pool.query(`SELECT ${CATEGORY_COLS} FROM kategori WHERE id = ? AND id_toko = ?`, [
       id,
       req.user.store_id,
     ]);
@@ -110,7 +113,7 @@ export async function deleteCategory(req, res) {
   try {
     const { id } = req.params;
     const [result] = await pool.query(
-      'DELETE FROM categories WHERE id = ? AND store_id = ?',
+      'DELETE FROM kategori WHERE id = ? AND id_toko = ?',
       [id, req.user.store_id]
     );
 

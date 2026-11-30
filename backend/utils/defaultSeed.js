@@ -15,13 +15,13 @@ export const DEFAULT_CATEGORIES = [
  */
 export async function seedStoreDefaults(conn, storeId) {
   await conn.query(
-    `INSERT INTO wallets (store_id, name, type, balance) VALUES (?, ?, ?, ?)`,
+    `INSERT INTO dompet (id_toko, nama, tipe, saldo) VALUES (?, ?, ?, ?)`,
     [storeId, 'Kas Tunai', 'cash', 0]
   );
 
   for (const cat of DEFAULT_CATEGORIES) {
     await conn.query(
-      `INSERT INTO categories (store_id, name, type, is_default) VALUES (?, ?, ?, 1)`,
+      `INSERT INTO kategori (id_toko, nama, tipe, bawaan) VALUES (?, ?, ?, 1)`,
       [storeId, cat.name, cat.type]
     );
   }

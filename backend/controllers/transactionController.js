@@ -6,45 +6,46 @@ export async function listTransactions(req, res) {
     const { startDate, endDate, walletId, categoryId, type } = req.query;
 
     let sql = `
-      SELECT t.id, t.store_id, t.wallet_id, t.to_wallet_id, t.category_id, t.user_id,
-             t.type, t.amount, t.description, t.receipt_url,
-             DATE_FORMAT(t.transaction_date, '%Y-%m-%d') AS transaction_date,
-             t.created_at,
-             w.name AS wallet_name,
-             tw.name AS to_wallet_name,
-             c.name AS category_name,
-             u.name AS actor_name
-      FROM transactions t
-      JOIN wallets w ON w.id = t.wallet_id
-      LEFT JOIN wallets tw ON tw.id = t.to_wallet_id
-      LEFT JOIN categories c ON c.id = t.category_id
-      JOIN users u ON u.id = t.user_id
-      WHERE t.store_id = ?
+      SELECT t.id, t.id_toko AS store_id, t.id_dompet AS wallet_id, t.id_dompet_tujuan AS to_wallet_id,
+             t.id_kategori AS category_id, t.id_pengguna AS user_id,
+             t.tipe AS type, t.nominal AS amount, t.keterangan AS description, t.url_nota AS receipt_url,
+             DATE_FORMAT(t.tanggal_transaksi, '%Y-%m-%d') AS transaction_date,
+             t.dibuat_pada AS created_at,
+             w.nama AS wallet_name,
+             tw.nama AS to_wallet_name,
+             c.nama AS category_name,
+             u.nama AS actor_name
+      FROM transaksi t
+      JOIN dompet w ON w.id = t.id_dompet
+      LEFT JOIN dompet tw ON tw.id = t.id_dompet_tujuan
+      LEFT JOIN kategori c ON c.id = t.id_kategori
+      JOIN pengguna u ON u.id = t.id_pengguna
+      WHERE t.id_toko = ?
     `;
     const params = [req.user.store_id];
 
     if (startDate) {
-      sql += ' AND t.transaction_date >= ?';
+      sql += ' AND t.tanggal_transaksi >= ?';
       params.push(startDate);
     }
     if (endDate) {
-      sql += ' AND t.transaction_date <= ?';
+      sql += ' AND t.tanggal_transaksi <= ?';
       params.push(endDate);
     }
     if (walletId) {
-      sql += ' AND (t.wallet_id = ? OR t.to_wallet_id = ?)';
+      sql += ' AND (t.id_dompet = ? OR t.id_dompet_tujuan = ?)';
       params.push(walletId, walletId);
     }
     if (categoryId) {
-      sql += ' AND t.category_id = ?';
+      sql += ' AND t.id_kategori = ?';
       params.push(categoryId);
     }
     if (type && ['in', 'out', 'transfer'].includes(type)) {
-      sql += ' AND t.type = ?';
+      sql += ' AND t.tipe = ?';
       params.push(type);
     }
 
-    sql += ' ORDER BY t.transaction_date DESC, t.id DESC LIMIT 250';
+    sql += ' ORDER BY t.tanggal_transaksi DESC, t.id DESC LIMIT 250';
 
     const [transactions] = await pool.query(sql, params);
     return res.json({ success: true, transactions });
@@ -77,7 +78,7 @@ export async function createTransaction(req, res) {
 
     const createdId = await withTransaction(async (conn) => {
       const [walletRows] = await conn.query(
-        'SELECT id, name, balance FROM wallets WHERE id = ? AND store_id = ? FOR UPDATE',
+        'SELECT id, nama AS name, saldo AS balance FROM dompet WHERE id = ? AND id_toko = ? FOR UPDATE',
         [walletId, req.user.store_id]
       );
       if (!walletRows.length) {
@@ -88,7 +89,7 @@ export async function createTransaction(req, res) {
 
       if (categoryId) {
         const [catRows] = await conn.query(
-          'SELECT id FROM categories WHERE id = ? AND store_id = ? LIMIT 1',
+          'SELECT id FROM kategori WHERE id = ? AND id_toko = ? LIMIT 1',
           [categoryId, req.user.store_id]
         );
         if (!catRows.length) {
@@ -106,13 +107,13 @@ export async function createTransaction(req, res) {
 
       const delta = type === 'in' ? numAmount : -numAmount;
       await conn.query(
-        'UPDATE wallets SET balance = balance + ? WHERE id = ? AND store_id = ?',
+        'UPDATE dompet SET saldo = saldo + ? WHERE id = ? AND id_toko = ?',
         [delta, walletId, req.user.store_id]
       );
 
       const [insert] = await conn.query(
-        `INSERT INTO transactions
-         (store_id, wallet_id, category_id, user_id, type, amount, description, receipt_url, transaction_date)
+        `INSERT INTO transaksi
+         (id_toko, id_dompet, id_kategori, id_pengguna, tipe, nominal, keterangan, url_nota, tanggal_transaksi)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           req.user.store_id,
@@ -169,7 +170,11 @@ export async function updateTransaction(req, res) {
 
     await withTransaction(async (conn) => {
       const [existingRows] = await conn.query(
-        'SELECT * FROM transactions WHERE id = ? AND store_id = ? FOR UPDATE',
+        `SELECT id, id_toko AS store_id, id_dompet AS wallet_id, id_dompet_tujuan AS to_wallet_id,
+                id_kategori AS category_id, id_pengguna AS user_id, tipe AS type, nominal AS amount,
+                keterangan AS description, url_nota AS receipt_url,
+                DATE_FORMAT(tanggal_transaksi, '%Y-%m-%d') AS transaction_date
+         FROM transaksi WHERE id = ? AND id_toko = ? FOR UPDATE`,
         [id, req.user.store_id]
       );
       if (!existingRows.length) {
@@ -188,13 +193,13 @@ export async function updateTransaction(req, res) {
       // Reverse old wallet impact
       const reverseDelta = oldTx.type === 'in' ? -Number(oldTx.amount) : Number(oldTx.amount);
       await conn.query(
-        'UPDATE wallets SET balance = balance + ? WHERE id = ? AND store_id = ?',
+        'UPDATE dompet SET saldo = saldo + ? WHERE id = ? AND id_toko = ?',
         [reverseDelta, oldTx.wallet_id, req.user.store_id]
       );
 
       // Lock & validate target wallet
       const [targetWallet] = await conn.query(
-        'SELECT id, name, balance FROM wallets WHERE id = ? AND store_id = ? FOR UPDATE',
+        'SELECT id, nama AS name, saldo AS balance FROM dompet WHERE id = ? AND id_toko = ? FOR UPDATE',
         [walletId, req.user.store_id]
       );
       if (!targetWallet.length) {
@@ -210,7 +215,7 @@ export async function updateTransaction(req, res) {
 
       const nextDelta = type === 'in' ? numAmount : -numAmount;
       await conn.query(
-        'UPDATE wallets SET balance = balance + ? WHERE id = ? AND store_id = ?',
+        'UPDATE dompet SET saldo = saldo + ? WHERE id = ? AND id_toko = ?',
         [nextDelta, walletId, req.user.store_id]
       );
 
@@ -219,10 +224,10 @@ export async function updateTransaction(req, res) {
         : oldTx.receipt_url;
 
       await conn.query(
-        `UPDATE transactions
-         SET wallet_id = ?, category_id = ?, type = ?, amount = ?, description = ?,
-             receipt_url = ?, transaction_date = ?
-         WHERE id = ? AND store_id = ?`,
+        `UPDATE transaksi
+         SET id_dompet = ?, id_kategori = ?, tipe = ?, nominal = ?, keterangan = ?,
+             url_nota = ?, tanggal_transaksi = ?
+         WHERE id = ? AND id_toko = ?`,
         [
           walletId,
           categoryId || null,
@@ -266,7 +271,9 @@ export async function deleteTransaction(req, res) {
 
     await withTransaction(async (conn) => {
       const [rows] = await conn.query(
-        'SELECT * FROM transactions WHERE id = ? AND store_id = ? FOR UPDATE',
+        `SELECT id, id_toko AS store_id, id_dompet AS wallet_id, id_dompet_tujuan AS to_wallet_id,
+                tipe AS type, nominal AS amount, keterangan AS description
+         FROM transaksi WHERE id = ? AND id_toko = ? FOR UPDATE`,
         [id, req.user.store_id]
       );
       if (!rows.length) {
@@ -278,24 +285,24 @@ export async function deleteTransaction(req, res) {
       const tx = rows[0];
       if (tx.type === 'transfer') {
         await conn.query(
-          'UPDATE wallets SET balance = balance + ? WHERE id = ? AND store_id = ?',
+          'UPDATE dompet SET saldo = saldo + ? WHERE id = ? AND id_toko = ?',
           [tx.amount, tx.wallet_id, req.user.store_id]
         );
         if (tx.to_wallet_id) {
           await conn.query(
-            'UPDATE wallets SET balance = balance - ? WHERE id = ? AND store_id = ?',
+            'UPDATE dompet SET saldo = saldo - ? WHERE id = ? AND id_toko = ?',
             [tx.amount, tx.to_wallet_id, req.user.store_id]
           );
         }
       } else {
         const reverseDelta = tx.type === 'in' ? -Number(tx.amount) : Number(tx.amount);
         await conn.query(
-          'UPDATE wallets SET balance = balance + ? WHERE id = ? AND store_id = ?',
+          'UPDATE dompet SET saldo = saldo + ? WHERE id = ? AND id_toko = ?',
           [reverseDelta, tx.wallet_id, req.user.store_id]
         );
       }
 
-      await conn.query('DELETE FROM transactions WHERE id = ? AND store_id = ?', [
+      await conn.query('DELETE FROM transaksi WHERE id = ? AND id_toko = ?', [
         id,
         req.user.store_id,
       ]);

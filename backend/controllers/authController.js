@@ -34,7 +34,7 @@ export async function register(req, res) {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
-    const [existing] = await pool.query('SELECT id FROM users WHERE email = ? LIMIT 1', [
+    const [existing] = await pool.query('SELECT id FROM pengguna WHERE email = ? LIMIT 1', [
       normalizedEmail,
     ]);
     if (existing.length) {
@@ -54,13 +54,13 @@ export async function register(req, res) {
 
     const result = await withTransaction(async (conn) => {
       const [storeInsert] = await conn.query(
-        `INSERT INTO stores (name, address, phone) VALUES (?, ?, ?)`,
+        `INSERT INTO toko (nama, alamat, telepon) VALUES (?, ?, ?)`,
         [resolvedStoreName, 'Indonesia', '-']
       );
       const storeId = storeInsert.insertId;
 
       const [userInsert] = await conn.query(
-        `INSERT INTO users (store_id, name, email, password_hash, role, is_active)
+        `INSERT INTO pengguna (id_toko, nama, email, kata_sandi_hash, peran, aktif)
          VALUES (?, ?, ?, ?, 'owner', 1)`,
         [storeId, ownerName, normalizedEmail, passwordHash]
       );
@@ -78,7 +78,7 @@ export async function register(req, res) {
       });
 
       const [storeRows] = await conn.query(
-        'SELECT id, name, logo_url, address, phone, currency FROM stores WHERE id = ?',
+        'SELECT id, nama AS name, url_logo AS logo_url, alamat AS address, telepon AS phone, mata_uang AS currency FROM toko WHERE id = ?',
         [storeId]
       );
 
@@ -123,10 +123,11 @@ export async function login(req, res) {
 
     const normalizedEmail = String(email).trim().toLowerCase();
     const [rows] = await pool.query(
-      `SELECT u.id, u.store_id, u.name, u.email, u.password_hash, u.role, u.is_active,
-              s.name AS store_name, s.logo_url, s.address, s.phone, s.currency
-       FROM users u
-       JOIN stores s ON s.id = u.store_id
+      `SELECT u.id, u.id_toko AS store_id, u.nama AS name, u.email, u.kata_sandi_hash AS password_hash,
+              u.peran AS role, u.aktif AS is_active,
+              s.nama AS store_name, s.url_logo AS logo_url, s.alamat AS address, s.telepon AS phone, s.mata_uang AS currency
+       FROM pengguna u
+       JOIN toko s ON s.id = u.id_toko
        WHERE u.email = ? LIMIT 1`,
       [normalizedEmail]
     );
@@ -182,7 +183,7 @@ export async function login(req, res) {
 export async function me(req, res) {
   try {
     const [stores] = await pool.query(
-      'SELECT id, name, logo_url, address, phone, currency FROM stores WHERE id = ? LIMIT 1',
+      'SELECT id, nama AS name, url_logo AS logo_url, alamat AS address, telepon AS phone, mata_uang AS currency FROM toko WHERE id = ? LIMIT 1',
       [req.user.store_id]
     );
 
@@ -209,7 +210,7 @@ export async function forgotPassword(req, res) {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
-    const [users] = await pool.query('SELECT id FROM users WHERE email = ? LIMIT 1', [
+    const [users] = await pool.query('SELECT id FROM pengguna WHERE email = ? LIMIT 1', [
       normalizedEmail,
     ]);
     if (!users.length) {
@@ -223,7 +224,7 @@ export async function forgotPassword(req, res) {
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
     await pool.query(
-      'UPDATE users SET reset_code = ?, reset_expires_at = ? WHERE id = ?',
+      'UPDATE pengguna SET kode_reset = ?, kedaluwarsa_reset = ? WHERE id = ?',
       [resetCode, expiresAt, users[0].id]
     );
 
@@ -259,7 +260,7 @@ export async function resetPassword(req, res) {
 
     const normalizedEmail = String(email).trim().toLowerCase();
     const [users] = await pool.query(
-      'SELECT id, reset_code, reset_expires_at FROM users WHERE email = ? LIMIT 1',
+      'SELECT id, kode_reset AS reset_code, kedaluwarsa_reset AS reset_expires_at FROM pengguna WHERE email = ? LIMIT 1',
       [normalizedEmail]
     );
 
@@ -282,7 +283,7 @@ export async function resetPassword(req, res) {
 
     const passwordHash = await bcrypt.hash(String(newPassword), 10);
     await pool.query(
-      'UPDATE users SET password_hash = ?, reset_code = NULL, reset_expires_at = NULL WHERE id = ?',
+      'UPDATE pengguna SET kata_sandi_hash = ?, kode_reset = NULL, kedaluwarsa_reset = NULL WHERE id = ?',
       [passwordHash, user.id]
     );
 
