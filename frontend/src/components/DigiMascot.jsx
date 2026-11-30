@@ -36,9 +36,9 @@ const ARM_CONFIG = {
   },
   recovery: {
     leftPath: 'M 149 188 C 122 190, 118 212, 138 224',
-    rightPath: 'M 277 206 C 304 224, 266 232, 228 218',
+    rightPath: 'M 277 206 C 302 226, 260 236, 216 224',
     leftHand: { x: 138, y: 224, rotate: 112, flip: true, pose: 'hip' },
-    rightHand: { x: 228, y: 218, rotate: -92, flip: false, pose: 'hip' },
+    rightHand: { x: 216, y: 224, rotate: -78, flip: false, pose: 'hip' },
   },
   coverEyes: {
     leftPath: 'M 149 188 C 124 176, 136 162, 182 185',
@@ -319,7 +319,9 @@ export default function DigiMascot({
   const rightArmInFront = hideBothEyes || (safeState === 'recovery' && !isPasswordFocused);
 
   const mouthKey = hideBothEyes ? 'shy' : safeState;
-  const headerGradId = `execNavyGrad-${uid}`;
+  const headerGradId = `warmHeaderGrad-${uid}`;
+  const headerClipId = `warmHeaderClip-${uid}`;
+  const dotPatternId = `warmDotPattern-${uid}`;
   const frontClipId = `walletFrontClip-${uid}`;
   const leftEyeClipId = `digiEyeLeft-${uid}`;
   const rightEyeClipId = `digiEyeRight-${uid}`;
@@ -388,6 +390,7 @@ export default function DigiMascot({
   };
 
   // Executive 3/4 Wallet Paths
+  const headerPath = 'M 0 0 H 420 V 154 Q 210 202 0 154 Z';
   const walletBackPath =
     'M 152 146 L 170 135 L 270 143 C 277 144, 281 149, 281 156 L 281 223 C 281 230, 276 235, 269 237 L 248 242 L 152 146 Z';
   const walletFrontPath =
@@ -405,9 +408,22 @@ export default function DigiMascot({
       >
         <defs>
           <linearGradient id={headerGradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0E2038" />
-            <stop offset="100%" stopColor="#183459" />
+            <stop offset="0%" stopColor="#FBF1E0" />
+            <stop offset="100%" stopColor="#F5DCBA" />
           </linearGradient>
+
+          <pattern
+            id={dotPatternId}
+            width="18"
+            height="18"
+            patternUnits="userSpaceOnUse"
+          >
+            <circle cx="9" cy="9" r="1.05" fill="#C99B62" opacity="0.34" />
+          </pattern>
+
+          <clipPath id={headerClipId}>
+            <path d={headerPath} />
+          </clipPath>
 
           <clipPath id={frontClipId}>
             <path d={walletFrontPath} />
@@ -422,53 +438,91 @@ export default function DigiMascot({
           </clipPath>
         </defs>
 
-        {/* Clean warm cream canvas */}
+        {/* Clean plain light cream canvas matching the auth form */}
         <rect x="0" y="0" width="420" height="314" fill="#FDFBF7" />
 
-        {/* Executive Navy Curved Header */}
-        <path d="M 0 0 H 420 V 154 Q 210 202 0 154 Z" fill={`url(#${headerGradId})`} />
+        {/* Warm Textured Curved Header Backdrop */}
+        <g clipPath={`url(#${headerClipId})`}>
+          <rect x="0" y="0" width="420" height="205" fill={`url(#${headerGradId})`} />
+          <rect x="0" y="0" width="420" height="205" fill={`url(#${dotPatternId})`} />
 
-        {/* Subtle corporate bar-chart & growth-arrow texture inside navy header */}
-        <g opacity="0.22" fill="#3B69A6">
-          <rect x="20" y="106" width="16" height="54" rx="2" />
-          <rect x="44" y="88" width="16" height="72" rx="2" />
-          <rect x="68" y="68" width="16" height="92" rx="2" />
-          <rect x="92" y="96" width="16" height="64" rx="2" />
-          <rect x="312" y="98" width="16" height="62" rx="2" />
-          <rect x="336" y="76" width="16" height="84" rx="2" />
-          <rect x="360" y="54" width="16" height="106" rx="2" />
-          <rect x="384" y="38" width="16" height="122" rx="2" />
+          {/* Subtle warm marigold ribbon band above the bottom curve */}
+          <path
+            d="M 0 144 Q 210 192 420 144 L 420 156 Q 210 204 0 156 Z"
+            fill="#F2B705"
+            opacity="0.28"
+          />
+
+          {/* Tasteful monochrome UMKM finance line-art motifs on flanks */}
+          <g
+            fill="none"
+            stroke="#B98348"
+            strokeWidth="1.65"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity="0.58"
+          >
+            {/* Top-left: Nota / Receipt */}
+            <g transform="translate(26, 26) rotate(-10)">
+              <path d="M 0 2 Q 0 0 2 0 H 26 Q 28 0 28 2 V 34 L 23 30 L 18 34 L 14 30 L 9 34 L 5 30 L 0 34 Z" />
+              <line x1="6" y1="9" x2="22" y2="9" />
+              <line x1="6" y1="15" x2="19" y2="15" />
+              <line x1="6" y1="21" x2="15" y2="21" />
+            </g>
+
+            {/* Mid-left: Rupiah Coin Badge */}
+            <g transform="translate(46, 110) rotate(8)">
+              <circle cx="0" cy="0" r="14" />
+              <circle cx="0" cy="0" r="10" strokeDasharray="3 2.5" opacity="0.7" />
+              <text
+                x="0"
+                y="3.5"
+                textAnchor="middle"
+                fill="#B98348"
+                stroke="none"
+                style={{
+                  fontFamily: '"Plus Jakarta Sans", sans-serif',
+                  fontSize: '9.5px',
+                  fontWeight: 800,
+                }}
+              >
+                Rp
+              </text>
+            </g>
+
+            {/* Top-right: Buku Kas / Ledger */}
+            <g transform="translate(362, 26) rotate(9)">
+              <rect x="0" y="0" width="28" height="32" rx="3.5" />
+              <line x1="6" y1="0" x2="6" y2="32" />
+              <line x1="11" y1="10" x2="23" y2="10" />
+              <line x1="11" y1="16" x2="21" y2="16" />
+              <line x1="11" y1="22" x2="19" y2="22" />
+            </g>
+
+            {/* Mid-right: Mini Profit Card */}
+            <g transform="translate(358, 98) rotate(-8)">
+              <rect x="0" y="0" width="32" height="24" rx="4" />
+              <path d="M 5 17 L 12 11 L 17 14 L 26 6" />
+              <path d="M 21 6 H 26 V 11" />
+            </g>
+          </g>
         </g>
 
-        {/* Subtle orange fintech trend arrows */}
-        <g fill="none" stroke="#F97316" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" opacity="0.72">
-          <path d="M 22 142 L 58 118 L 80 129 L 116 94" />
-          <path d="M 106 94 H 116 V 104" />
-          <path d="M 306 130 L 332 108 L 352 120 L 386 88" />
-          <path d="M 376 88 H 386 V 98" />
-        </g>
-
-        {/* Subtle gold accent diamond glints in navy backdrop */}
-        <g fill="#F5C43D" opacity="0.82">
-          <path d="M 122 50 L 124.2 55.5 L 129.8 57.8 L 124.2 60 L 122 65.5 L 119.8 60 L 114.2 57.8 L 119.8 55.5 Z" />
-          <path d="M 298 46 L 299.8 50.5 L 304.2 52.2 L 299.8 54 L 298 58.5 L 296.2 54 L 291.8 52.2 L 296.2 50.5 Z" />
-        </g>
-
-        {/* Crisp Orange Accent Line Separating Header & Canvas */}
+        {/* Crisp Curved Accent Border */}
         <path
           d="M 0 154 Q 210 202 420 154"
           fill="none"
-          stroke="#F97316"
-          strokeWidth="4.5"
+          stroke="#FF6B00"
+          strokeWidth="3"
           strokeLinecap="round"
         />
 
-        {/* Corporate Fintech Brand Title & Subtitle */}
+        {/* Minimal Clean Wordmark & Subtitle */}
         <text
           x="210"
           y="48"
           textAnchor="middle"
-          fill="#FFFFFF"
+          fill="#151719"
           style={{
             fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
             fontSize: '36px',
@@ -478,25 +532,25 @@ export default function DigiMascot({
         >
           KasUs
         </text>
+        <rect x="197" y="56" width="26" height="3" rx="1.5" fill="#FF6B00" />
         <text
           x="210"
-          y="71"
+          y="75"
           textAnchor="middle"
-          fill="#E2E8F0"
+          fill="#5C5750"
           style={{
             fontFamily: '"Plus Jakarta Sans", sans-serif',
             fontSize: '12px',
             fontWeight: 600,
-            letterSpacing: '0.01em',
           }}
         >
           Manajemen Kas &amp; Keuangan
         </text>
         <text
           x="210"
-          y="88"
+          y="91"
           textAnchor="middle"
-          fill="#94A3B8"
+          fill="#7A746B"
           style={{
             fontFamily: '"Plus Jakarta Sans", sans-serif',
             fontSize: '11.5px',

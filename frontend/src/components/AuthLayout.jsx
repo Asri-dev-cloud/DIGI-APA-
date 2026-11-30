@@ -34,7 +34,7 @@ export default function AuthLayout({
             showPassword={showPassword}
           />
 
-          <div className="flex-1 px-7 pb-8 pt-1 flex flex-col justify-between">
+          <div className="flex-1 px-7 pb-6 pt-1 flex flex-col justify-between gap-6">
             <AnimatePresence mode="wait">
               <motion.div
                 key={`mobile-${authMode}`}
@@ -47,6 +47,24 @@ export default function AuthLayout({
                 {children}
               </motion.div>
             </AnimatePresence>
+
+            <div className="pt-4 border-t border-[#ECE4D8] flex items-center justify-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-white p-1.5 border border-[#1A1A1A]/15 shadow-sm flex items-center justify-center shrink-0">
+                <img
+                  src={logoDigitech}
+                  alt="Logo Digitech"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="leading-tight">
+                <span className="block text-[10px] font-medium text-[#7A746B]">
+                  Didukung oleh
+                </span>
+                <span className="block text-xs font-bold text-[#1A1A1A]">
+                  Digitech
+                </span>
+              </div>
+            </div>
           </div>
         </motion.main>
       </div>
@@ -108,7 +126,7 @@ export default function AuthLayout({
         </div>
       </section>
 
-      {/* Right Panel (Iconic Digi Karya Form) */}
+      {/* Right Panel (KasUs Form) */}
       <main className="w-[420px] xl:w-[440px] shrink-0 min-h-screen bg-[#FDFBF7] flex flex-col overflow-y-auto">
         <DigiMascot
           state={authMode}
