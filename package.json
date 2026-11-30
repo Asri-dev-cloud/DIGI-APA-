@@ -1,0 +1,10 @@
+{
+  "name": "digi-karya-umkm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "build": "npm run build --prefix frontend"
+  }
+}

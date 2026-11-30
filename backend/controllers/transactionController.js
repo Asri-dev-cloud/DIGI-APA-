@@ -1,5 +1,6 @@
 import pool, { withTransaction } from '../config/db.js';
 import { logAudit } from '../utils/audit.js';
+import { saveUploadedFile } from '../utils/storage.js';
 
 export async function listTransactions(req, res) {
   try {
@@ -74,7 +75,9 @@ export async function createTransaction(req, res) {
     }
 
     const txDate = transactionDate || new Date().toISOString().slice(0, 10);
-    const receiptUrl = req.file ? `/uploads/receipts/${req.file.filename}` : null;
+    const receiptUrl = req.file
+      ? await saveUploadedFile(req.file, 'receipts', req.user.store_id)
+      : null;
 
     const createdId = await withTransaction(async (conn) => {
       const [walletRows] = await conn.query(
@@ -220,7 +223,7 @@ export async function updateTransaction(req, res) {
       );
 
       const nextReceipt = req.file
-        ? `/uploads/receipts/${req.file.filename}`
+        ? await saveUploadedFile(req.file, 'receipts', req.user.store_id)
         : oldTx.receipt_url;
 
       await conn.query(

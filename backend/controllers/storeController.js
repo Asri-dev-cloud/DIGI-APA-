@@ -1,5 +1,6 @@
 import pool, { withTransaction } from '../config/db.js';
 import { logAudit } from '../utils/audit.js';
+import { saveUploadedFile } from '../utils/storage.js';
 
 export async function getStoreProfile(req, res) {
   try {
@@ -35,7 +36,7 @@ export async function updateStoreProfile(req, res) {
     }
 
     const nextLogoUrl = req.file
-      ? `/uploads/logos/${req.file.filename}`
+      ? await saveUploadedFile(req.file, 'logos', req.user.store_id)
       : currentRows[0].logo_url;
 
     await pool.query(

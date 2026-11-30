@@ -1,7 +1,8 @@
 import axios from 'axios';
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api');
 
 export const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
 
@@ -30,7 +31,9 @@ export function getApiErrorMessage(error, fallback = 'Terjadi kesalahan. Silakan
 
 export function getAssetUrl(path) {
   if (!path) return null;
-  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
+    return path;
+  }
   return `${BACKEND_ORIGIN}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
