@@ -1,0 +1,181 @@
+import { useState } from 'react';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { motion } from 'framer-motion';
+import { Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import FormInput from '../components/FormInput';
+import PasswordStrength from '../components/PasswordStrength';
+import { api, getApiErrorMessage } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
+
+const signUpSchema = z
+  .object({
+    email: z
+      .string()
+      .min(1, 'Email wajib diisi.')
+      .email('Format email belum valid (contoh: nama@contoh.com).'),
+    password: z
+      .string()
+      .min(8, 'Kata sandi minimal 8 karakter.')
+      .regex(/[A-Za-z]/, 'Kata sandi harus mengandung minimal 1 huruf.')
+      .regex(/\d/, 'Kata sandi harus mengandung minimal 1 angka.'),
+    confirmPassword: z.string().min(1, 'Konfirmasi kata sandi wajib diisi.'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Konfirmasi kata sandi tidak cocok.',
+    path: ['confirmPassword'],
+  });
+
+export default function SignUpPage() {
+  const navigate = useNavigate();
+  const { saveSession } = useAuth();
+  const { setIsPasswordFocused, showPassword, setShowPassword } = useOutletContext();
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(signUpSchema),
+    mode: 'onChange',
+    defaultValues: {
+      email: '',
+      password: '',
+      confirmPassword: '',
+    },
+  });
+
+  const passwordValue = watch('password');
+
+  const onSubmit = async (values) => {
+    setIsSubmitting(true);
+    try {
+      const { data } = await api.post('/auth/register', {
+        email: values.email,
+        password: values.password,
+      });
+      saveSession(data.token, data.user);
+      toast.success(data.message || 'Akun berhasil dibuat! Selamat berkarya.');
+      navigate('/dashboard', { replace: true });
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Pendaftaran gagal. Silakan coba lagi.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const passwordRegister = register('password');
+  const confirmPasswordRegister = register('confirmPassword');
+
+  return (
+    <div className="pt-1">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3.5">
+        <FormInput
+          id="signup-email"
+          label="Email"
+          type="email"
+          placeholder="nama@contoh.com"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...register('email')}
+        />
+
+        <div>
+          <FormInput
+            id="signup-password"
+            label="Kata Sandi"
+            isPassword
+            showPassword={showPassword}
+            onTogglePassword={() => setShowPassword((prev) => !prev)}
+            placeholder="Minimal 8 karakter"
+            autoComplete="new-password"
+            error={errors.password?.message}
+            {...passwordRegister}
+            onFocus={() => setIsPasswordFocused(true)}
+            onBlur={(e) => {
+              passwordRegister.onBlur(e);
+              setIsPasswordFocused(false);
+            }}
+          />
+          <PasswordStrength password={passwordValue} />
+        </div>
+
+        <FormInput
+          id="signup-confirm-password"
+          label="Konfirmasi Kata Sandi"
+          isPassword
+          showPassword={showConfirmPassword}
+          onTogglePassword={() => setShowConfirmPassword((prev) => !prev)}
+          placeholder="Ulangi kata sandi"
+          autoComplete="new-password"
+          error={errors.confirmPassword?.message}
+          {...confirmPasswordRegister}
+          onFocus={() => setIsPasswordFocused(true)}
+          onBlur={(e) => {
+            confirmPasswordRegister.onBlur(e);
+            setIsPasswordFocused(false);
+          }}
+        />
+
+        <motion.button
+          type="submit"
+          disabled={isSubmitting}
+          whileHover={{ scale: isSubmitting ? 1 : 1.015 }}
+          whileTap={{ scale: isSubmitting ? 1 : 0.975 }}
+          className="w-full mt-2 rounded-[14px] bg-[#FF6B00] hover:bg-[#E85D00] disabled:opacity-70 text-white font-display font-semibold text-[18px] py-3.5 shadow-[0_6px_18px_-4px_rgba(255,107,0,0.55)] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 className="w-5 h-5 animate-spin" />
+              <span>Mendaftar...</span>
+            </>
+          ) : (
+            <span>Daftar</span>
+          )}
+        </motion.button>
+      </form>
+
+      <div className="mt-5 text-center space-y-3">
+        <p className="text-[11px] leading-relaxed text-[#6F6A63] px-3">
+          Dengan mengklik &ldquo;Daftar&rdquo;, Anda menyetujui{' '}
+          <button
+            type="button"
+            onClick={() =>
+              toast.info('Syarat & Ketentuan Digi Karya: Gunakan platform secara positif & legal.')
+            }
+            className="underline text-[#1A1A1A] font-medium hover:text-[#FF6B00] transition-colors"
+          >
+            Syarat &amp; Ketentuan
+          </button>{' '}
+          serta{' '}
+          <button
+            type="button"
+            onClick={() =>
+              toast.info('Kebijakan Privasi Digi Karya: Data akun Anda dienkripsi dengan aman.')
+            }
+            className="underline text-[#1A1A1A] font-medium hover:text-[#FF6B00] transition-colors"
+          >
+            Kebijakan Privasi
+          </button>
+          .
+        </p>
+
+        <p className="text-[13px] text-[#5C5750]">
+          Sudah punya akun?{' '}
+          <Link
+            to="/login"
+            className="font-bold text-[#FF6B00] underline underline-offset-4 hover:text-[#1A1A1A] transition-colors"
+          >
+            Masuk
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}

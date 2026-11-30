@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background-color: #f3efe6;
+    color: #1a1a1a;
+  }
+}
+
+/* Subtle desktop canvas pattern */
+.bg-digi-canvas {
+  background-color: #efeae0;
+  background-image: radial-gradient(#1a1a1a14 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+/* Custom Modern Orange Scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #ff6b00 #f3efe6;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #f3efe6;
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #ff7a1a 0%, #ff6b00 100%);
+  border-radius: 9999px;
+  border: 2px solid #f3efe6;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #ff6b00 0%, #e05500 100%);
+}

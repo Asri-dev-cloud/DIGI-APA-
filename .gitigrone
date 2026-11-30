@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Environment variables (rahasia, jangan di-push!)
+.env
+backend/.env
+frontend/.env
+
+# Build output
+dist/
+frontend/dist/
+
+# Upload & log
+backend/uploads/
+*.log
+
+.env.local
+frontend/.env.local

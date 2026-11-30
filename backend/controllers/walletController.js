@@ -1,0 +1,357 @@
+import pool, { withTransaction } from '../config/db.js';
+import { logAudit } from '../utils/audit.js';
+
+export async function listWallets(req, res) {
+  try {
+    const [wallets] = await pool.query(
+      `SELECT id, store_id, name, type, balance, created_at
+       FROM wallets
+       WHERE store_id = ?
+       ORDER BY created_at ASC`,
+      [req.user.store_id]
+    );
+
+    const totalBalance = wallets.reduce((acc, w) => acc + Number(w.balance || 0), 0);
+
+    return res.json({
+      success: true,
+      wallets,
+      totalBalance,
+    });
+  } catch (error) {
+    console.error('listWallets error:', error);
+    return res.status(500).json({ success: false, message: 'Gagal memuat daftar dompet.' });
+  }
+}
+
+export async function createWallet(req, res) {
+  try {
+    const { name, type = 'cash', balance = 0 } = req.body || {};
+    if (!name || !String(name).trim()) {
+      return res.status(400).json({ success: false, message: 'Nama dompet wajib diisi.' });
+    }
+    if (!['cash', 'bank', 'ewallet'].includes(type)) {
+      return res.status(400).json({ success: false, message: 'Tipe dompet tidak valid.' });
+    }
+
+    const initialBalance = Number(balance) || 0;
+    if (initialBalance < 0) {
+      return res.status(400).json({ success: false, message: 'Saldo awal tidak boleh negatif.' });
+    }
+
+    const [insert] = await pool.query(
+      'INSERT INTO wallets (store_id, name, type, balance) VALUES (?, ?, ?, ?)',
+      [req.user.store_id, String(name).trim(), type, initialBalance]
+    );
+
+    await logAudit({
+      storeId: req.user.store_id,
+      userId: req.user.id,
+      action: 'WALLET_CREATED',
+      entityType: 'wallet',
+      entityId: insert.insertId,
+      details: { name: String(name).trim(), type, initialBalance },
+    });
+
+    const [rows] = await pool.query('SELECT * FROM wallets WHERE id = ? AND store_id = ?', [
+      insert.insertId,
+      req.user.store_id,
+    ]);
+
+    return res.status(201).json({
+      success: true,
+      message: 'Dompet kas berhasil ditambahkan.',
+      wallet: rows[0],
+    });
+  } catch (error) {
+    console.error('createWallet error:', error);
+    return res.status(500).json({ success: false, message: 'Gagal menambahkan dompet.' });
+  }
+}
+
+export async function updateWallet(req, res) {
+  try {
+    const { id } = req.params;
+    const { name, type } = req.body || {};
+
+    if (!name || !String(name).trim()) {
+      return res.status(400).json({ success: false, message: 'Nama dompet wajib diisi.' });
+    }
+    if (!['cash', 'bank', 'ewallet'].includes(type)) {
+      return res.status(400).json({ success: false, message: 'Tipe dompet tidak valid.' });
+    }
+
+    const [result] = await pool.query(
+      'UPDATE wallets SET name = ?, type = ? WHERE id = ? AND store_id = ?',
+      [String(name).trim(), type, id, req.user.store_id]
+    );
+
+    if (!result.affectedRows) {
+      return res.status(404).json({ success: false, message: 'Dompet tidak ditemukan.' });
+    }
+
+    await logAudit({
+      storeId: req.user.store_id,
+      userId: req.user.id,
+      action: 'WALLET_UPDATED',
+      entityType: 'wallet',
+      entityId: Number(id),
+      details: { name: String(name).trim(), type },
+    });
+
+    const [rows] = await pool.query('SELECT * FROM wallets WHERE id = ? AND store_id = ?', [
+      id,
+      req.user.store_id,
+    ]);
+
+    return res.json({
+      success: true,
+      message: 'Dompet berhasil diperbarui.',
+      wallet: rows[0],
+    });
+  } catch (error) {
+    console.error('updateWallet error:', error);
+    return res.status(500).json({ success: false, message: 'Gagal memperbarui dompet.' });
+  }
+}
+
+export async function deleteWallet(req, res) {
+  try {
+    const { id } = req.params;
+
+    const [txRefs] = await pool.query(
+      'SELECT id FROM transactions WHERE (wallet_id = ? OR to_wallet_id = ?) AND store_id = ? LIMIT 1',
+      [id, id, req.user.store_id]
+    );
+    if (txRefs.length) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dompet tidak dapat dihapus karena sudah memiliki riwayat transaksi.',
+      });
+    }
+
+    const [result] = await pool.query(
+      'DELETE FROM wallets WHERE id = ? AND store_id = ?',
+      [id, req.user.store_id]
+    );
+
+    if (!result.affectedRows) {
+      return res.status(404).json({ success: false, message: 'Dompet tidak ditemukan.' });
+    }
+
+    await logAudit({
+      storeId: req.user.store_id,
+      userId: req.user.id,
+      action: 'WALLET_DELETED',
+      entityType: 'wallet',
+      entityId: Number(id),
+    });
+
+    return res.json({ success: true, message: 'Dompet berhasil dihapus.' });
+  } catch (error) {
+    console.error('deleteWallet error:', error);
+    return res.status(500).json({ success: false, message: 'Gagal menghapus dompet.' });
+  }
+}
+
+export async function transferBetweenWallets(req, res) {
+  try {
+    const { fromWalletId, toWalletId, amount, description, transactionDate } = req.body || {};
+    const transferAmount = Number(amount);
+
+    if (!fromWalletId || !toWalletId || Number(fromWalletId) === Number(toWalletId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Pilih dompet asal dan dompet tujuan yang berbeda.',
+      });
+    }
+    if (!transferAmount || transferAmount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Nominal transfer harus lebih dari 0.',
+      });
+    }
+
+    const txDate = transactionDate || new Date().toISOString().slice(0, 10);
+
+    const txId = await withTransaction(async (conn) => {
+      const [sourceRows] = await conn.query(
+        'SELECT id, name, balance FROM wallets WHERE id = ? AND store_id = ? FOR UPDATE',
+        [fromWalletId, req.user.store_id]
+      );
+      const [targetRows] = await conn.query(
+        'SELECT id, name, balance FROM wallets WHERE id = ? AND store_id = ? FOR UPDATE',
+        [toWalletId, req.user.store_id]
+      );
+
+      if (!sourceRows.length || !targetRows.length) {
+        const err = new Error('Dompet asal atau tujuan tidak ditemukan.');
+        err.statusCode = 404;
+        throw err;
+      }
+
+      if (Number(sourceRows[0].balance) < transferAmount) {
+        const err = new Error(`Saldo ${sourceRows[0].name} tidak mencukupi untuk transfer.`);
+        err.statusCode = 400;
+        throw err;
+      }
+
+      await conn.query('UPDATE wallets SET balance = balance - ? WHERE id = ? AND store_id = ?', [
+        transferAmount,
+        fromWalletId,
+        req.user.store_id,
+      ]);
+      await conn.query('UPDATE wallets SET balance = balance + ? WHERE id = ? AND store_id = ?', [
+        transferAmount,
+        toWalletId,
+        req.user.store_id,
+      ]);
+
+      const transferDesc =
+        description && String(description).trim()
+          ? String(description).trim()
+          : `Transfer ${sourceRows[0].name} → ${targetRows[0].name}`;
+
+      const [insertTx] = await conn.query(
+        `INSERT INTO transactions
+         (store_id, wallet_id, to_wallet_id, category_id, user_id, type, amount, description, transaction_date)
+         VALUES (?, ?, ?, NULL, ?, 'transfer', ?, ?, ?)`,
+        [
+          req.user.store_id,
+          fromWalletId,
+          toWalletId,
+          req.user.id,
+          transferAmount,
+          transferDesc,
+          txDate,
+        ]
+      );
+
+      await logAudit({
+        conn,
+        storeId: req.user.store_id,
+        userId: req.user.id,
+        action: 'WALLET_TRANSFER',
+        entityType: 'transaction',
+        entityId: insertTx.insertId,
+        details: {
+          from: sourceRows[0].name,
+          to: targetRows[0].name,
+          amount: transferAmount,
+        },
+      });
+
+      return insertTx.insertId;
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: 'Transfer antar dompet berhasil dicatat (tidak memengaruhi laba rugi).',
+      transactionId: txId,
+    });
+  } catch (error) {
+    console.error('transferBetweenWallets error:', error);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || 'Gagal memproses transfer antar dompet.',
+    });
+  }
+}
+
+export async function getWalletMutations(req, res) {
+  try {
+    const wid = Number(req.params.id);
+    const storeId = req.user.store_id;
+    const { startDate, endDate } = req.query;
+
+    const [walletRows] = await pool.query(
+      'SELECT * FROM wallets WHERE id = ? AND store_id = ?',
+      [wid, storeId]
+    );
+    if (!walletRows.length) {
+      return res.status(404).json({ success: false, message: 'Dompet tidak ditemukan.' });
+    }
+    const wallet = walletRows[0];
+
+    const [allTx] = await pool.query(
+      `SELECT id, store_id, wallet_id, to_wallet_id, category_id, user_id, type, amount, description, receipt_url,
+              DATE_FORMAT(transaction_date, '%Y-%m-%d') AS transaction_date, created_at
+       FROM transactions WHERE store_id = ?`,
+      [storeId]
+    );
+    const [wallets] = await pool.query('SELECT id, name FROM wallets WHERE store_id = ?', [storeId]);
+    const [categories] = await pool.query('SELECT id, name FROM categories WHERE store_id = ?', [storeId]);
+
+    const walletMap = Object.fromEntries(wallets.map((w) => [Number(w.id), w.name]));
+    const catMap = Object.fromEntries(categories.map((c) => [Number(c.id), c.name]));
+
+    const walletTxs = allTx
+      .filter((t) => Number(t.wallet_id) === wid || Number(t.to_wallet_id) === wid)
+      .sort((a, b) => a.transaction_date.localeCompare(b.transaction_date) || a.id - b.id);
+
+    let netDeltaAll = 0;
+    const entries = walletTxs.map((t) => {
+      const amt = Number(t.amount || 0);
+      let debit = 0;
+      let credit = 0;
+      if (t.type === 'in') {
+        debit = amt;
+      } else if (t.type === 'out') {
+        credit = amt;
+      } else if (t.type === 'transfer') {
+        if (Number(t.to_wallet_id) === wid) debit = amt;
+        if (Number(t.wallet_id) === wid) credit = amt;
+      }
+      netDeltaAll += debit - credit;
+      return {
+        ...t,
+        debit,
+        credit,
+        wallet_name: walletMap[Number(t.wallet_id)] || 'Dompet',
+        to_wallet_name: t.to_wallet_id ? walletMap[Number(t.to_wallet_id)] || 'Dompet' : null,
+        category_name:
+          catMap[Number(t.category_id)] || (t.type === 'transfer' ? 'Transfer Dompet' : 'Umum'),
+      };
+    });
+
+    const initialAllTimeBalance = Number(wallet.balance || 0) - netDeltaAll;
+    let running = initialAllTimeBalance;
+    const withRunning = entries.map((e) => {
+      running += e.debit - e.credit;
+      return { ...e, running_balance: running };
+    });
+
+    let openingBalance = initialAllTimeBalance;
+    const filtered = withRunning.filter((e) => {
+      if (startDate && e.transaction_date < startDate) {
+        openingBalance = e.running_balance;
+        return false;
+      }
+      if (endDate && e.transaction_date > endDate) {
+        return false;
+      }
+      return true;
+    });
+
+    const totalDebit = filtered.reduce((acc, e) => acc + e.debit, 0);
+    const totalCredit = filtered.reduce((acc, e) => acc + e.credit, 0);
+    const closingBalance = filtered.length
+      ? filtered[filtered.length - 1].running_balance
+      : openingBalance;
+
+    return res.json({
+      success: true,
+      wallet,
+      summary: {
+        openingBalance,
+        totalDebit,
+        totalCredit,
+        closingBalance,
+      },
+      mutations: filtered.reverse(),
+    });
+  } catch (error) {
+    console.error('getWalletMutations error:', error);
+    return res.status(500).json({ success: false, message: 'Gagal memuat mutasi dompet.' });
+  }
+}

@@ -1,0 +1,688 @@
+{
+  "counters": {
+    "stores": 2,
+    "users": 2,
+    "wallets": 4,
+    "categories": 18,
+    "transactions": 19,
+    "debts": 3,
+    "debt_payments": 1,
+    "budgets": 2,
+    "recurring_bills": 2,
+    "contacts": 4,
+    "audit_logs": 3
+  },
+  "stores": [
+    {
+      "id": 1,
+      "name": "Surabi",
+      "logo_url": null,
+      "address": "Indonesia",
+      "phone": "-",
+      "currency": "IDR",
+      "created_at": "2026-11-27T04:46:35.446Z",
+      "updated_at": "2026-11-27T04:46:35.446Z"
+    },
+    {
+      "id": 2,
+      "name": "Butik Onlie",
+      "logo_url": null,
+      "address": "Indonesia",
+      "phone": "-",
+      "currency": "IDR",
+      "created_at": "2026-11-30T06:39:14.840Z",
+      "updated_at": "2026-11-30T06:39:14.840Z"
+    }
+  ],
+  "users": [
+    {
+      "id": 1,
+      "store_id": 1,
+      "name": "hartiniasri32",
+      "email": "hartiniasri32@gmail.com",
+      "password_hash": "$2a$10$BuQoabW34JT.bdzEsYMGSenaEM0o6SdsUyW42/7pwXHOZbSPuO4uG",
+      "role": "owner",
+      "is_active": 1,
+      "reset_code": null,
+      "reset_expires_at": null,
+      "created_at": "2026-11-27T04:46:35.447Z"
+    },
+    {
+      "id": 2,
+      "store_id": 2,
+      "name": "futuriasandahawamida",
+      "email": "futuriasandahawamida@gmail.com",
+      "password_hash": "$2a$10$XbXfJEH/CnP0gbinCTSJNeK6sTctQT1KIMQdnhREX9Gje/KdO2rsC",
+      "role": "owner",
+      "is_active": 1,
+      "reset_code": null,
+      "reset_expires_at": null,
+      "created_at": "2026-11-30T06:39:14.842Z"
+    }
+  ],
+  "wallets": [
+    {
+      "id": 1,
+      "store_id": 1,
+      "name": "Kas Tunai",
+      "type": "cash",
+      "balance": 15820000,
+      "created_at": "2026-11-27T04:46:35.447Z"
+    },
+    {
+      "id": 2,
+      "store_id": 2,
+      "name": "Kas Tunai",
+      "type": "cash",
+      "balance": 0,
+      "created_at": "2026-11-30T06:39:14.843Z"
+    },
+    {
+      "id": 3,
+      "store_id": 1,
+      "name": "BCA Bisnis",
+      "type": "bank",
+      "balance": -1500000,
+      "created_at": "2026-11-30T06:54:17.408Z"
+    },
+    {
+      "id": 4,
+      "store_id": 1,
+      "name": "QRIS Toko",
+      "type": "ewallet",
+      "balance": 8680000,
+      "created_at": "2026-11-30T06:54:17.408Z"
+    }
+  ],
+  "categories": [
+    {
+      "id": 1,
+      "store_id": 1,
+      "name": "Penjualan Produk",
+      "type": "in",
+      "is_default": 1,
+      "created_at": "2026-11-27T04:46:35.447Z"
+    },
+    {
+      "id": 2,
+      "store_id": 1,
+      "name": "Jasa & Layanan",
+      "type": "in",
+      "is_default": 1,
+      "created_at": "2026-11-27T04:46:35.447Z"
+    },
+    {
+      "id": 3,
+      "store_id": 1,
+      "name": "Penerimaan Piutang",
+      "type": "in",
+      "is_default": 1,
+      "created_at": "2026-11-27T04:46:35.447Z"
+    },
+    {
+      "id": 4,
+      "store_id": 1,
+      "name": "Modal & Pemasukan Lain",
+      "type": "in",
+      "is_default": 1,
+      "created_at": "2026-11-27T04:46:35.447Z"
+    },
+    {
+      "id": 5,
+      "store_id": 1,
+      "name": "Belanja Bahan Baku",
+      "type": "out",
+      "is_default": 1,
+      "created_at": "2026-11-27T04:46:35.447Z"
+    },
+    {
+      "id": 6,
+      "store_id": 1,
+      "name": "Operasional & Listrik",
+      "type": "out",
+      "is_default": 1,
+      "created_at": "2026-11-27T04:46:35.447Z"
+    },
+    {
+      "id": 7,
+      "store_id": 1,
+      "name": "Gaji & Upah Tim",
+      "type": "out",
+      "is_default": 1,
+      "created_at": "2026-11-27T04:46:35.447Z"
+    },
+    {
+      "id": 8,
+      "store_id": 1,
+      "name": "Sewa & Peralatan",
+      "type": "out",
+      "is_default": 1,
+      "created_at": "2026-11-27T04:46:35.447Z"
+    },
+    {
+      "id": 9,
+      "store_id": 1,
+      "name": "Pembayaran Hutang",
+      "type": "out",
+      "is_default": 1,
+      "created_at": "2026-11-27T04:46:35.447Z"
+    },
+    {
+      "id": 10,
+      "store_id": 2,
+      "name": "Penjualan Produk",
+      "type": "in",
+      "is_default": 1,
+      "created_at": "2026-11-30T06:39:14.843Z"
+    },
+    {
+      "id": 11,
+      "store_id": 2,
+      "name": "Jasa & Layanan",
+      "type": "in",
+      "is_default": 1,
+      "created_at": "2026-11-30T06:39:14.843Z"
+    },
+    {
+      "id": 12,
+      "store_id": 2,
+      "name": "Penerimaan Piutang",
+      "type": "in",
+      "is_default": 1,
+      "created_at": "2026-11-30T06:39:14.843Z"
+    },
+    {
+      "id": 13,
+      "store_id": 2,
+      "name": "Modal & Pemasukan Lain",
+      "type": "in",
+      "is_default": 1,
+      "created_at": "2026-11-30T06:39:14.843Z"
+    },
+    {
+      "id": 14,
+      "store_id": 2,
+      "name": "Belanja Bahan Baku",
+      "type": "out",
+      "is_default": 1,
+      "created_at": "2026-11-30T06:39:14.843Z"
+    },
+    {
+      "id": 15,
+      "store_id": 2,
+      "name": "Operasional & Listrik",
+      "type": "out",
+      "is_default": 1,
+      "created_at": "2026-11-30T06:39:14.843Z"
+    },
+    {
+      "id": 16,
+      "store_id": 2,
+      "name": "Gaji & Upah Tim",
+      "type": "out",
+      "is_default": 1,
+      "created_at": "2026-11-30T06:39:14.843Z"
+    },
+    {
+      "id": 17,
+      "store_id": 2,
+      "name": "Sewa & Peralatan",
+      "type": "out",
+      "is_default": 1,
+      "created_at": "2026-11-30T06:39:14.843Z"
+    },
+    {
+      "id": 18,
+      "store_id": 2,
+      "name": "Pembayaran Hutang",
+      "type": "out",
+      "is_default": 1,
+      "created_at": "2026-11-30T06:39:14.843Z"
+    }
+  ],
+  "transactions": [
+    {
+      "id": 1,
+      "store_id": 1,
+      "wallet_id": 3,
+      "to_wallet_id": null,
+      "category_id": 4,
+      "user_id": 1,
+      "type": "in",
+      "amount": 8000000,
+      "description": "Saldo Modal Kerja Awal",
+      "receipt_url": null,
+      "transaction_date": "2026-07-13",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 2,
+      "store_id": 1,
+      "wallet_id": 1,
+      "to_wallet_id": null,
+      "category_id": 1,
+      "user_id": 1,
+      "type": "in",
+      "amount": 4200000,
+      "description": "Rekap Penjualan Surabi Bulan Lalu-4",
+      "receipt_url": null,
+      "transaction_date": "2026-07-28",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 3,
+      "store_id": 1,
+      "wallet_id": 3,
+      "to_wallet_id": null,
+      "category_id": 5,
+      "user_id": 1,
+      "type": "out",
+      "amount": 1850000,
+      "description": "Belanja Tepung & Santan Bulanan",
+      "receipt_url": null,
+      "transaction_date": "2026-08-02",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 4,
+      "store_id": 1,
+      "wallet_id": 1,
+      "to_wallet_id": null,
+      "category_id": 1,
+      "user_id": 1,
+      "type": "in",
+      "amount": 5100000,
+      "description": "Rekap Penjualan Surabi & Katering",
+      "receipt_url": null,
+      "transaction_date": "2026-08-27",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 5,
+      "store_id": 1,
+      "wallet_id": 3,
+      "to_wallet_id": null,
+      "category_id": 5,
+      "user_id": 1,
+      "type": "out",
+      "amount": 2100000,
+      "description": "Stok Bahan Baku & Topping",
+      "receipt_url": null,
+      "transaction_date": "2026-08-30",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 6,
+      "store_id": 1,
+      "wallet_id": 3,
+      "to_wallet_id": null,
+      "category_id": 8,
+      "user_id": 1,
+      "type": "out",
+      "amount": 1200000,
+      "description": "Sewa Kios & Gas LPG",
+      "receipt_url": null,
+      "transaction_date": "2026-09-01",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 7,
+      "store_id": 1,
+      "wallet_id": 4,
+      "to_wallet_id": null,
+      "category_id": 1,
+      "user_id": 1,
+      "type": "in",
+      "amount": 5850000,
+      "description": "Penjualan QRIS & GoFood/GrabFood",
+      "receipt_url": null,
+      "transaction_date": "2026-09-26",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 8,
+      "store_id": 1,
+      "wallet_id": 1,
+      "to_wallet_id": null,
+      "category_id": 7,
+      "user_id": 1,
+      "type": "out",
+      "amount": 1800000,
+      "description": "Upah 2 Pegawai Dapur",
+      "receipt_url": null,
+      "transaction_date": "2026-09-29",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 9,
+      "store_id": 1,
+      "wallet_id": 3,
+      "to_wallet_id": null,
+      "category_id": 6,
+      "user_id": 1,
+      "type": "out",
+      "amount": 750000,
+      "description": "Listrik, Air & Kemasan",
+      "receipt_url": null,
+      "transaction_date": "2026-10-01",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 10,
+      "store_id": 1,
+      "wallet_id": 1,
+      "to_wallet_id": null,
+      "category_id": 1,
+      "user_id": 1,
+      "type": "in",
+      "amount": 6400000,
+      "description": "Penjualan Toko & Pesanan Kantor",
+      "receipt_url": null,
+      "transaction_date": "2026-10-27",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 11,
+      "store_id": 1,
+      "wallet_id": 3,
+      "to_wallet_id": null,
+      "category_id": 5,
+      "user_id": 1,
+      "type": "out",
+      "amount": 2450000,
+      "description": "Belanja Bahan Baku CV Tepung Nusantara",
+      "receipt_url": null,
+      "transaction_date": "2026-10-29",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 12,
+      "store_id": 1,
+      "wallet_id": 1,
+      "to_wallet_id": null,
+      "category_id": 1,
+      "user_id": 1,
+      "type": "in",
+      "amount": 2850000,
+      "description": "Penjualan Surabi Harian Pekan 1",
+      "receipt_url": null,
+      "transaction_date": "2026-11-16",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 13,
+      "store_id": 1,
+      "wallet_id": 4,
+      "to_wallet_id": null,
+      "category_id": 1,
+      "user_id": 1,
+      "type": "in",
+      "amount": 2150000,
+      "description": "Penjualan QRIS Pelanggan",
+      "receipt_url": null,
+      "transaction_date": "2026-11-20",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 14,
+      "store_id": 1,
+      "wallet_id": 3,
+      "to_wallet_id": null,
+      "category_id": 5,
+      "user_id": 1,
+      "type": "out",
+      "amount": 1450000,
+      "description": "Beli Tepung Beras, Gula Aren & Keju",
+      "receipt_url": null,
+      "transaction_date": "2026-11-22",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 15,
+      "store_id": 1,
+      "wallet_id": 1,
+      "to_wallet_id": null,
+      "category_id": 6,
+      "user_id": 1,
+      "type": "out",
+      "amount": 380000,
+      "description": "Token Listrik & Gas 12kg",
+      "receipt_url": null,
+      "transaction_date": "2026-11-25",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 16,
+      "store_id": 1,
+      "wallet_id": 3,
+      "to_wallet_id": null,
+      "category_id": 7,
+      "user_id": 1,
+      "type": "out",
+      "amount": 1200000,
+      "description": "Gaji Tim Kasir & Dapur",
+      "receipt_url": null,
+      "transaction_date": "2026-11-27",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 17,
+      "store_id": 1,
+      "wallet_id": 1,
+      "to_wallet_id": null,
+      "category_id": 2,
+      "user_id": 1,
+      "type": "in",
+      "amount": 950000,
+      "description": "Pesanan Snack Box Ibu Sari",
+      "receipt_url": null,
+      "transaction_date": "2026-11-29",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 18,
+      "store_id": 1,
+      "wallet_id": 4,
+      "to_wallet_id": null,
+      "category_id": 1,
+      "user_id": 1,
+      "type": "in",
+      "amount": 680000,
+      "description": "Penjualan Hari Ini (QRIS)",
+      "receipt_url": null,
+      "transaction_date": "2026-11-30",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    },
+    {
+      "id": 19,
+      "store_id": 1,
+      "wallet_id": 1,
+      "to_wallet_id": 3,
+      "category_id": null,
+      "user_id": 1,
+      "type": "transfer",
+      "amount": 1500000,
+      "description": "Setor tunai hasil jualan ke BCA Bisnis",
+      "receipt_url": null,
+      "transaction_date": "2026-11-28",
+      "created_at": "2026-11-30T06:54:17.410Z"
+    }
+  ],
+  "debts": [
+    {
+      "id": 1,
+      "store_id": 1,
+      "type": "receivable",
+      "contact_name": "Ibu Sari (Reseller)",
+      "contact_phone": "081234567891",
+      "total_amount": 750000,
+      "remaining_amount": 450000,
+      "due_date": "2026-12-07",
+      "status": "partial",
+      "description": "Pesanan 60 box Surabi Kinca",
+      "created_at": "2026-11-30T06:54:17.412Z"
+    },
+    {
+      "id": 2,
+      "store_id": 1,
+      "type": "receivable",
+      "contact_name": "Warung Berkah",
+      "contact_phone": "081398765432",
+      "total_amount": 420000,
+      "remaining_amount": 420000,
+      "due_date": "2026-11-25",
+      "status": "unpaid",
+      "description": "Titip jual minggu ke-2",
+      "created_at": "2026-11-30T06:54:17.412Z"
+    },
+    {
+      "id": 3,
+      "store_id": 1,
+      "type": "payable",
+      "contact_name": "CV Tepung Nusantara",
+      "contact_phone": "081122334455",
+      "total_amount": 1100000,
+      "remaining_amount": 1100000,
+      "due_date": "2026-12-10",
+      "status": "unpaid",
+      "description": "Tempo bahan tepung 10 karung",
+      "created_at": "2026-11-30T06:54:17.412Z"
+    }
+  ],
+  "debt_payments": [
+    {
+      "id": 1,
+      "store_id": 1,
+      "debt_id": 1,
+      "wallet_id": 1,
+      "amount": 300000,
+      "payment_date": "2026-11-28",
+      "note": "DP 40% pesanan",
+      "created_at": "2026-11-30T06:54:17.412Z"
+    }
+  ],
+  "budgets": [
+    {
+      "id": 1,
+      "store_id": 1,
+      "category_id": 5,
+      "amount_limit": 3000000,
+      "month": 11,
+      "year": 2026,
+      "created_at": "2026-11-30T06:54:17.412Z"
+    },
+    {
+      "id": 2,
+      "store_id": 1,
+      "category_id": 6,
+      "amount_limit": 1000000,
+      "month": 11,
+      "year": 2026,
+      "created_at": "2026-11-30T06:54:17.412Z"
+    }
+  ],
+  "recurring_bills": [
+    {
+      "id": 1,
+      "store_id": 1,
+      "title": "Listrik PLN & Air Toko",
+      "amount": 450000,
+      "due_day": 20,
+      "is_active": 1,
+      "created_at": "2026-11-30T06:54:17.412Z"
+    },
+    {
+      "id": 2,
+      "store_id": 1,
+      "title": "Sewa Ruko / Kios Bulanan",
+      "amount": 1500000,
+      "due_day": 5,
+      "is_active": 1,
+      "created_at": "2026-11-30T06:54:17.412Z"
+    }
+  ],
+  "contacts": [
+    {
+      "id": 1,
+      "store_id": 1,
+      "name": "Ibu Sari (Reseller)",
+      "type": "customer",
+      "phone": "081234567891",
+      "email": "ibu.sari@contoh.id",
+      "address": "Jl. Dago No. 14, Bandung",
+      "notes": "Pelanggan pesanan harian",
+      "created_at": "2026-11-30T06:54:17.408Z"
+    },
+    {
+      "id": 2,
+      "store_id": 1,
+      "name": "Warung Berkah",
+      "type": "customer",
+      "phone": "081398765432",
+      "email": null,
+      "address": "Pasar Kosambi Blok B",
+      "notes": "Ambil 50 box per minggu",
+      "created_at": "2026-11-30T06:54:17.408Z"
+    },
+    {
+      "id": 3,
+      "store_id": 1,
+      "name": "CV Tepung Nusantara",
+      "type": "supplier",
+      "phone": "081122334455",
+      "email": "sales@tepungnusantara.id",
+      "address": "Kawasan Industri Cimahi",
+      "notes": "Pemasok tepung beras & kelapa",
+      "created_at": "2026-11-30T06:54:17.408Z"
+    },
+    {
+      "id": 4,
+      "store_id": 1,
+      "name": "Toko Kemasan Jaya",
+      "type": "supplier",
+      "phone": "085611223344",
+      "email": null,
+      "address": "Jl. Cibadak No. 88",
+      "notes": "Dus kemasan & kertas minyak",
+      "created_at": "2026-11-30T06:54:17.408Z"
+    }
+  ],
+  "audit_logs": [
+    {
+      "id": 1,
+      "store_id": 1,
+      "user_id": 1,
+      "action": "STORE_REGISTERED",
+      "entity_type": "store",
+      "entity_id": 1,
+      "details": {
+        "storeName": "Surabi"
+      },
+      "created_at": "2026-11-27T04:46:35.448Z"
+    },
+    {
+      "id": 2,
+      "store_id": 2,
+      "user_id": 2,
+      "action": "STORE_REGISTERED",
+      "entity_type": "store",
+      "entity_id": 2,
+      "details": {
+        "storeName": "Butik Onlie"
+      },
+      "created_at": "2026-11-30T06:39:14.844Z"
+    },
+    {
+      "id": 3,
+      "store_id": 1,
+      "user_id": 1,
+      "action": "DEMO_DATA_SEEDED",
+      "entity_type": "store",
+      "entity_id": 1,
+      "details": {
+        "note": "Data contoh UMKM Surabi berhasil diisi"
+      },
+      "created_at": "2026-11-30T06:54:17.412Z"
+    }
+  ]
+}
