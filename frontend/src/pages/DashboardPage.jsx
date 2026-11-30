@@ -111,7 +111,7 @@ export default function DashboardPage() {
   const [debts, setDebts] = useState([]);
   const [recentTx, setRecentTx] = useState([]);
 
-  const dismissKey = `surabi_onboarding_dismissed_${store?.id || 'default'}`;
+  const dismissKey = `kasus_onboarding_dismissed_${store?.id || 'default'}`;
   const [onboardingDismissed, setOnboardingDismissed] = useState(
     () => localStorage.getItem(dismissKey) === '1'
   );
@@ -232,7 +232,7 @@ export default function DashboardPage() {
 
   return (
     <AppShell
-      title={`Ringkasan Usaha — ${store?.name || 'Surabi'}`}
+      title={`Ringkasan Usaha — ${store?.name || 'KasUs'}`}
       subtitle={`Pantau arus kas, laba rugi, dan kesehatan keuangan periode ${analytics.periodLabel}.`}
       actions={
         <div className="flex flex-wrap items-center gap-2">
@@ -284,7 +284,7 @@ export default function DashboardPage() {
               <div className="lg:col-span-7 space-y-3.5 sm:space-y-4">
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.18em] text-[#E04F25]">
-                    {store?.name || 'SURABI'} • {analytics.periodLabel.toUpperCase()}
+                    {store?.name || 'KasUs'} • {analytics.periodLabel.toUpperCase()}
                   </span>
                   <Starburst className="w-4 h-4 shrink-0" color="#F2B705" />
                 </div>
@@ -390,7 +390,7 @@ export default function DashboardPage() {
                     </span>
                   </div>
                   <h2 className="text-base font-bold text-[#151719]">
-                    Langkah Memulai di Surabi{' '}
+                    Langkah Memulai di KasUs{' '}
                     <span className="font-serifItalic italic font-normal text-[#E04F25] text-lg">
                       ({ob.completedCount}/{ob.totalSteps} Selesai)
                     </span>

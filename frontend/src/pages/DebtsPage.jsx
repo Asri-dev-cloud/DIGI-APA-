@@ -33,10 +33,10 @@ function buildWhatsAppUrl({ phone, contactName, remainingAmount, storeName, dueD
   const formattedPhone = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;
   const text =
     type === 'receivable'
-      ? `Halo *${contactName}*, kami dari *${storeName || 'Surabi'}* ingin mengingatkan tagihan kasbon Anda dengan sisa sebesar *${formatIDR(remainingAmount)}*${
+      ? `Halo *${contactName}*, kami dari *${storeName || 'KasUs'}* ingin mengingatkan tagihan kasbon Anda dengan sisa sebesar *${formatIDR(remainingAmount)}*${
           dueDate ? ` (jatuh tempo ${dueDate})` : ''
         }. Pembayaran dapat dilakukan melalui tunai atau transfer ke rekening toko kami. Terima kasih!`
-      : `Halo *${contactName}*, kami dari *${storeName || 'Surabi'}* mengonfirmasi catatan tagihan sebesar *${formatIDR(remainingAmount)}*${
+      : `Halo *${contactName}*, kami dari *${storeName || 'KasUs'}* mengonfirmasi catatan tagihan sebesar *${formatIDR(remainingAmount)}*${
           dueDate ? ` (jatuh tempo ${dueDate})` : ''
         }. Terima kasih.`;
   return `https://wa.me/${formattedPhone}?text=${encodeURIComponent(text)}`;
@@ -59,7 +59,7 @@ async function downloadInvoicePng(debt, store) {
   // Store Header
   ctx.fillStyle = '#0F172A';
   ctx.font = 'bold 30px sans-serif';
-  ctx.fillText(String(store?.name || 'SURABI UMKM').toUpperCase(), 60, 75);
+  ctx.fillText(String(store?.name || 'KASUS UMKM').toUpperCase(), 60, 75);
 
   ctx.fillStyle = '#64748B';
   ctx.font = '16px sans-serif';
@@ -167,7 +167,7 @@ async function downloadInvoicePng(debt, store) {
   // Footer
   ctx.fillStyle = '#94A3B8';
   ctx.font = '14px sans-serif';
-  ctx.fillText(`Dicetak dari aplikasi keuangan ${store?.name || 'Surabi'}`, 60, 990);
+  ctx.fillText(`Dicetak dari aplikasi keuangan ${store?.name || 'KasUs'}`, 60, 990);
 
   const link = document.createElement('a');
   link.download = `Nota-Tagihan-${debt.contact_name.replace(/\s+/g, '-')}-${debt.id}.png`;
@@ -899,12 +899,12 @@ export default function DebtsPage() {
                     />
                   ) : (
                     <div className="w-12 h-12 rounded-xl bg-orange-500 text-white font-bold text-lg flex items-center justify-center">
-                      {(store?.name || 'S').charAt(0).toUpperCase()}
+                      {(store?.name || 'K').charAt(0).toUpperCase()}
                     </div>
                   )}
                   <div>
                     <h3 className="text-lg font-bold text-slate-900 uppercase">
-                      {store?.name || 'Surabi'}
+                      {store?.name || 'KasUs'}
                     </h3>
                     <p className="text-xs text-slate-500">{store?.address || '-'}</p>
                     <p className="text-xs text-slate-500">Telp / WA: {store?.phone || '-'}</p>

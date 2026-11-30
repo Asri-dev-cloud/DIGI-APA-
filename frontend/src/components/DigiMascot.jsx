@@ -3,8 +3,8 @@ import { motion, useMotionValue, useSpring } from 'framer-motion';
 
 const SPRING_BOUNCE = {
   type: 'spring',
-  stiffness: 260,
-  damping: 15,
+  stiffness: 250,
+  damping: 16,
   mass: 0.9,
 };
 
@@ -15,46 +15,144 @@ const LIMB_TRANSITION = {
 };
 
 const MOUTH_PATHS = {
-  signup: 'M 193 197 Q 210 212 227 197',
-  signin: 'M 191 196 Q 210 216 229 196 Z',
-  recovery: 'M 196 202 Q 204 196 211 201 Q 218 206 225 199',
-  shy: 'M 199 201 Q 204.5 206 210 201 Q 215.5 206 221 201',
+  signup: 'M 186 213 Q 197 224 208 214',
+  signin: 'M 185 212 Q 197 214 209 213 C 209 225, 185 224, 185 212 Z',
+  recovery: 'M 187 216 Q 193 211 198 216 Q 203 221 209 215',
+  shy: 'M 189 216 Q 193 220 197 216 Q 201 220 205 216',
 };
 
 const ARM_CONFIG = {
   signup: {
-    leftPath: 'M 155 201 Q 128 197 116 173',
-    rightPath: 'M 265 203 Q 284 214 285 227',
-    leftHand: { x: 116, y: 173, rotate: -22, flip: false },
-    rightHand: { x: 285, y: 227, rotate: 162, flip: true },
+    leftPath: 'M 145 198 Q 116 190 106 164',
+    rightPath: 'M 279 212 Q 298 218 296 236',
+    leftHand: { x: 106, y: 164, rotate: -20, flip: true },
+    rightHand: { x: 296, y: 236, rotate: 184, flip: false },
   },
   signin: {
-    leftPath: 'M 155 197 Q 132 175 124 146',
-    rightPath: 'M 265 197 Q 288 175 296 146',
-    leftHand: { x: 124, y: 146, rotate: -24, flip: false },
-    rightHand: { x: 296, y: 146, rotate: 24, flip: true },
+    leftPath: 'M 145 196 Q 114 180 105 150',
+    rightPath: 'M 279 212 Q 312 208 322 176',
+    leftHand: { x: 105, y: 150, rotate: -18, flip: true },
+    rightHand: { x: 322, y: 176, rotate: 18, flip: false },
   },
   recovery: {
-    leftPath: 'M 155 204 Q 136 220 144 235',
-    rightPath: 'M 265 202 Q 282 226 230 214',
-    leftHand: { x: 144, y: 235, rotate: 155, flip: true },
-    rightHand: { x: 230, y: 214, rotate: -35, flip: true },
+    leftPath: 'M 145 202 Q 124 216 134 232',
+    rightPath: 'M 279 212 Q 302 226 234 222',
+    leftHand: { x: 134, y: 232, rotate: 148, flip: true },
+    rightHand: { x: 234, y: 222, rotate: -98, flip: false },
   },
   coverEyes: {
-    leftPath: 'M 154 198 Q 135 166 186 174',
-    rightPath: 'M 266 198 Q 285 166 234 174',
-    leftHand: { x: 186, y: 174, rotate: 20, flip: false },
-    rightHand: { x: 234, y: 174, rotate: -20, flip: true },
+    leftPath: 'M 145 198 Q 122 172 178 190',
+    rightPath: 'M 279 206 Q 302 172 216 193',
+    leftHand: { x: 178, y: 190, rotate: 104, flip: true },
+    rightHand: { x: 216, y: 193, rotate: -102, flip: false },
   },
   peekEyes: {
-    leftPath: 'M 154 198 Q 135 166 186 174',
-    rightPath: 'M 265 203 Q 284 214 285 227',
-    leftHand: { x: 186, y: 174, rotate: 20, flip: false },
-    rightHand: { x: 285, y: 227, rotate: 162, flip: true },
+    leftPath: 'M 145 198 Q 122 172 178 190',
+    rightPath: 'M 279 212 Q 298 218 296 236',
+    leftHand: { x: 178, y: 190, rotate: 104, flip: true },
+    rightHand: { x: 296, y: 236, rotate: 184, flip: false },
   },
 };
 
-function CartoonHand({ x, y, rotate = 0, flip = false }) {
+// Authentic Indonesian Rupiah denominations stacked in 3/4 perspective inside the wallet
+const STACKED_RUPIAH = [
+  {
+    value: '50',
+    x1: 184,
+    y1: 114,
+    x2: 266,
+    y2: 121,
+    bottomY: 164,
+    fill: '#4C93E8',
+    inner: '#89BDF6',
+    strokeDark: '#23599E',
+    bobDelay: 0.3,
+  },
+  {
+    value: '10',
+    x1: 175,
+    y1: 123,
+    x2: 260,
+    y2: 130,
+    bottomY: 166,
+    fill: '#A267E8',
+    inner: '#CEADFA',
+    strokeDark: '#5F2CA3',
+    bobDelay: 0.2,
+  },
+  {
+    value: '100',
+    x1: 166,
+    y1: 132,
+    x2: 254,
+    y2: 140,
+    bottomY: 168,
+    fill: '#F17291',
+    inner: '#FBB3C4',
+    strokeDark: '#A82F50',
+    bobDelay: 0.1,
+  },
+  {
+    value: '20',
+    x1: 157,
+    y1: 141,
+    x2: 247,
+    y2: 149,
+    bottomY: 172,
+    fill: '#90CE54',
+    inner: '#C2E896',
+    strokeDark: '#4D8722',
+    bobDelay: 0,
+    isFront: true,
+  },
+];
+
+const HAND_PAW_PATH =
+  'M -4.2 5 C -7.5 3.5, -9.5 -0.8, -7.6 -4.2 C -6.2 -6.8, -3.2 -6.2, -2.2 -4.2 C -2.4 -9.5, 2.2 -11, 5.8 -9 C 9.2 -7, 9.8 -1, 7.2 3.5 C 5.8 5, 4.4 5.2, 4.2 5 Z';
+
+function FloatingCoin({ cx, cy, r = 9.5, subtle = false, delay = 0 }) {
+  if (subtle) {
+    return (
+      <g opacity="0.45">
+        <circle cx={cx} cy={cy} r={r} fill="#FFE29A" />
+        <circle cx={cx} cy={cy} r={r * 0.65} fill="none" stroke="#FA6400" strokeWidth="1.2" opacity="0.5" />
+        <path
+          d={`M ${cx} ${cy - r * 0.35} V ${cy + r * 0.35}`}
+          stroke="#FA6400"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          opacity="0.6"
+        />
+      </g>
+    );
+  }
+
+  return (
+    <motion.g
+      animate={{ y: [0, -4, 0], rotate: [-4, 4, -4] }}
+      transition={{ repeat: Infinity, duration: 2.2, delay, ease: 'easeInOut' }}
+      style={{ transformOrigin: `${cx}px ${cy}px` }}
+    >
+      <circle
+        cx={cx}
+        cy={cy}
+        r={r}
+        fill="#F2B705"
+        stroke="#1A1A1A"
+        strokeWidth="2.6"
+      />
+      <circle cx={cx} cy={cy} r={r * 0.64} fill="none" stroke="#FFF4B8" strokeWidth="1.5" />
+      <path
+        d={`M ${cx} ${cy - r * 0.34} V ${cy + r * 0.34}`}
+        stroke="#9A5B00"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </motion.g>
+  );
+}
+
+function CartoonPawHand({ x, y, rotate = 0, flip = false, isOutline = false }) {
   return (
     <motion.g
       initial={false}
@@ -63,21 +161,17 @@ function CartoonHand({ x, y, rotate = 0, flip = false }) {
       style={{ transformOrigin: '0px 0px' }}
     >
       <g transform={flip ? 'scale(-1, 1)' : undefined}>
-        {/* Rounded cartoon mitten pointing upward (-y) with distinct inner thumb */}
-        <path
-          d="M -8 8 C -11 2, -10 -10, -2 -12 C 5 -13, 9 -8, 8 -2 C 12 -3, 14 2, 10 6 C 8 9, 5 10, 0 10 C -4 10, -7 9, -8 8 Z"
-          fill="#FFF8EE"
-          stroke="#1A1A1A"
-          strokeWidth="3.2"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M -4 -1 Q 0 2 4 -1"
-          fill="none"
-          stroke="#E5D5BE"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
+        {isOutline ? (
+          <path
+            d={HAND_PAW_PATH}
+            fill="#1A1A1A"
+            stroke="#1A1A1A"
+            strokeWidth="6.8"
+            strokeLinejoin="round"
+          />
+        ) : (
+          <path d={HAND_PAW_PATH} fill="#A95322" />
+        )}
       </g>
     </motion.g>
   );
@@ -91,34 +185,34 @@ function CartoonEye({ cx, cy, clipId, pupilX, pupilY, isClosed }) {
           <ellipse
             cx={cx}
             cy={cy}
-            rx="14.5"
-            ry="17.5"
+            rx="11.5"
+            ry="13"
             fill="#FFFFFF"
             stroke="#1A1A1A"
             strokeWidth="3.2"
           />
           <g clipPath={`url(#${clipId})`}>
             <motion.g style={{ x: pupilX, y: pupilY }}>
-              <circle cx={cx} cy={cy + 0.5} r="8" fill="#1A1A1A" />
-              <circle cx={cx - 2.8} cy={cy - 3.2} r="2.7" fill="#FFFFFF" />
-              <circle cx={cx + 2.8} cy={cy + 3.2} r="1.2" fill="#FFFFFF" />
+              <circle cx={cx} cy={cy + 0.5} r="6.3" fill="#1A1A1A" />
+              <circle cx={cx - 2.2} cy={cy - 2.4} r="2.2" fill="#FFFFFF" />
+              <circle cx={cx + 2} cy={cy + 2.2} r="1" fill="#FFFFFF" />
             </motion.g>
           </g>
         </g>
       ) : (
         <g>
           <path
-            d={`M ${cx - 12} ${cy + 1} Q ${cx} ${cy + 10} ${cx + 12} ${cy + 1}`}
+            d={`M ${cx - 10} ${cy + 1} Q ${cx} ${cy + 9} ${cx + 10} ${cy + 1}`}
             fill="none"
             stroke="#1A1A1A"
-            strokeWidth="3.8"
+            strokeWidth="3.5"
             strokeLinecap="round"
           />
           <path
-            d={`M ${cx - 10} ${cy + 3} L ${cx - 13} ${cy + 7} M ${cx + 10} ${cy + 3} L ${cx + 13} ${cy + 7}`}
+            d={`M ${cx - 8} ${cy + 3} L ${cx - 11} ${cy + 6.5} M ${cx + 8} ${cy + 3} L ${cx + 11} ${cy + 6.5}`}
             fill="none"
             stroke="#1A1A1A"
-            strokeWidth="2.4"
+            strokeWidth="2.2"
             strokeLinecap="round"
           />
         </g>
@@ -169,13 +263,13 @@ export default function DigiMascot({
       if (!rect.width || !rect.height) return;
 
       const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height * 0.56;
+      const centerY = rect.top + rect.height * 0.58;
 
       const dx = (e.clientX - centerX) / (window.innerWidth * 0.35);
       const dy = (e.clientY - centerY) / (window.innerHeight * 0.35);
 
-      rawX.set(Math.max(-4.5, Math.min(4.5, dx * 4.5)));
-      rawY.set(Math.max(-4.5, Math.min(4.5, dy * 4.5)));
+      rawX.set(Math.max(-3.6, Math.min(3.6, dx * 3.6)));
+      rawY.set(Math.max(-3.6, Math.min(3.6, dy * 3.6)));
     };
 
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
@@ -187,11 +281,11 @@ export default function DigiMascot({
       rawX.set(0);
       rawY.set(0);
     } else if (isPasswordFocused && showPassword) {
-      rawX.set(-1.5);
-      rawY.set(4.5);
+      rawX.set(-1.2);
+      rawY.set(3.4);
     } else if (safeState === 'recovery') {
-      rawX.set(2);
-      rawY.set(-2.5);
+      rawX.set(1.8);
+      rawY.set(-2);
     } else {
       rawX.set(0);
       rawY.set(0);
@@ -214,14 +308,14 @@ export default function DigiMascot({
 
   const mouthKey = hideBothEyes ? 'shy' : safeState;
   const headerGradId = `digiHeaderGrad-${uid}`;
-  const bodyClipId = `digiBodyClip-${uid}`;
+  const frontClipId = `walletFrontClip-${uid}`;
   const leftEyeClipId = `digiEyeLeft-${uid}`;
   const rightEyeClipId = `digiEyeRight-${uid}`;
 
   const renderArm = (side) => {
     const pathD = side === 'left' ? arms.leftPath : arms.rightPath;
     const hand = side === 'left' ? arms.leftHand : arms.rightHand;
-    const waveOrigin = side === 'left' ? '155px 201px' : '265px 201px';
+    const waveOrigin = side === 'left' ? '145px 198px' : '279px 212px';
     const isWavingLeft = side === 'left' && safeState === 'signup' && !isPasswordFocused;
     const isCheering = isJumping;
 
@@ -232,54 +326,62 @@ export default function DigiMascot({
         style={{ transformOrigin: waveOrigin }}
         animate={
           isWavingLeft
-            ? { rotate: [-5, 9, -5] }
+            ? { rotate: [-6, 11, -6] }
             : isCheering
-              ? { rotate: side === 'left' ? [-4, 6, -4] : [4, -6, 4] }
+              ? { rotate: side === 'left' ? [-5, 7, -5] : [5, -7, 5] }
               : { rotate: 0 }
         }
         transition={
           isWavingLeft || isCheering
-            ? { repeat: Infinity, duration: isCheering ? 2.1 : 2.3, ease: 'easeInOut' }
+            ? { repeat: Infinity, duration: isCheering ? 2.0 : 2.2, ease: 'easeInOut' }
             : LIMB_TRANSITION
         }
       >
+        {/* Seamless ink outline pass (arm + hand merged with no wrist cut) */}
         <motion.path
           initial={false}
           d={pathD}
           fill="none"
           stroke="#1A1A1A"
-          strokeWidth="15"
+          strokeWidth="15.5"
           strokeLinecap="round"
           strokeLinejoin="round"
           animate={{ d: pathD }}
           transition={LIMB_TRANSITION}
         />
+        <CartoonPawHand x={hand.x} y={hand.y} rotate={hand.rotate} flip={hand.flip} isOutline />
+
+        {/* Seamless leather fill pass */}
         <motion.path
           initial={false}
           d={pathD}
           fill="none"
-          stroke="#FF9D2E"
-          strokeWidth="8"
+          stroke="#A95322"
+          strokeWidth="8.8"
           strokeLinecap="round"
           strokeLinejoin="round"
           animate={{ d: pathD }}
           transition={LIMB_TRANSITION}
         />
-        <CartoonHand x={hand.x} y={hand.y} rotate={hand.rotate} flip={hand.flip} />
+        <CartoonPawHand x={hand.x} y={hand.y} rotate={hand.rotate} flip={hand.flip} />
       </motion.g>
     );
   };
 
-  const bodyPath =
-    'M 210 124 C 254 124, 268 154, 268 189 C 268 232, 250 256, 210 256 C 170 256, 152 232, 152 189 C 152 154, 166 124, 210 124 Z';
-  const sproutPath = 'M 207 124 Q 204 111 213 108 Q 217 115 213 124';
+  // 3/4 Perspective Wallet Paths
+  const walletBackPath =
+    'M 152 155 L 170 143 L 269 151 C 277 152, 281 157, 281 165 L 281 230 C 281 238, 276 243, 268 245 L 246 250 L 152 155 Z';
+  const walletFrontPath =
+    'M 156 155 L 247 163 C 255 164, 259 169, 259 177 L 259 239 C 259 247, 254 251, 246 250 L 155 242 C 147 241, 143 236, 143 228 L 143 166 C 143 158, 148 154, 156 155 Z';
+  const claspPath =
+    'M 244 195 L 282 188 C 289 187, 293 192, 293 199 C 293 206, 289 211, 282 212 L 244 217 C 236 218, 231 213, 231 206 C 231 199, 236 196, 244 195 Z';
 
   return (
     <div ref={containerRef} className="relative w-full select-none overflow-visible">
       <svg
         viewBox="0 0 420 318"
         className="w-full h-auto block overflow-visible"
-        aria-label={`Maskot Digi Karya dalam mode ${safeState}`}
+        aria-label={`Maskot Dompet KasUs dengan uang Rupiah 100, 50, 20, 10 dalam mode ${safeState}`}
         role="img"
       >
         <defs>
@@ -288,16 +390,16 @@ export default function DigiMascot({
             <stop offset="100%" stopColor="#FA6400" />
           </linearGradient>
 
-          <clipPath id={bodyClipId}>
-            <path d={bodyPath} />
+          <clipPath id={frontClipId}>
+            <path d={walletFrontPath} />
           </clipPath>
 
           <clipPath id={leftEyeClipId}>
-            <ellipse cx="190" cy="174" rx="13.5" ry="16.5" />
+            <ellipse cx="184" cy="193" rx="10.8" ry="12.2" />
           </clipPath>
 
           <clipPath id={rightEyeClipId}>
-            <ellipse cx="230" cy="174" rx="13.5" ry="16.5" />
+            <ellipse cx="211" cy="195" rx="10.8" ry="12.2" />
           </clipPath>
         </defs>
 
@@ -317,12 +419,12 @@ export default function DigiMascot({
           strokeOpacity="0.16"
         />
 
-        {/* Subtle cartoon header sparkles */}
-        <g fill="#FFE4BA" opacity="0.72">
-          <path d="M 78 36 L 80.5 42.5 L 87 45 L 80.5 47.5 L 78 54 L 75.5 47.5 L 69 45 L 75.5 42.5 Z" />
-          <path d="M 342 48 L 344 53 L 349 55 L 344 57 L 342 62 L 340 57 L 335 55 L 340 53 Z" />
-          <circle cx="94" cy="84" r="3" />
-          <circle cx="326" cy="86" r="2.5" />
+        {/* Subtle floating header coins (replacing star sprinkles) */}
+        <g>
+          <FloatingCoin cx={74} cy={46} r={7.5} subtle />
+          <FloatingCoin cx={346} cy={52} r={7} subtle />
+          <FloatingCoin cx={94} cy={88} r={4.5} subtle />
+          <FloatingCoin cx={326} cy={90} r={4.2} subtle />
         </g>
 
         {/* Header Brand Title & Subtitle */}
@@ -338,7 +440,7 @@ export default function DigiMascot({
             letterSpacing: '-0.3px',
           }}
         >
-          Digi Karya
+          KasUs
         </text>
         <text
           x="210"
@@ -370,11 +472,11 @@ export default function DigiMascot({
         {/* Ground Shadow */}
         <motion.ellipse
           cx="210"
-          cy="301"
-          rx="52"
+          cy="300"
+          rx="58"
           ry="7"
           fill="#1A1A1A"
-          style={{ transformOrigin: '210px 301px' }}
+          style={{ transformOrigin: '210px 300px' }}
           initial={{ opacity: 0.1, scaleX: 1 }}
           animate={
             isJumping
@@ -388,13 +490,13 @@ export default function DigiMascot({
           }
         />
 
-        {/* Animated Cartoon Mascot Character */}
+        {/* Animated 3/4 Living Wallet Mascot */}
         <motion.g
           key={isJumping ? 'jumping' : safeState}
           initial={false}
           animate={
             isJumping
-              ? { y: [0, -16, 0, -9, -3] }
+              ? { y: [0, -15, 0, -8, -2] }
               : safeState === 'signup'
                 ? { y: [0, -2.5, 0] }
                 : { y: 0 }
@@ -403,7 +505,7 @@ export default function DigiMascot({
             isJumping
               ? { duration: 0.95, ease: 'easeOut' }
               : safeState === 'signup'
-                ? { repeat: Infinity, duration: 2.8, ease: 'easeInOut' }
+                ? { repeat: Infinity, duration: 2.6, ease: 'easeInOut' }
                 : SPRING_BOUNCE
           }
         >
@@ -417,14 +519,14 @@ export default function DigiMascot({
                 scale: { duration: 0.25 },
                 y: { repeat: Infinity, duration: 2.2, ease: 'easeInOut' },
               }}
-              style={{ transformOrigin: '301px 116px' }}
+              style={{ transformOrigin: '312px 120px' }}
             >
-              <circle cx="277" cy="144" r="3.5" fill="#FFFDF9" stroke="#1A1A1A" strokeWidth="2.5" />
-              <circle cx="286" cy="133" r="5" fill="#FFFDF9" stroke="#1A1A1A" strokeWidth="2.5" />
-              <circle cx="301" cy="116" r="14" fill="#F2B705" stroke="#1A1A1A" strokeWidth="3" />
+              <circle cx="288" cy="147" r="3.5" fill="#FFFDF9" stroke="#1A1A1A" strokeWidth="2.5" />
+              <circle cx="298" cy="136" r="5" fill="#FFFDF9" stroke="#1A1A1A" strokeWidth="2.5" />
+              <circle cx="312" cy="120" r="14" fill="#F2B705" stroke="#1A1A1A" strokeWidth="3" />
               <text
-                x="301"
-                y="122"
+                x="312"
+                y="126"
                 textAnchor="middle"
                 fill="#1A1A1A"
                 style={{
@@ -438,21 +540,11 @@ export default function DigiMascot({
             </motion.g>
           )}
 
-          {/* Celebration sparkles in signin mode */}
+          {/* Floating gold coins in signin mode */}
           {isJumping && (
-            <g fill="#F2B705" stroke="#1A1A1A" strokeWidth="1.8" strokeLinejoin="round">
-              <motion.path
-                d="M 104 128 L 107 135 L 114 138 L 107 141 L 104 148 L 101 141 L 94 138 L 101 135 Z"
-                animate={{ scale: [0.9, 1.15, 0.9], opacity: [0.85, 1, 0.85] }}
-                transition={{ repeat: Infinity, duration: 1.8 }}
-                style={{ transformOrigin: '104px 138px' }}
-              />
-              <motion.path
-                d="M 316 128 L 319 135 L 326 138 L 319 141 L 316 148 L 313 141 L 306 138 L 313 135 Z"
-                animate={{ scale: [1.15, 0.9, 1.15], opacity: [1, 0.85, 1] }}
-                transition={{ repeat: Infinity, duration: 1.8 }}
-                style={{ transformOrigin: '316px 138px' }}
-              />
+            <g>
+              <FloatingCoin cx={70} cy={124} r={10} delay={0} />
+              <FloatingCoin cx={348} cy={132} r={9.5} delay={0.35} />
             </g>
           )}
 
@@ -460,253 +552,350 @@ export default function DigiMascot({
           {!leftArmInFront && renderArm('left')}
           {!rightArmInFront && renderArm('right')}
 
-          {/* Cream die-cut sticker halo behind character silhouette for crisp contrast against orange header */}
+          {/* Cream die-cut sticker halo behind stacked notes & 3/4 wallet */}
           <g
             fill="#FDFBF7"
             stroke="#FDFBF7"
-            strokeWidth="11"
+            strokeWidth="10"
             strokeLinejoin="round"
             strokeLinecap="round"
           >
-            <circle cx="164" cy="135" r="14" />
-            <circle cx="256" cy="135" r="14" />
-            <path d={sproutPath} />
-            <path d={bodyPath} />
+            {STACKED_RUPIAH.map((bill) => (
+              <path
+                key={`halo-${bill.value}`}
+                d={`M ${bill.x1} ${bill.y1} L ${bill.x2} ${bill.y2} L ${bill.x2} ${bill.bottomY} L ${bill.x1} ${bill.bottomY} Z`}
+              />
+            ))}
+            <path d={walletBackPath} />
+            <path d={walletFrontPath} />
+            <path d={claspPath} />
           </g>
 
-          {/* Legs & Chunky Cartoon Sneakers */}
+          {/* Cute Brown Walking Cartoon Legs & Feet (matching reference) */}
           <g>
-            {/* Left Leg */}
-            <motion.path
-              initial={false}
-              d={
-                isJumping
-                  ? 'M 188 250 Q 178 271 168 278'
-                  : 'M 188 250 Q 186 270 185 287'
-              }
-              fill="none"
-              stroke="#1A1A1A"
-              strokeWidth="15"
-              strokeLinecap="round"
-              animate={{
-                d: isJumping
-                  ? 'M 188 250 Q 178 271 168 278'
-                  : 'M 188 250 Q 186 270 185 287',
-              }}
-              transition={SPRING_BOUNCE}
-            />
-            <motion.path
-              initial={false}
-              d={
-                isJumping
-                  ? 'M 188 250 Q 178 271 168 278'
-                  : 'M 188 250 Q 186 270 185 287'
-              }
-              fill="none"
-              stroke="#FF9D2E"
-              strokeWidth="8"
-              strokeLinecap="round"
-              animate={{
-                d: isJumping
-                  ? 'M 188 250 Q 178 271 168 278'
-                  : 'M 188 250 Q 186 270 185 287',
-              }}
-              transition={SPRING_BOUNCE}
-            />
-            {/* Left Sneaker */}
+            {/* Left Leg (stepping forward-left with plump boot-toe) */}
             <motion.g
               initial={false}
-              style={{ transformOrigin: '185px 287px' }}
+              style={{ transformOrigin: '175px 236px' }}
               animate={
                 isJumping
-                  ? { x: -17, y: -9, rotate: 18 }
-                  : { x: 0, y: 0, rotate: 0 }
+                  ? { rotate: [7, -6, 7] }
+                  : safeState === 'signup'
+                    ? { rotate: [-2.5, 3, -2.5] }
+                    : { rotate: 0 }
               }
-              transition={SPRING_BOUNCE}
+              transition={
+                isJumping || safeState === 'signup'
+                  ? { repeat: Infinity, duration: isJumping ? 1.1 : 2.6, ease: 'easeInOut' }
+                  : SPRING_BOUNCE
+              }
             >
               <path
-                d="M 162 293 C 162 283, 174 280, 189 282 C 194 283, 195 292, 193 296 L 164 296 C 162 296, 162 294, 162 293 Z"
-                fill="#1F1D1B"
+                d="M 181 236 L 170 279 C 169 286, 163 290, 155 290 C 146 290, 141 285, 142 278 C 143 272, 150 269, 158 273 L 169 235 Z"
+                fill="#A95322"
                 stroke="#1A1A1A"
-                strokeWidth="3.2"
+                strokeWidth="3.4"
                 strokeLinejoin="round"
               />
-              <path
-                d="M 163 294 H 193"
-                stroke="#FFFDF9"
-                strokeWidth="3"
-                strokeLinecap="round"
-              />
-              <circle cx="171" cy="288" r="2.2" fill="#F2B705" />
             </motion.g>
 
-            {/* Right Leg */}
-            <motion.path
-              initial={false}
-              d={
-                isJumping
-                  ? 'M 232 250 Q 242 271 252 278'
-                  : 'M 232 250 Q 234 270 235 287'
-              }
-              fill="none"
-              stroke="#1A1A1A"
-              strokeWidth="15"
-              strokeLinecap="round"
-              animate={{
-                d: isJumping
-                  ? 'M 232 250 Q 242 271 252 278'
-                  : 'M 232 250 Q 234 270 235 287',
-              }}
-              transition={SPRING_BOUNCE}
-            />
-            <motion.path
-              initial={false}
-              d={
-                isJumping
-                  ? 'M 232 250 Q 242 271 252 278'
-                  : 'M 232 250 Q 234 270 235 287'
-              }
-              fill="none"
-              stroke="#FF9D2E"
-              strokeWidth="8"
-              strokeLinecap="round"
-              animate={{
-                d: isJumping
-                  ? 'M 232 250 Q 242 271 252 278'
-                  : 'M 232 250 Q 234 270 235 287',
-              }}
-              transition={SPRING_BOUNCE}
-            />
-            {/* Right Sneaker */}
+            {/* Right Leg (chunky cartoon foot stepping right) */}
             <motion.g
               initial={false}
-              style={{ transformOrigin: '235px 287px' }}
+              style={{ transformOrigin: '230px 240px' }}
               animate={
                 isJumping
-                  ? { x: 17, y: -9, rotate: -18 }
-                  : { x: 0, y: 0, rotate: 0 }
+                  ? { rotate: [-7, 6, -7] }
+                  : safeState === 'signup'
+                    ? { rotate: [2.5, -3, 2.5] }
+                    : { rotate: 0 }
               }
-              transition={SPRING_BOUNCE}
+              transition={
+                isJumping || safeState === 'signup'
+                  ? { repeat: Infinity, duration: isJumping ? 1.1 : 2.6, ease: 'easeInOut' }
+                  : SPRING_BOUNCE
+              }
             >
               <path
-                d="M 258 293 C 258 283, 246 280, 231 282 C 226 283, 225 292, 227 296 L 256 296 C 258 296, 258 294, 258 293 Z"
-                fill="#1F1D1B"
+                d="M 224 240 L 225 284 C 225 291, 229 295, 237 295 L 247 295 C 254 295, 258 290, 257 284 C 256 278, 249 276, 240 278 L 236 239 Z"
+                fill="#A95322"
                 stroke="#1A1A1A"
-                strokeWidth="3.2"
+                strokeWidth="3.4"
                 strokeLinejoin="round"
               />
-              <path
-                d="M 227 294 H 257"
-                stroke="#FFFDF9"
-                strokeWidth="3"
-                strokeLinecap="round"
-              />
-              <circle cx="249" cy="288" r="2.2" fill="#F2B705" />
             </motion.g>
           </g>
 
-          {/* Rounded Cartoon Ears */}
+          {/* Back Leather Cover & Accordion Side Fold (3/4 Depth) */}
           <g>
-            <circle cx="164" cy="135" r="14" fill="#FF9D2E" stroke="#1A1A1A" strokeWidth="3.8" />
-            <circle cx="165" cy="136" r="7" fill="#FFE0B2" />
-            <circle cx="256" cy="135" r="14" fill="#FF9D2E" stroke="#1A1A1A" strokeWidth="3.8" />
-            <circle cx="255" cy="136" r="7" fill="#FFE0B2" />
+            <path
+              d={walletBackPath}
+              fill="#7A3610"
+              stroke="#1A1A1A"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+            {/* Inner leather fold highlight */}
+            <path
+              d="M 262 154 L 270 153 L 270 241 L 262 243 Z"
+              fill="#944417"
+            />
+            {/* Inner vertical accordion pleat line */}
+            <path
+              d="M 269 156 L 269 240"
+              fill="none"
+              stroke="#1A1A1A"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+            />
+            {/* Dark wallet pocket opening recess behind banknotes */}
+            <path
+              d="M 152 156 L 170 144 L 267 152 L 252 164 Z"
+              fill="#461E08"
+              stroke="#1A1A1A"
+              strokeWidth="2.8"
+              strokeLinejoin="round"
+            />
           </g>
 
-          {/* Top Cute Tuft / Sprout */}
+          {/* Stacked Indonesian Rupiah Banknotes (50, 10, 100, 20) */}
+          <g>
+            {STACKED_RUPIAH.map((bill) => {
+              const billPath = `M ${bill.x1} ${bill.y1 + 3} Q ${bill.x1} ${bill.y1} ${bill.x1 + 4} ${bill.y1} L ${bill.x2 - 4} ${bill.y2} Q ${bill.x2} ${bill.y2} ${bill.x2} ${bill.y2 + 4} L ${bill.x2} ${bill.bottomY} L ${bill.x1} ${bill.bottomY} Z`;
+              const innerPath = `M ${bill.x1 + 5} ${bill.y1 + 4.5} L ${bill.x2 - 5} ${bill.y2 + 4.5} L ${bill.x2 - 5} ${bill.bottomY - 4} L ${bill.x1 + 5} ${bill.bottomY - 4} Z`;
+
+              return (
+                <motion.g
+                  key={bill.value}
+                  animate={
+                    !isPasswordFocused
+                      ? { y: [0, -1.6, 0] }
+                      : { y: 0 }
+                  }
+                  transition={
+                    !isPasswordFocused
+                      ? {
+                          repeat: Infinity,
+                          duration: 2.4,
+                          delay: bill.bobDelay,
+                          ease: 'easeInOut',
+                        }
+                      : { duration: 0.2 }
+                  }
+                >
+                  <path
+                    d={billPath}
+                    fill={bill.fill}
+                    stroke="#1A1A1A"
+                    strokeWidth="2.9"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d={innerPath}
+                    fill="none"
+                    stroke={bill.inner}
+                    strokeWidth="1.5"
+                    strokeLinejoin="round"
+                    opacity="0.9"
+                  />
+                  {/* Denomination badge on top-left corner of each note */}
+                  <text
+                    x={bill.x1 + 10}
+                    y={bill.y1 + 10.5}
+                    fill="#FFFDF9"
+                    stroke={bill.strokeDark}
+                    strokeWidth="2"
+                    paintOrder="stroke"
+                    style={{
+                      fontFamily: '"Fredoka", "Plus Jakarta Sans", sans-serif',
+                      fontSize: bill.value === '100' ? '8.5px' : '9px',
+                      fontWeight: 700,
+                      letterSpacing: '-0.3px',
+                    }}
+                  >
+                    {bill.value}
+                  </text>
+                  {/* Classic center banknote watermark on frontmost 20 note */}
+                  {bill.isFront && (
+                    <g>
+                      <ellipse
+                        cx="202"
+                        cy="158"
+                        rx="9"
+                        ry="6"
+                        fill={bill.strokeDark}
+                        opacity="0.32"
+                      />
+                      <text
+                        x="234"
+                        y="157"
+                        fill="#FFFDF9"
+                        stroke={bill.strokeDark}
+                        strokeWidth="1.8"
+                        paintOrder="stroke"
+                        style={{
+                          fontFamily: '"Fredoka", "Plus Jakarta Sans", sans-serif',
+                          fontSize: '7.5px',
+                          fontWeight: 700,
+                        }}
+                      >
+                        Rp
+                      </text>
+                    </g>
+                  )}
+                </motion.g>
+              );
+            })}
+          </g>
+
+          {/* Front Wallet Leather Panel */}
+          <path d={walletFrontPath} fill="#A95322" />
+
+          {/* Subtle Cel-Shading & Gloss Highlights inside Front Panel */}
+          <g clipPath={`url(#${frontClipId})`}>
+            {/* Top-left bright leather sheen */}
+            <path
+              d="M 143 155 L 259 164 L 259 175 Q 200 168 143 166 Z"
+              fill="#BF6731"
+              opacity="0.7"
+            />
+            {/* Bottom-right warm shadow */}
+            <path
+              d="M 244 163 L 262 163 L 262 252 L 222 250 C 246 244, 249 208, 244 163 Z"
+              fill="#8D4015"
+              opacity="0.52"
+            />
+          </g>
+
+          {/* Authentic Darker Leather Stitching Lines (top & bottom seams) */}
           <path
-            d={sproutPath}
-            fill="#F2B705"
+            d="M 152 162 L 249 170"
+            fill="none"
+            stroke="#59260B"
+            strokeWidth="1.8"
+            strokeDasharray="4.5 4"
+            strokeLinecap="round"
+            opacity="0.72"
+          />
+          <path
+            d="M 152 235 L 249 243"
+            fill="none"
+            stroke="#59260B"
+            strokeWidth="1.8"
+            strokeDasharray="4.5 4"
+            strokeLinecap="round"
+            opacity="0.72"
+          />
+
+          {/* Crisp Glossy Corner Shine Marks (top-left, like reference illustration) */}
+          <path
+            d="M 149 170 L 149 177"
+            fill="none"
+            stroke="#FFFDF9"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+            opacity="0.92"
+          />
+          <circle cx="149" cy="183" r="1.4" fill="#FFFDF9" opacity="0.92" />
+
+          {/* Crisp Outer Ink Outline for Front Wallet Panel */}
+          <path
+            d={walletFrontPath}
+            fill="none"
             stroke="#1A1A1A"
-            strokeWidth="3.2"
+            strokeWidth="3.6"
             strokeLinejoin="round"
           />
 
-          {/* Chubby Cartoon Body Silhouette */}
-          <path d={bodyPath} fill="#FF9D2E" />
-
-          {/* Cel-shading inner highlight, bottom shadow, and cream belly */}
-          <g clipPath={`url(#${bodyClipId})`}>
-            <ellipse
-              cx="188"
-              cy="142"
-              rx="28"
-              ry="14"
-              transform="rotate(-18 188 142)"
-              fill="#FFC46B"
-              opacity="0.72"
+          {/* Right-side Magnetic Clasp Strap + Gold Snap Button */}
+          <g>
+            {/* Subtle drop shadow under clasp */}
+            <path
+              d="M 234 202 L 259 199 L 259 216 L 236 219 Z"
+              fill="#5C280D"
+              opacity="0.35"
             />
             <path
-              d="M 252 136 C 276 170, 272 246, 210 258 C 242 248, 256 208, 252 136 Z"
-              fill="#EA7B12"
-              opacity="0.5"
+              d={claspPath}
+              fill="#974619"
+              stroke="#1A1A1A"
+              strokeWidth="3.4"
+              strokeLinejoin="round"
             />
-            <ellipse cx="210" cy="233" rx="34" ry="24" fill="#FFF6E5" />
+            <path
+              d="M 244 199 L 281 193"
+              fill="none"
+              stroke="#59260B"
+              strokeWidth="1.4"
+              strokeDasharray="3.5 3.5"
+              strokeLinecap="round"
+              opacity="0.7"
+            />
+            <circle
+              cx="246"
+              cy="206.5"
+              r="5.6"
+              fill="#F2B705"
+              stroke="#1A1A1A"
+              strokeWidth="2.4"
+            />
+            <circle cx="244.2" cy="204.6" r="1.5" fill="#FFF7CC" />
           </g>
 
-          {/* Crisp Outer Ink Outline for Body */}
-          <path
-            d={bodyPath}
-            fill="none"
-            stroke="#1A1A1A"
-            strokeWidth="4"
-            strokeLinejoin="round"
-          />
+          {/* Subtle Rosy Cheeks */}
+          <ellipse cx="167" cy="206" rx="6.5" ry="3.6" fill="#FF6B5B" opacity="0.42" />
+          <ellipse cx="225" cy="209" rx="6.5" ry="3.6" fill="#FF6B5B" opacity="0.42" />
 
-          {/* Rosy Cartoon Cheeks */}
-          <ellipse cx="169" cy="191" rx="8.5" ry="5" fill="#FF5D4D" opacity="0.45" />
-          <ellipse cx="251" cy="191" rx="8.5" ry="5" fill="#FF5D4D" opacity="0.45" />
+          {/* Expressive Eyebrows (only subtle lines when thinking or jumping) */}
+          {(safeState === 'recovery' || isJumping || hideBothEyes) && (
+            <g>
+              <motion.path
+                initial={false}
+                animate={{
+                  d:
+                    safeState === 'recovery' && !isPasswordFocused
+                      ? 'M 175 176 Q 184 170 192 176'
+                      : hideBothEyes
+                        ? 'M 176 178 Q 184 176 192 179'
+                        : 'M 175 174 Q 184 168 192 175',
+                }}
+                fill="none"
+                stroke="#1A1A1A"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                transition={LIMB_TRANSITION}
+              />
+              <motion.path
+                initial={false}
+                animate={{
+                  d:
+                    safeState === 'recovery' && !isPasswordFocused
+                      ? 'M 203 179 Q 211 176 220 172'
+                      : hideBothEyes
+                        ? 'M 203 180 Q 211 177 219 180'
+                        : 'M 203 176 Q 211 170 220 177',
+                }}
+                fill="none"
+                stroke="#1A1A1A"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                transition={LIMB_TRANSITION}
+              />
+            </g>
+          )}
 
-          {/* Expressive Eyebrows */}
-          <motion.path
-            initial={false}
-            animate={{
-              d:
-                safeState === 'recovery' && !isPasswordFocused
-                  ? 'M 178 151 Q 190 144 201 151'
-                  : hideBothEyes
-                    ? 'M 179 154 Q 190 151 200 155'
-                    : isJumping
-                      ? 'M 178 147 Q 190 140 201 148'
-                      : 'M 179 152 Q 190 146 200 152',
-            }}
-            fill="none"
-            stroke="#1A1A1A"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-            transition={LIMB_TRANSITION}
-          />
-          <motion.path
-            initial={false}
-            animate={{
-              d:
-                safeState === 'recovery' && !isPasswordFocused
-                  ? 'M 219 154 Q 230 151 242 146'
-                  : hideBothEyes
-                    ? 'M 220 155 Q 230 151 241 154'
-                    : isJumping
-                      ? 'M 219 148 Q 230 140 242 147'
-                      : 'M 220 152 Q 230 146 241 152',
-            }}
-            fill="none"
-            stroke="#1A1A1A"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-            transition={LIMB_TRANSITION}
-          />
-
-          {/* Eyes */}
+          {/* Big Cute Cartoon Eyes */}
           <CartoonEye
-            cx={190}
-            cy={174}
+            cx={184}
+            cy={193}
             clipId={leftEyeClipId}
             pupilX={pupilX}
             pupilY={pupilY}
             isClosed={hideBothEyes || peekRightEye || isBlinking}
           />
           <CartoonEye
-            cx={230}
-            cy={174}
+            cx={211}
+            cy={195}
             clipId={rightEyeClipId}
             pupilX={pupilX}
             pupilY={pupilY}
@@ -720,10 +909,10 @@ export default function DigiMascot({
                 d={MOUTH_PATHS.signin}
                 fill="#1A1A1A"
                 stroke="#1A1A1A"
-                strokeWidth="3"
+                strokeWidth="2.6"
                 strokeLinejoin="round"
               />
-              <path d="M 200 205 Q 210 198 220 205 Q 210 212 200 205 Z" fill="#FF6B7A" />
+              <path d="M 190 219 Q 197 214 204 219 Q 197 224 190 219 Z" fill="#F47280" />
             </g>
           ) : (
             <motion.path
@@ -731,7 +920,7 @@ export default function DigiMascot({
               d={MOUTH_PATHS[mouthKey]}
               fill="none"
               stroke="#1A1A1A"
-              strokeWidth="3.8"
+              strokeWidth="3.3"
               strokeLinecap="round"
               strokeLinejoin="round"
               animate={{ d: MOUTH_PATHS[mouthKey] }}

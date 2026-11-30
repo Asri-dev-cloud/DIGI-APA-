@@ -11,7 +11,7 @@ export default function ProtectedRoute({ children }) {
       <div className="min-h-screen w-full bg-[#F7F4EC] flex items-center justify-center p-6">
         <div className="bg-white border border-slate-200 rounded-2xl px-8 py-7 flex flex-col items-center gap-3 shadow-sm">
           <Loader2 className="w-6 h-6 animate-spin text-orange-500" />
-          <p className="text-sm font-semibold text-slate-700">Memverifikasi sesi Surabi...</p>
+          <p className="text-sm font-semibold text-slate-700">Memverifikasi sesi KasUs...</p>
         </div>
       </div>
     );

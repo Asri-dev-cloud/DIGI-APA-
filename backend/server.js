@@ -33,7 +33,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.get('/api/health', (_req, res) => {
   res.json({
     success: true,
-    service: 'Digi Karya Finance API (Phase 2)',
+    service: 'KasUs Finance API (Phase 2)',
     timestamp: new Date().toISOString(),
   });
 });
@@ -68,5 +68,5 @@ app.use((_req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Digi Karya Finance backend berjalan di http://localhost:${PORT}`);
+  console.log(`KasUs Finance backend berjalan di http://localhost:${PORT}`);
 });

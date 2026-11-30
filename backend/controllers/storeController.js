@@ -309,7 +309,7 @@ export async function seedDemoData(req, res) {
         action: 'DEMO_DATA_SEEDED',
         entityType: 'store',
         entityId: storeId,
-        details: { note: 'Data contoh UMKM Surabi berhasil diisi' },
+        details: { note: 'Data contoh UMKM KasUs berhasil diisi' },
       });
     });
 

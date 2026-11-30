@@ -227,12 +227,12 @@ export default function ReportsPage() {
                 />
               ) : (
                 <div className="w-12 h-12 rounded-xl bg-orange-500 text-white font-bold text-lg flex items-center justify-center shrink-0">
-                  {(activeStore?.name || 'S').charAt(0).toUpperCase()}
+                  {(activeStore?.name || 'K').charAt(0).toUpperCase()}
                 </div>
               )}
               <div>
                 <h2 className="text-xl font-bold uppercase text-slate-900 tracking-tight">
-                  {activeStore?.name || 'Surabi'}
+                  {activeStore?.name || 'KasUs'}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {activeStore?.address || 'Alamat belum diatur'} • Telp: {activeStore?.phone || '-'}

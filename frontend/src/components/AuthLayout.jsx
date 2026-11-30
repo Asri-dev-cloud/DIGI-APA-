@@ -59,7 +59,7 @@ export default function AuthLayout({
       <section className="flex-1 min-w-0 relative overflow-hidden border-r-2 border-[#1A1A1A] flex flex-col justify-between p-10 xl:p-12 text-white">
         <img
           src={g1Bg}
-          alt="Kolase UMKM Digi Karya"
+          alt="Kolase UMKM KasUs"
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#14100C]/90 via-[#14100C]/40 to-[#14100C]/60" />
@@ -74,7 +74,7 @@ export default function AuthLayout({
           </div>
           <div>
             <span className="font-display text-xl font-bold tracking-tight text-[#FDFBF7] block leading-tight">
-              Digi Karya
+              KasUs
             </span>
             <span className="text-xs text-[#FFF3E8]/85 font-medium">
               Didukung oleh Digitech
@@ -103,7 +103,7 @@ export default function AuthLayout({
           </AnimatePresence>
 
           <div className="pt-4 border-t border-white/20 text-xs font-semibold text-white/75">
-            © 2026 Digi Karya
+            © 2026 KasUs
           </div>
         </div>
       </section>

@@ -38,9 +38,9 @@ async function createTransporter() {
 export async function sendPasswordRecoveryEmail({ to, resetCode }) {
   const { transporter, isTestMode, isOffline } = await createTransporter();
   const info = await transporter.sendMail({
-    from: process.env.SMTP_FROM || '"Digi Karya" <noreply@digikarya.id>',
+    from: process.env.SMTP_FROM || '"KasUs" <noreply@kasus.id>',
     to,
-    subject: 'Kode Pemulihan Password Digi Karya',
+    subject: 'Kode Pemulihan Password KasUs',
     text: `Kode verifikasi pemulihan password Anda: ${resetCode} (berlaku 15 menit).`,
     html: `<p>Kode verifikasi pemulihan password Anda: <strong>${resetCode}</strong> (berlaku 15 menit).</p>`,
   });

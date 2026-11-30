@@ -17,7 +17,7 @@ app.use(express.json());
 app.get('/api/health', (_req, res) => {
   res.json({
     success: true,
-    service: 'Digi Karya API',
+    service: 'KasUs API',
     timestamp: new Date().toISOString(),
   });
 });
@@ -32,5 +32,5 @@ app.use((_req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Digi Karya server berjalan di http://localhost:${PORT}`);
+  console.log(`KasUs server berjalan di http://localhost:${PORT}`);
 });

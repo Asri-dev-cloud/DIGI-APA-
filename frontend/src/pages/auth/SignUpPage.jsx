@@ -154,7 +154,7 @@ export default function SignUpPage() {
           <button
             type="button"
             onClick={() =>
-              toast.info('Syarat & Ketentuan Digi Karya: Gunakan platform secara positif & legal.')
+              toast.info('Syarat & Ketentuan KasUs: Gunakan platform secara positif & legal.')
             }
             className="underline text-[#1A1A1A] font-medium hover:text-[#FF6B00]"
           >
@@ -164,7 +164,7 @@ export default function SignUpPage() {
           <button
             type="button"
             onClick={() =>
-              toast.info('Kebijakan Privasi Digi Karya: Data akun Anda dienkripsi dengan aman.')
+              toast.info('Kebijakan Privasi KasUs: Data akun Anda dienkripsi dengan aman.')
             }
             className="underline text-[#1A1A1A] font-medium hover:text-[#FF6B00]"
           >

@@ -33,7 +33,7 @@ async function fetchReportData(storeId, month, year) {
     [storeId]
   );
   const store = storeRows[0] || {
-    name: 'UMKM Digi Karya',
+    name: 'UMKM KasUs',
     address: '-',
     phone: '-',
     logo_url: null,
@@ -555,7 +555,7 @@ export async function getCashFlowReport(req, res) {
       ),
     ]);
 
-    const store = storeRows[0] || { name: 'Surabi', address: '-', phone: '-' };
+    const store = storeRows[0] || { name: 'KasUs', address: '-', phone: '-' };
     const catMap = Object.fromEntries(categories.map((c) => [Number(c.id), c.name]));
     const periodTx = allTx.filter((t) => String(t.transaction_date).startsWith(prefix));
 
@@ -647,7 +647,7 @@ export async function getCategoryLedger(req, res) {
       ),
     ]);
 
-    const store = storeRows[0] || { name: 'Surabi', address: '-', phone: '-' };
+    const store = storeRows[0] || { name: 'KasUs', address: '-', phone: '-' };
     const walletMap = Object.fromEntries(wallets.map((w) => [Number(w.id), w.name]));
     const catMap = Object.fromEntries(categories.map((c) => [Number(c.id), c]));
 
@@ -719,7 +719,7 @@ export async function getAgingReport(req, res) {
       ),
     ]);
 
-    const store = storeRows[0] || { name: 'Surabi', address: '-', phone: '-' };
+    const store = storeRows[0] || { name: 'KasUs', address: '-', phone: '-' };
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 

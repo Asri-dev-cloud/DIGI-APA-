@@ -25,7 +25,7 @@ import { toast } from 'sonner';
 function FallbackStoreMark() {
   return (
     <div className="w-9 h-9 rounded-xl bg-[#F2B705] text-[#151719] flex items-center justify-center shrink-0 shadow-sm font-editorial font-extrabold text-base relative">
-      S
+      K
       <span className="w-2.5 h-2.5 rounded-full bg-[#E04F25] border-2 border-[#151719] absolute -top-0.5 -right-0.5" />
     </div>
   );
@@ -38,7 +38,7 @@ export default function AppShell({ title, subtitle, actions, children }) {
   const [collapsed, setCollapsed] = useState(false);
 
   const logoSrc = store?.logo_url ? getAssetUrl(store.logo_url) : null;
-  const userInitial = (user?.name || 'S').trim().charAt(0).toUpperCase();
+  const userInitial = (user?.name || 'K').trim().charAt(0).toUpperCase();
 
   const navGroups = [
     {
@@ -99,7 +99,7 @@ export default function AppShell({ title, subtitle, actions, children }) {
           {!isCollapsed && (
             <div className="min-w-0">
               <span className="font-editorial text-[15px] font-extrabold tracking-tight text-white block truncate uppercase">
-                {store?.name || 'Surabi'}
+                {store?.name || 'KasUs'}
               </span>
               <span className="text-[11px] font-medium text-[#F2B705]/90 block truncate">
                 Keuangan UMKM
