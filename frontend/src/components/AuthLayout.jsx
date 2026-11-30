@@ -1,14 +1,25 @@
+import { useId, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import DigiMascot from './DigiMascot';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import g1Bg from '../../g1.png';
 import logoDigitech from '../assets/logo-digitech.png';
 
-const MODE_SPOTLIGHT = {
-  signup: 'Daftar 1 menit, langsung kelola kas, hutang piutang, dan laporan keuangan UMKM.',
-  signin: 'Masuk untuk pantau saldo multi-dompet, transaksi nota, dan laporan laba rugi toko.',
-  recovery: 'Lupa kata sandi? Pulihkan cepat lewat kode verifikasi ke email Anda.',
-};
+const SLIDES = [
+  {
+    title: 'Didukung oleh Digitech',
+    subtitle: 'Manajemen Kas & Keuangan UMKM',
+  },
+  {
+    title: 'Multi-Dompet & Nota',
+    subtitle: 'Pantau arus kas & transaksi harian toko',
+  },
+  {
+    title: 'Laporan Laba Rugi',
+    subtitle: 'Ringkas, rapi, dan aman untuk usaha Anda',
+  },
+];
 
 export default function AuthLayout({
   authMode,
@@ -17,7 +28,17 @@ export default function AuthLayout({
   children,
 }) {
   const isDesktop = useIsDesktop();
-  const spotlightText = MODE_SPOTLIGHT[authMode] || MODE_SPOTLIGHT.signup;
+  const clipId = useId().replace(/:/g, '');
+  const [slideIndex, setSlideIndex] = useState(0);
+  const currentSlide = SLIDES[slideIndex];
+
+  const handlePrevSlide = () => {
+    setSlideIndex((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
+  };
+
+  const handleNextSlide = () => {
+    setSlideIndex((prev) => (prev + 1) % SLIDES.length);
+  };
 
   if (!isDesktop) {
     return (
@@ -72,83 +93,125 @@ export default function AuthLayout({
   }
 
   return (
-    <div className="min-h-screen w-full flex bg-[#FDFBF7]">
-      {/* Left Panel (g1.png Background + Logo Digitech) */}
-      <section className="flex-1 min-w-0 relative overflow-hidden border-r-2 border-[#1A1A1A] flex flex-col justify-between p-10 xl:p-12 text-white">
-        <img
-          src={g1Bg}
-          alt="Kolase UMKM KasUs"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#14100C]/90 via-[#14100C]/40 to-[#14100C]/60" />
+    <div className="h-screen w-full bg-[#FDFBF7] p-4 lg:p-6 overflow-hidden flex items-stretch">
+      {/* SVG ClipPath for slanted right edge with smooth rounded corners */}
+      <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true">
+        <defs>
+          <clipPath id={`authLeftBoxClip-${clipId}`} clipPathUnits="objectBoundingBox">
+            <path d="M 0 0.036 Q 0 0, 0.04 0 L 0.955 0 Q 0.994 0, 0.988 0.038 L 0.944 0.962 Q 0.938 1, 0.896 1 L 0.04 1 Q 0 1, 0 0.964 Z" />
+          </clipPath>
+        </defs>
+      </svg>
 
-        <div className="relative z-10 flex items-center gap-3.5">
-          <div className="w-14 h-14 rounded-2xl bg-white/95 p-2 border-2 border-[#1A1A1A] shadow-[4px_4px_0px_#1A1A1A] flex items-center justify-center shrink-0">
-            <img
-              src={logoDigitech}
-              alt="Logo Digitech"
-              className="w-full h-full object-contain"
+      {/* Unified Full-Viewport Split */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+        className="w-full h-full flex items-stretch"
+      >
+        {/* Left Slanted Visual Panel */}
+        <section
+          style={{ clipPath: `url(#authLeftBoxClip-${clipId})` }}
+          className="relative z-10 flex-1 min-w-0 h-full overflow-hidden flex flex-col justify-between pt-7 pb-7 pl-7 pr-10 xl:pt-8 xl:pb-8 xl:pl-8 xl:pr-12 text-white"
+        >
+          <img
+            src={g1Bg}
+            alt="Kolase UMKM KasUs"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-[#14100C]/35" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0F0C09]/92 via-[#14100C]/20 to-[#0F0C09]/65" />
+
+          {/* Top Bar inside Left Image */}
+          <div className="relative z-10 flex items-center justify-between gap-4 pr-2">
+            <span className="font-display text-sm font-semibold tracking-tight text-white/95">
+              UMKM Indonesia
+            </span>
+            <span className="text-xs font-medium text-white/70">
+              © 2026 KasUs
+            </span>
+          </div>
+
+          {/* Bottom Bar inside Left Image (Avatar/Logo + Arrow Controls) */}
+          <div className="relative z-10 flex items-end justify-between gap-4 pr-8 xl:pr-10">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-full bg-white p-1.5 shadow-md flex items-center justify-center shrink-0">
+                <img
+                  src={logoDigitech}
+                  alt="Logo Digitech"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`slide-${slideIndex}`}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2 }}
+                  className="min-w-0"
+                >
+                  <p className="text-sm font-bold text-white leading-tight truncate">
+                    {currentSlide.title}
+                  </p>
+                  <p className="text-xs text-white/80 leading-snug truncate">
+                    {currentSlide.subtitle}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handlePrevSlide}
+                aria-label="Slide sebelumnya"
+                className="w-9 h-9 rounded-full border border-white/40 bg-black/35 backdrop-blur-md hover:bg-black/55 flex items-center justify-center text-white transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNextSlide}
+                aria-label="Slide berikutnya"
+                className="w-9 h-9 rounded-full border border-white/40 bg-black/35 backdrop-blur-md hover:bg-black/55 flex items-center justify-center text-white transition-colors cursor-pointer"
+              >
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Right Form Panel: DigiMascot fixed on top, only the form scrolls */}
+        <main className="relative z-0 w-[430px] xl:w-[450px] shrink-0 -ml-7 h-full bg-[#FDFBF7] rounded-r-[24px] overflow-hidden flex flex-col">
+          <div className="shrink-0 pl-4">
+            <DigiMascot
+              state={authMode}
+              isPasswordFocused={isPasswordFocused}
+              showPassword={showPassword}
+              showCurvedHeader={false}
             />
           </div>
-          <div>
-            <span className="font-display text-xl font-bold tracking-tight text-[#FDFBF7] block leading-tight">
-              KasUs
-            </span>
-            <span className="text-xs text-[#FFF3E8]/85 font-medium">
-              Didukung oleh Digitech
-            </span>
+
+          <div className="flex-1 min-h-0 overflow-y-auto pl-10 pr-6 xl:pl-11 xl:pr-7 pb-6 pt-1">
+            <div className="w-full max-w-[340px] mx-auto">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`desktop-right-${authMode}`}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22, ease: 'easeOut' }}
+                  className="w-full"
+                >
+                  {children}
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </div>
-        </div>
-
-        <div className="relative z-10 max-w-xl space-y-4">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`left-caption-${authMode}`}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25 }}
-              className="space-y-3"
-            >
-              <h1 className="font-display text-4xl xl:text-[46px] font-bold leading-[1.12] tracking-tight text-[#FDFBF7] drop-shadow-sm">
-                Manajemen Kas &amp; Keuangan UMKM Indonesia.
-              </h1>
-
-              <p className="text-sm xl:text-[15px] text-[#FFF3E8]/90 leading-relaxed max-w-lg">
-                {spotlightText}
-              </p>
-            </motion.div>
-          </AnimatePresence>
-
-          <div className="pt-4 border-t border-white/20 text-xs font-semibold text-white/75">
-            © 2026 KasUs
-          </div>
-        </div>
-      </section>
-
-      {/* Right Panel (KasUs Form) */}
-      <main className="w-[420px] xl:w-[440px] shrink-0 min-h-screen bg-[#FDFBF7] flex flex-col overflow-y-auto">
-        <DigiMascot
-          state={authMode}
-          isPasswordFocused={isPasswordFocused}
-          showPassword={showPassword}
-        />
-
-        <div className="flex-1 px-8 pb-10 pt-2">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`desktop-right-${authMode}`}
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
-              className="w-full"
-            >
-              {children}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </main>
+        </main>
+      </motion.div>
     </div>
   );
 }

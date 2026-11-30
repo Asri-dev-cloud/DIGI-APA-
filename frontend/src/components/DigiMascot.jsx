@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
+import g1Bg from '../../g1.png';
 
 const SPRING_POISE = {
   type: 'spring',
@@ -237,6 +238,7 @@ export default function DigiMascot({
   state = 'signup',
   isPasswordFocused = false,
   showPassword = false,
+  showCurvedHeader = true,
 }) {
   const uid = useId().replace(/:/g, '');
   const containerRef = useRef(null);
@@ -441,88 +443,99 @@ export default function DigiMascot({
         {/* Clean plain light cream canvas matching the auth form */}
         <rect x="0" y="0" width="420" height="314" fill="#FDFBF7" />
 
-        {/* Warm Textured Curved Header Backdrop */}
-        <g clipPath={`url(#${headerClipId})`}>
-          <rect x="0" y="0" width="420" height="205" fill={`url(#${headerGradId})`} />
-          <rect x="0" y="0" width="420" height="205" fill={`url(#${dotPatternId})`} />
+        {/* Warm Textured Curved Header Backdrop with g1.png */}
+        {showCurvedHeader && (
+          <g clipPath={`url(#${headerClipId})`}>
+            <image
+              href={g1Bg}
+              x="0"
+              y="0"
+              width="420"
+              height="205"
+              preserveAspectRatio="xMidYMid slice"
+            />
+            <rect x="0" y="0" width="420" height="205" fill="#14100C" opacity="0.58" />
 
-          {/* Subtle warm marigold ribbon band above the bottom curve */}
-          <path
-            d="M 0 144 Q 210 192 420 144 L 420 156 Q 210 204 0 156 Z"
-            fill="#F2B705"
-            opacity="0.28"
-          />
+            {/* Subtle warm marigold ribbon band above the bottom curve */}
+            <path
+              d="M 0 144 Q 210 192 420 144 L 420 156 Q 210 204 0 156 Z"
+              fill="#F2B705"
+              opacity="0.28"
+            />
 
-          {/* Tasteful monochrome UMKM finance line-art motifs on flanks */}
-          <g
-            fill="none"
-            stroke="#B98348"
-            strokeWidth="1.65"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity="0.58"
-          >
-            {/* Top-left: Nota / Receipt */}
-            <g transform="translate(26, 26) rotate(-10)">
-              <path d="M 0 2 Q 0 0 2 0 H 26 Q 28 0 28 2 V 34 L 23 30 L 18 34 L 14 30 L 9 34 L 5 30 L 0 34 Z" />
-              <line x1="6" y1="9" x2="22" y2="9" />
-              <line x1="6" y1="15" x2="19" y2="15" />
-              <line x1="6" y1="21" x2="15" y2="21" />
-            </g>
+            {/* Tasteful monochrome UMKM finance line-art motifs on flanks */}
+            <g
+              fill="none"
+              stroke="#FFF3E8"
+              strokeWidth="1.65"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity="0.28"
+            >
+              {/* Top-left: Nota / Receipt */}
+              <g transform="translate(26, 26) rotate(-10)">
+                <path d="M 0 2 Q 0 0 2 0 H 26 Q 28 0 28 2 V 34 L 23 30 L 18 34 L 14 30 L 9 34 L 5 30 L 0 34 Z" />
+                <line x1="6" y1="9" x2="22" y2="9" />
+                <line x1="6" y1="15" x2="19" y2="15" />
+                <line x1="6" y1="21" x2="15" y2="21" />
+              </g>
 
-            {/* Mid-left: Rupiah Coin Badge */}
-            <g transform="translate(46, 110) rotate(8)">
-              <circle cx="0" cy="0" r="14" />
-              <circle cx="0" cy="0" r="10" strokeDasharray="3 2.5" opacity="0.7" />
-              <text
-                x="0"
-                y="3.5"
-                textAnchor="middle"
-                fill="#B98348"
-                stroke="none"
-                style={{
-                  fontFamily: '"Plus Jakarta Sans", sans-serif',
-                  fontSize: '9.5px',
-                  fontWeight: 800,
-                }}
-              >
-                Rp
-              </text>
-            </g>
+              {/* Mid-left: Rupiah Coin Badge */}
+              <g transform="translate(46, 110) rotate(8)">
+                <circle cx="0" cy="0" r="14" />
+                <circle cx="0" cy="0" r="10" strokeDasharray="3 2.5" opacity="0.7" />
+                <text
+                  x="0"
+                  y="3.5"
+                  textAnchor="middle"
+                  fill="#FFF3E8"
+                  stroke="none"
+                  style={{
+                    fontFamily: '"Plus Jakarta Sans", sans-serif',
+                    fontSize: '9.5px',
+                    fontWeight: 800,
+                  }}
+                >
+                  Rp
+                </text>
+              </g>
 
-            {/* Top-right: Buku Kas / Ledger */}
-            <g transform="translate(362, 26) rotate(9)">
-              <rect x="0" y="0" width="28" height="32" rx="3.5" />
-              <line x1="6" y1="0" x2="6" y2="32" />
-              <line x1="11" y1="10" x2="23" y2="10" />
-              <line x1="11" y1="16" x2="21" y2="16" />
-              <line x1="11" y1="22" x2="19" y2="22" />
-            </g>
+              {/* Top-right: Buku Kas / Ledger */}
+              <g transform="translate(362, 26) rotate(9)">
+                <rect x="0" y="0" width="28" height="32" rx="3.5" />
+                <line x1="6" y1="0" x2="6" y2="32" />
+                <line x1="11" y1="10" x2="23" y2="10" />
+                <line x1="11" y1="16" x2="21" y2="16" />
+                <line x1="11" y1="22" x2="19" y2="22" />
+              </g>
 
-            {/* Mid-right: Mini Profit Card */}
-            <g transform="translate(358, 98) rotate(-8)">
-              <rect x="0" y="0" width="32" height="24" rx="4" />
-              <path d="M 5 17 L 12 11 L 17 14 L 26 6" />
-              <path d="M 21 6 H 26 V 11" />
+              {/* Mid-right: Mini Profit Card */}
+              <g transform="translate(358, 98) rotate(-8)">
+                <rect x="0" y="0" width="32" height="24" rx="4" />
+                <path d="M 5 17 L 12 11 L 17 14 L 26 6" />
+                <path d="M 21 6 H 26 V 11" />
+              </g>
             </g>
           </g>
-        </g>
+        )}
 
         {/* Crisp Curved Accent Border */}
-        <path
-          d="M 0 154 Q 210 202 420 154"
-          fill="none"
-          stroke="#FF6B00"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
+        {showCurvedHeader && (
+          <path
+            d="M 0 154 Q 210 202 420 154"
+            fill="none"
+            stroke="#FF6B00"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+        )}
 
         {/* Minimal Clean Wordmark & Subtitle */}
         <text
           x="210"
           y="48"
           textAnchor="middle"
-          fill="#151719"
+          fill={showCurvedHeader ? '#FDFBF7' : '#151719'}
           style={{
             fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
             fontSize: '36px',
@@ -537,7 +550,7 @@ export default function DigiMascot({
           x="210"
           y="75"
           textAnchor="middle"
-          fill="#5C5750"
+          fill={showCurvedHeader ? '#FFF3E8' : '#5C5750'}
           style={{
             fontFamily: '"Plus Jakarta Sans", sans-serif',
             fontSize: '12px',
@@ -550,7 +563,8 @@ export default function DigiMascot({
           x="210"
           y="91"
           textAnchor="middle"
-          fill="#7A746B"
+          fill={showCurvedHeader ? '#FFF3E8' : '#7A746B'}
+          opacity={showCurvedHeader ? '0.85' : '1'}
           style={{
             fontFamily: '"Plus Jakarta Sans", sans-serif',
             fontSize: '11.5px',
