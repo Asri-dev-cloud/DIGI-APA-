@@ -12,7 +12,6 @@ import {
   Loader2,
   CheckCircle2,
   Circle,
-  Sparkles,
   X,
   ArrowRight,
   Calendar,
@@ -360,11 +359,10 @@ export default function DashboardPage() {
                       <div className="pt-3 border-t border-white/15 flex items-center justify-between gap-2 text-xs">
                         <span className="text-slate-200">Laba Bersih ({analytics.periodLabel})</span>
                         <span
-                          className={`font-bold tabular-nums shrink-0 ${
-                            analytics.summary.netProfit >= 0
-                              ? 'text-emerald-400'
-                              : 'text-rose-400'
-                          }`}
+                          className={`font-bold tabular-nums shrink-0 ${analytics.summary.netProfit >= 0
+                            ? 'text-emerald-400'
+                            : 'text-rose-400'
+                            }`}
                         >
                           {formatIDR(analytics.summary.netProfit)}
                         </span>
@@ -405,7 +403,7 @@ export default function DashboardPage() {
                     <Button
                       variant="soft"
                       size="xs"
-                      icon={Sparkles}
+                      icon={Plus}
                       loading={seedingDemo}
                       onClick={handleSeedDemo}
                     >
@@ -438,11 +436,10 @@ export default function DashboardPage() {
                 {onboardingSteps.map((step, idx) => (
                   <div
                     key={step.key}
-                    className={`rounded-xl border p-3.5 flex flex-col justify-between gap-3 transition-colors ${
-                      step.done
-                        ? 'bg-emerald-50/50 border-emerald-200/80'
-                        : 'bg-[#FBF8F1] border-[#E6E0D4] hover:border-[#F2B705]'
-                    }`}
+                    className={`rounded-xl border p-3.5 flex flex-col justify-between gap-3 transition-colors ${step.done
+                      ? 'bg-emerald-50/50 border-emerald-200/80'
+                      : 'bg-[#FBF8F1] border-[#E6E0D4] hover:border-[#F2B705]'
+                      }`}
                   >
                     <div className="flex items-start gap-2.5">
                       {step.done ? (
@@ -452,9 +449,8 @@ export default function DashboardPage() {
                       )}
                       <div>
                         <p
-                          className={`text-xs font-semibold ${
-                            step.done ? 'text-emerald-900 line-through' : 'text-[#151719]'
-                          }`}
+                          className={`text-xs font-semibold ${step.done ? 'text-emerald-900 line-through' : 'text-[#151719]'
+                            }`}
                         >
                           0{idx + 1}. {step.title}
                         </p>
@@ -592,22 +588,20 @@ export default function DashboardPage() {
                       <button
                         type="button"
                         onClick={() => setTrendMode('monthly')}
-                        className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                          trendMode === 'monthly'
-                            ? 'bg-white text-[#151719] shadow-sm'
-                            : 'text-[#6B665D] hover:text-[#151719]'
-                        }`}
+                        className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${trendMode === 'monthly'
+                          ? 'bg-white text-[#151719] shadow-sm'
+                          : 'text-[#6B665D] hover:text-[#151719]'
+                          }`}
                       >
                         6 Bulan
                       </button>
                       <button
                         type="button"
                         onClick={() => setTrendMode('daily')}
-                        className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                          trendMode === 'daily'
-                            ? 'bg-white text-[#151719] shadow-sm'
-                            : 'text-[#6B665D] hover:text-[#151719]'
-                        }`}
+                        className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${trendMode === 'daily'
+                          ? 'bg-white text-[#151719] shadow-sm'
+                          : 'text-[#6B665D] hover:text-[#151719]'
+                          }`}
                       >
                         30 Hari
                       </button>
@@ -617,22 +611,20 @@ export default function DashboardPage() {
                       <button
                         type="button"
                         onClick={() => setChartStyle('area')}
-                        className={`px-2 py-1 rounded-md cursor-pointer ${
-                          chartStyle === 'area'
-                            ? 'bg-[#151719] text-[#F2B705] shadow-sm'
-                            : 'text-[#6B665D]'
-                        }`}
+                        className={`px-2 py-1 rounded-md cursor-pointer ${chartStyle === 'area'
+                          ? 'bg-[#151719] text-[#F2B705] shadow-sm'
+                          : 'text-[#6B665D]'
+                          }`}
                       >
                         Area
                       </button>
                       <button
                         type="button"
                         onClick={() => setChartStyle('bar')}
-                        className={`px-2 py-1 rounded-md cursor-pointer ${
-                          chartStyle === 'bar'
-                            ? 'bg-[#151719] text-[#F2B705] shadow-sm'
-                            : 'text-[#6B665D]'
-                        }`}
+                        className={`px-2 py-1 rounded-md cursor-pointer ${chartStyle === 'bar'
+                          ? 'bg-[#151719] text-[#F2B705] shadow-sm'
+                          : 'text-[#6B665D]'
+                          }`}
                       >
                         Bar
                       </button>
@@ -887,8 +879,8 @@ export default function DashboardPage() {
                               tx.type === 'in'
                                 ? 'emerald'
                                 : tx.type === 'out'
-                                ? 'rose'
-                                : 'blue'
+                                  ? 'rose'
+                                  : 'blue'
                             }
                           >
                             {tx.type === 'in' ? 'Masuk' : tx.type === 'out' ? 'Keluar' : 'Transfer'}
@@ -904,13 +896,12 @@ export default function DashboardPage() {
                         </p>
                       </div>
                       <span
-                        className={`font-semibold text-sm tabular-nums shrink-0 ${
-                          tx.type === 'in'
-                            ? 'text-emerald-600'
-                            : tx.type === 'out'
+                        className={`font-semibold text-sm tabular-nums shrink-0 ${tx.type === 'in'
+                          ? 'text-emerald-600'
+                          : tx.type === 'out'
                             ? 'text-rose-600'
                             : 'text-blue-600'
-                        }`}
+                          }`}
                       >
                         {tx.type === 'in' ? '+' : tx.type === 'out' ? '-' : '⇄'}{' '}
                         {formatIDR(tx.amount)}
@@ -972,16 +963,16 @@ export default function DashboardPage() {
                                 bill.urgency === 'soon'
                                   ? 'amber'
                                   : bill.urgency === 'passed'
-                                  ? 'rose'
-                                  : 'emerald'
+                                    ? 'rose'
+                                    : 'emerald'
                               }
                               className="mt-0.5"
                             >
                               {bill.urgency === 'soon'
                                 ? `${bill.days_until_due} hari lagi`
                                 : bill.urgency === 'passed'
-                                ? 'Sudah lewat'
-                                : 'Terjadwal'}
+                                  ? 'Sudah lewat'
+                                  : 'Terjadwal'}
                             </Badge>
                           </div>
                         </div>

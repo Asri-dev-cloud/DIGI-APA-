@@ -175,16 +175,16 @@ export default function ReportsPage() {
     >
       {/* Report Type Tabs */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap rounded-xl bg-white border border-slate-200 p-1 shadow-sm gap-1">
+        <div className="inline-flex flex-wrap rounded-full bg-[#FBF8F1] border border-[#E6E0D4] p-1 shadow-sm gap-1">
           {REPORT_TABS.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                 activeTab === t.id
-                  ? 'bg-orange-500 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                  ? 'bg-[#151719] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-[#151719] hover:bg-white/70'
               }`}
             >
               {t.label}
@@ -196,7 +196,7 @@ export default function ReportsPage() {
           <select
             value={ledgerCategoryId}
             onChange={(e) => setLedgerCategoryId(e.target.value)}
-            className="rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-orange-500"
+            className="rounded-full border border-[#E6E0D4] bg-white px-3.5 py-2 text-xs font-semibold text-[#151719] focus:outline-none focus:border-[#E04F25]"
           >
             <option value="">Semua Kategori</option>
             {ledgerData.categories.map((c) => (
@@ -215,9 +215,9 @@ export default function ReportsPage() {
         </Card>
       ) : (
         /* Official A4 Paper Preview */
-        <div className="print-only-sheet max-w-[840px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-4 sm:p-8 space-y-6 sm:space-y-7">
+        <div className="print-only-sheet max-w-[840px] mx-auto bg-white border border-[#E6E0D4] rounded-2xl shadow-sm p-4 sm:p-8 space-y-6 sm:space-y-7">
           {/* Kop Surat Resmi */}
-          <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b-2 border-orange-500">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b-2 border-[#151719]">
             <div className="flex items-center gap-4">
               {logoSrc ? (
                 <img
@@ -252,29 +252,35 @@ export default function ReportsPage() {
           {activeTab === 'profit-loss' && plData && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-4">
-                  <p className="text-xs font-medium text-slate-500">Total Pendapatan</p>
-                  <p className="text-xl font-bold text-emerald-600 tabular-nums mt-1">
+                <div className="rounded-xl bg-[#FBF8F1] border border-[#E6E0D4] p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Total Pendapatan
+                  </p>
+                  <p className="text-xl font-bold text-emerald-600 tabular-nums mt-1.5">
                     {formatIDR(plData.summary.totalIncome)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-4">
-                  <p className="text-xs font-medium text-slate-500">Total Pengeluaran</p>
-                  <p className="text-xl font-bold text-rose-600 tabular-nums mt-1">
+                <div className="rounded-xl bg-[#FBF8F1] border border-[#E6E0D4] p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Total Pengeluaran
+                  </p>
+                  <p className="text-xl font-bold text-rose-600 tabular-nums mt-1.5">
                     {formatIDR(plData.summary.totalExpense)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-orange-50/70 border border-orange-200 p-4">
-                  <div className="flex items-center gap-1">
-                    <p className="text-xs font-semibold text-slate-800">Laba / Rugi Bersih</p>
+                <div className="rounded-xl bg-[#151719] text-white p-4">
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#F2B705]">
+                      Laba / Rugi Bersih
+                    </p>
                     <InfoTooltip
                       title="Laba Rugi"
                       text="Pendapatan usaha dikurangi pengeluaran usaha. Transfer antar dompet tidak dihitung."
                     />
                   </div>
                   <p
-                    className={`text-xl font-bold tabular-nums mt-1 ${
-                      plData.summary.netProfit >= 0 ? 'text-orange-600' : 'text-rose-600'
+                    className={`text-xl font-bold tabular-nums mt-1.5 ${
+                      plData.summary.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
                     }`}
                   >
                     {formatIDR(plData.summary.netProfit)}

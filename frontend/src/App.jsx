@@ -7,6 +7,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import SignUpPage from './pages/auth/SignUpPage';
 import SignInPage from './pages/auth/SignInPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
+import LandingPage from './pages/LandingPage';
 
 import DashboardPage from './pages/DashboardPage';
 import WalletsPage from './pages/WalletsPage';
@@ -52,6 +53,9 @@ export default function App() {
           }}
         />
         <Routes>
+          {/* Public Landing Page */}
+          <Route path="/" element={<LandingPage />} />
+
           {/* Auth Routes */}
           <Route
             element={
@@ -165,7 +169,7 @@ export default function App() {
             }
           />
 
-          <Route path="*" element={<Navigate to="/login" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

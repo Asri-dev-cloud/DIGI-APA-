@@ -273,35 +273,48 @@ export default function ContactsPage() {
       title="Data Kontak (Pelanggan & Supplier)"
       subtitle="Simpan daftar pelanggan dan supplier agar pencatatan kasbon dan penagihan WhatsApp jauh lebih cepat."
       actions={
-        <Button variant="primary" size="md" icon={Plus} onClick={openCreate}>
-          Tambah Kontak
-        </Button>
+        <button
+          type="button"
+          onClick={openCreate}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#151719] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5 text-[#F2B705]" />
+          <span>Tambah Kontak</span>
+        </button>
       }
     >
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
+        <Card variant="dark">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Pelanggan Terdaftar</span>
-            <Users className="w-4 h-4 text-blue-500" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#F2B705]">
+              Pelanggan Terdaftar
+            </span>
+            <Users className="w-4 h-4 text-[#F2B705]" />
           </div>
-          <p className="text-2xl font-bold text-slate-900 tabular-nums mt-2">{kpi.customers}</p>
+          <p className="text-2xl font-bold text-white tabular-nums mt-2">{kpi.customers}</p>
         </Card>
-        <Card>
+        <Card className="bg-[#FBF8F1]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Supplier Terdaftar</span>
-            <Truck className="w-4 h-4 text-orange-500" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Supplier Terdaftar
+            </span>
+            <Truck className="w-4 h-4 text-[#E04F25]" />
           </div>
-          <p className="text-2xl font-bold text-slate-900 tabular-nums mt-2">{kpi.suppliers}</p>
+          <p className="text-2xl font-bold text-[#151719] tabular-nums mt-2">{kpi.suppliers}</p>
         </Card>
-        <Card>
-          <span className="text-xs font-medium text-slate-500">Piutang dari Kontak</span>
+        <Card className="bg-[#FBF8F1]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Piutang dari Kontak
+          </span>
           <p className="text-2xl font-bold text-emerald-600 tabular-nums mt-2">
             {formatIDR(kpi.totalRec)}
           </p>
         </Card>
-        <Card>
-          <span className="text-xs font-medium text-slate-500">Hutang ke Kontak</span>
+        <Card className="bg-[#FBF8F1]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Hutang ke Kontak
+          </span>
           <p className="text-2xl font-bold text-rose-600 tabular-nums mt-2">
             {formatIDR(kpi.totalPay)}
           </p>
@@ -309,9 +322,9 @@ export default function ContactsPage() {
       </div>
 
       {/* Table */}
-      <Card padding="p-0">
-        <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+      <Card padding="p-0" className="overflow-hidden">
+        <div className="p-4 border-b border-[#E6E0D4] bg-[#FBF8F1]/70 flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex rounded-full bg-white border border-[#E6E0D4] p-1 text-xs font-semibold">
             {[
               { val: '', label: 'Semua' },
               { val: 'customer', label: 'Pelanggan' },
@@ -321,10 +334,10 @@ export default function ContactsPage() {
                 key={tab.val}
                 type="button"
                 onClick={() => setTypeFilter(tab.val)}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
                   typeFilter === tab.val
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800'
+                    ? 'bg-[#151719] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-[#151719]'
                 }`}
               >
                 {tab.label}
@@ -333,12 +346,12 @@ export default function ContactsPage() {
           </div>
 
           <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama, nomor WA, atau alamat..."
-              className="w-full rounded-[10px] border border-slate-200 bg-slate-50/60 focus:bg-white pl-9 pr-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-orange-500"
+              className="w-full rounded-full border border-[#E6E0D4] bg-white pl-9 pr-3.5 py-2 text-xs text-[#151719] placeholder:text-slate-400 focus:outline-none focus:border-[#E04F25]"
             />
           </div>
         </div>

@@ -1,5 +1,16 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
-import { Tags, Plus, Trash2, Pencil } from 'lucide-react';
+import {
+  Tags,
+  Plus,
+  Trash2,
+  Pencil,
+  Search,
+  TrendingUp,
+  TrendingDown,
+  Layers,
+  ArrowDownLeft,
+  ArrowUpRight,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import AppShell from '../components/AppShell';
 import {
@@ -8,7 +19,6 @@ import {
   Badge,
   Modal,
   DataTable,
-  ActionMenu,
   EmptyState,
 } from '../components/ui';
 import { api, getApiErrorMessage } from '../lib/api';
@@ -19,6 +29,8 @@ export default function MasterDataPage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('');
+  const [search, setSearch] = useState('');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -76,9 +88,9 @@ export default function MasterDataPage() {
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (cat) => {
     try {
-      const { data } = await api.delete(`/categories/${id}`);
+      const { data } = await api.delete(`/categories/${cat.id}`);
       toast.success(data.message);
       loadCategories();
     } catch (error) {
@@ -86,16 +98,57 @@ export default function MasterDataPage() {
     }
   };
 
+  const stats = useMemo(() => {
+    const total = categories.length;
+    const incomeCount = categories.filter((c) => c.type === 'in').length;
+    const expenseCount = categories.filter((c) => c.type === 'out').length;
+    const customCount = categories.filter((c) => !c.is_default).length;
+    return { total, incomeCount, expenseCount, customCount };
+  }, [categories]);
+
   const visible = useMemo(() => {
-    if (!typeFilter) return categories;
-    return categories.filter((c) => c.type === typeFilter);
-  }, [categories, typeFilter]);
+    const q = search.trim().toLowerCase();
+    return categories.filter((c) => {
+      if (typeFilter && c.type !== typeFilter) return false;
+      if (sourceFilter === 'default' && !c.is_default) return false;
+      if (sourceFilter === 'custom' && c.is_default) return false;
+      if (q && !String(c.name || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [categories, typeFilter, sourceFilter, search]);
 
   const columns = [
     {
       key: 'name',
-      header: 'Nama Kategori',
-      render: (cat) => <span className="font-semibold text-slate-900 text-sm">{cat.name}</span>,
+      header: 'Kategori',
+      render: (cat) => {
+        const isIncome = cat.type === 'in';
+        return (
+          <div className="flex items-center gap-3 min-w-[200px]">
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+                isIncome
+                  ? 'bg-emerald-50 border-emerald-200/80 text-emerald-600'
+                  : 'bg-rose-50 border-rose-200/80 text-rose-600'
+              }`}
+            >
+              {isIncome ? (
+                <ArrowDownLeft className="w-4 h-4" />
+              ) : (
+                <ArrowUpRight className="w-4 h-4" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="font-bold text-[#151719] text-sm truncate">{cat.name}</p>
+              <p className="text-[11px] text-slate-500 truncate">
+                {isIncome
+                  ? 'Digunakan pada pencatatan kas masuk & laporan omzet'
+                  : 'Digunakan pada pencatatan kas keluar & rincian biaya'}
+              </p>
+            </div>
+          </div>
+        );
+      },
     },
     {
       key: 'type',
@@ -117,25 +170,30 @@ export default function MasterDataPage() {
     },
     {
       key: 'actions',
-      header: '',
+      header: isOwner ? 'Aksi' : '',
       align: 'right',
       render: (cat) =>
         isOwner ? (
-          <ActionMenu
-            items={[
-              {
-                label: 'Ubah Kategori',
-                icon: Pencil,
-                onClick: () => openEdit(cat),
-              },
-              {
-                label: 'Hapus Kategori',
-                icon: Trash2,
-                danger: true,
-                onClick: () => handleDelete(cat.id),
-              },
-            ]}
-          />
+          <div className="inline-flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => openEdit(cat)}
+              title="Ubah Kategori"
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-[#FBF8F1] hover:bg-[#F3EEE3] border border-[#E6E0D4] transition-colors cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5 text-[#E04F25]" />
+              <span className="hidden sm:inline">Ubah</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDelete(cat)}
+              title="Hapus Kategori"
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50/70 hover:bg-rose-100 border border-rose-200/80 transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Hapus</span>
+            </button>
+          </div>
         ) : null,
     },
   ];
@@ -146,53 +204,169 @@ export default function MasterDataPage() {
       subtitle="Kelompokkan setiap uang masuk dan uang keluar agar grafik laporan lebih mudah dibaca."
       actions={
         isOwner && (
-          <Button variant="primary" size="md" icon={Plus} onClick={openCreate}>
-            Tambah Kategori
-          </Button>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#151719] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5 text-[#F2B705]" />
+            <span>Tambah Kategori</span>
+          </button>
         )
       }
     >
-      <Card padding="p-0">
-        <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
-            {[
-              { val: '', label: `Semua (${categories.length})` },
-              { val: 'in', label: 'Pemasukan' },
-              { val: 'out', label: 'Pengeluaran' },
-            ].map((tab) => (
-              <button
-                key={tab.val}
-                type="button"
-                onClick={() => setTypeFilter(tab.val)}
-                className={`px-3 py-1.5 rounded-lg cursor-pointer transition-colors ${
-                  typeFilter === tab.val
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+      <div className="space-y-5">
+        {/* Top KPI Summary Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <Card variant="dark" padding="p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#F2B705]">
+                  Total Kategori
+                </p>
+                <p className="text-2xl font-bold text-white mt-1 tabular-nums">{stats.total}</p>
+                <p className="text-[11px] text-slate-300 mt-1">Siap dipakai transaksi</p>
+              </div>
+              <div className="w-9 h-9 rounded-xl bg-[#F2B705] text-[#151719] flex items-center justify-center shrink-0">
+                <Tags className="w-4 h-4" />
+              </div>
+            </div>
+          </Card>
+
+          <Card padding="p-4" className="bg-[#FBF8F1]">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Pemasukan
+                </p>
+                <p className="text-2xl font-bold text-[#151719] mt-1 tabular-nums">
+                  {stats.incomeCount}
+                </p>
+                <p className="text-[11px] text-emerald-700 font-medium mt-1">Pos uang masuk</p>
+              </div>
+              <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <TrendingUp className="w-4 h-4" />
+              </div>
+            </div>
+          </Card>
+
+          <Card padding="p-4" className="bg-[#FBF8F1]">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Pengeluaran
+                </p>
+                <p className="text-2xl font-bold text-[#151719] mt-1 tabular-nums">
+                  {stats.expenseCount}
+                </p>
+                <p className="text-[11px] text-rose-700 font-medium mt-1">Pos biaya & belanja</p>
+              </div>
+              <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                <TrendingDown className="w-4 h-4" />
+              </div>
+            </div>
+          </Card>
+
+          <Card padding="p-4" className="bg-[#FBF8F1]">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Kustom Toko
+                </p>
+                <p className="text-2xl font-bold text-[#151719] mt-1 tabular-nums">
+                  {stats.customCount}
+                </p>
+                <p className="text-[11px] text-slate-500 mt-1">Dibuat khusus oleh Anda</p>
+              </div>
+              <div className="w-9 h-9 rounded-xl bg-orange-100 text-[#E04F25] flex items-center justify-center shrink-0">
+                <Layers className="w-4 h-4" />
+              </div>
+            </div>
+          </Card>
         </div>
 
-        <DataTable
-          columns={columns}
-          data={visible}
-          loading={loading}
-          loadingText="Memuat daftar kategori..."
-          emptyState={
-            <EmptyState
-              icon={Tags}
-              title="Belum ada kategori kas"
-              description="Buat kategori seperti Penjualan Produk, Bahan Baku, atau Biaya Listrik agar laporan keuangan Anda rapi."
-              actionLabel={isOwner ? 'Tambah Kategori Pertama' : undefined}
-              actionIcon={Plus}
-              onAction={isOwner ? openCreate : undefined}
-            />
-          }
-        />
-      </Card>
+        {/* Main Table Card */}
+        <Card padding="p-0" className="overflow-hidden">
+          <div className="p-5 pb-4 border-b border-[#E6E0D4] bg-[#FBF8F1]/70 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Type Filter Pills */}
+              <div className="inline-flex items-center gap-1 bg-white border border-[#E6E0D4] rounded-full p-1 text-xs font-semibold">
+                {[
+                  { val: '', label: `Semua (${stats.total})` },
+                  { val: 'in', label: `Pemasukan (${stats.incomeCount})` },
+                  { val: 'out', label: `Pengeluaran (${stats.expenseCount})` },
+                ].map((tab) => (
+                  <button
+                    key={tab.val}
+                    type="button"
+                    onClick={() => setTypeFilter(tab.val)}
+                    className={`px-3 py-1 rounded-full cursor-pointer transition-colors whitespace-nowrap ${
+                      typeFilter === tab.val
+                        ? 'bg-[#151719] text-white shadow-sm'
+                        : 'text-slate-600 hover:text-[#151719] hover:bg-[#F3EEE3]/70'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Source Filter */}
+              <select
+                value={sourceFilter}
+                onChange={(e) => setSourceFilter(e.target.value)}
+                aria-label="Filter sumber kategori"
+                className="rounded-full border border-[#E6E0D4] bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#E04F25] cursor-pointer"
+              >
+                <option value="">Semua Sumber</option>
+                <option value="default">Bawaan Sistem</option>
+                <option value="custom">Kustom Toko</option>
+              </select>
+            </div>
+
+            {/* Search */}
+            <div className="relative w-full lg:w-64">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari nama kategori..."
+                className="w-full rounded-full border border-[#E6E0D4] bg-white pl-9 pr-3.5 py-1.5 text-xs text-[#151719] placeholder:text-slate-400 focus:outline-none focus:border-[#E04F25] transition-colors"
+              />
+            </div>
+          </div>
+
+          <DataTable
+            columns={columns}
+            data={visible}
+            loading={loading}
+            loadingText="Memuat daftar kategori..."
+            emptyState={
+              <EmptyState
+                icon={Tags}
+                title={
+                  search || typeFilter || sourceFilter
+                    ? 'Tidak ada kategori yang cocok'
+                    : 'Belum ada kategori kas'
+                }
+                description={
+                  search || typeFilter || sourceFilter
+                    ? 'Coba ubah kata kunci pencarian atau filter yang dipilih.'
+                    : 'Buat kategori seperti Penjualan Produk, Bahan Baku, atau Biaya Listrik agar laporan keuangan Anda rapi.'
+                }
+                actionLabel={
+                  !search && !typeFilter && !sourceFilter && isOwner
+                    ? 'Tambah Kategori Pertama'
+                    : undefined
+                }
+                actionIcon={Plus}
+                onAction={isOwner ? openCreate : undefined}
+              />
+            }
+          />
+        </Card>
+      </div>
 
       <Modal
         open={modalOpen}
@@ -210,7 +384,7 @@ export default function MasterDataPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Contoh: Biaya Ongkir / Promosi Iklan"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15"
             />
           </div>
           <div>
@@ -220,7 +394,7 @@ export default function MasterDataPage() {
             <select
               value={type}
               onChange={(e) => setType(e.target.value)}
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-orange-500"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15"
             >
               <option value="in">Pemasukan</option>
               <option value="out">Pengeluaran</option>

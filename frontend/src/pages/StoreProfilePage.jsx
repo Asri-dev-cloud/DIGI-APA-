@@ -1,8 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Store, Save, Lock } from 'lucide-react';
+import {
+  Store,
+  Save,
+  Lock,
+  Upload,
+  Phone,
+  MapPin,
+  Coins,
+  FileText,
+  CheckCircle2,
+  Circle,
+  Eye,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import AppShell from '../components/AppShell';
-import { Card, CardHeader, Button } from '../components/ui';
+import { Card, Button } from '../components/ui';
 import { api, getApiErrorMessage, getAssetUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -13,6 +26,7 @@ export default function StoreProfilePage() {
   const [phone, setPhone] = useState(store?.phone || '');
   const [currency, setCurrency] = useState(store?.currency || 'IDR');
   const [logoFile, setLogoFile] = useState(null);
+  const [objectUrl, setObjectUrl] = useState(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -23,6 +37,16 @@ export default function StoreProfilePage() {
       setCurrency(store.currency || 'IDR');
     }
   }, [store]);
+
+  useEffect(() => {
+    if (!logoFile) {
+      setObjectUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(logoFile);
+    setObjectUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [logoFile]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -48,23 +72,37 @@ export default function StoreProfilePage() {
     }
   };
 
-  const previewLogo = logoFile
-    ? URL.createObjectURL(logoFile)
-    : store?.logo_url
-    ? getAssetUrl(store.logo_url)
-    : null;
+  const previewLogo = objectUrl || (store?.logo_url ? getAssetUrl(store.logo_url) : null);
+
+  const completenessItems = [
+    { label: 'Logo Usaha', done: Boolean(previewLogo) },
+    { label: 'Nama Toko / UMKM', done: Boolean(name.trim()) },
+    { label: 'Nomor WhatsApp', done: Boolean(phone.trim()) },
+    { label: 'Alamat Lengkap', done: Boolean(address.trim()) },
+  ];
+  const completedCount = completenessItems.filter((item) => item.done).length;
 
   return (
     <AppShell
       title="Profil & Branding Toko"
       subtitle="Nama usaha, logo, nomor WhatsApp, dan alamat akan tampil otomatis di nota tagihan & Kop Surat laporan resmi."
     >
-      <div className="max-w-2xl">
-        <Card className="space-y-6">
-          <CardHeader
-            title="Identitas Usaha"
-            subtitle="Lengkapi profil ini agar nota dan laporan PDF terlihat profesional."
-          />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left: Form Identitas Usaha (7 cols) */}
+        <Card className="lg:col-span-7 space-y-6" padding="p-5 sm:p-6">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200/70 text-[#E04F25] flex items-center justify-center shrink-0">
+              <Store className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-[#151719] tracking-tight">
+                Identitas Usaha
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Lengkapi profil ini agar nota dan laporan PDF terlihat profesional.
+              </p>
+            </div>
+          </div>
 
           {!isOwner && (
             <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs font-medium text-amber-800 flex items-center gap-2">
@@ -73,29 +111,55 @@ export default function StoreProfilePage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="flex items-center gap-4">
-              <div className="w-20 h-20 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {/* Logo Upload Card */}
+            <div className="rounded-2xl bg-[#FBF8F1] border border-[#E6E0D4] p-4 flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="w-20 h-20 rounded-2xl bg-white border border-[#E6E0D4] shadow-sm flex items-center justify-center overflow-hidden shrink-0">
                 {previewLogo ? (
                   <img src={previewLogo} alt="Logo Toko" className="w-full h-full object-cover" />
                 ) : (
-                  <Store className="w-8 h-8 text-orange-500" />
+                  <Store className="w-8 h-8 text-[#E04F25]" />
                 )}
               </div>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
-                  Logo Usaha (JPG / PNG / WebP)
-                </label>
-                <input
-                  type="file"
-                  disabled={!isOwner}
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
-                  className="text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-slate-200 file:bg-slate-50 file:font-semibold file:text-slate-700 hover:file:bg-slate-100"
-                />
-                <p className="text-[11px] text-slate-400">
-                  Disarankan rasio persegi (1:1), ukuran maksimal 5 MB.
-                </p>
+
+              <div className="flex-1 min-w-0 space-y-2">
+                <div>
+                  <p className="text-xs font-bold text-[#151719]">
+                    Logo Usaha (JPG / PNG / WebP)
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Disarankan rasio persegi (1:1), ukuran maksimal 5 MB.
+                  </p>
+                </div>
+
+                {isOwner && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-[#F3EEE3] text-[#151719] border border-[#D8D1C4] text-xs font-bold px-3.5 py-1.5 shadow-sm transition-colors cursor-pointer">
+                      <Upload className="w-3.5 h-3.5 text-[#E04F25]" />
+                      <span>{previewLogo ? 'Ganti Logo' : 'Unggah Logo'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
+                        className="sr-only"
+                      />
+                    </label>
+
+                    {logoFile && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 border border-orange-200 text-[#E04F25] text-[11px] font-semibold px-2.5 py-1 max-w-[220px]">
+                        <span className="truncate">{logoFile.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => setLogoFile(null)}
+                          className="hover:text-orange-900 cursor-pointer shrink-0"
+                          title="Batalkan pilihan file"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -108,33 +172,41 @@ export default function StoreProfilePage() {
                 disabled={!isOwner}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm disabled:bg-slate-50 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15"
+                placeholder="Contoh: Surabi Hangat Bandung"
+                className="w-full rounded-xl border border-[#E6E0D4] bg-white px-3.5 py-2.5 text-sm text-[#151719] disabled:bg-slate-50 focus:outline-none focus:border-[#E04F25] focus:ring-2 focus:ring-orange-500/15 transition-colors"
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Nomor Telepon / WhatsApp
                 </label>
-                <input
-                  disabled={!isOwner}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="081234567890"
-                  className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm disabled:bg-slate-50 focus:outline-none focus:border-orange-500"
-                />
+                <div className="relative">
+                  <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    disabled={!isOwner}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="081234567890"
+                    className="w-full rounded-xl border border-[#E6E0D4] bg-white pl-10 pr-3.5 py-2.5 text-sm text-[#151719] tabular-nums disabled:bg-slate-50 focus:outline-none focus:border-[#E04F25] focus:ring-2 focus:ring-orange-500/15 transition-colors"
+                  />
+                </div>
               </div>
+
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Mata Uang
                 </label>
-                <input
-                  disabled={!isOwner}
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm disabled:bg-slate-50 focus:outline-none focus:border-orange-500"
-                />
+                <div className="relative">
+                  <Coins className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    disabled={!isOwner}
+                    value={currency}
+                    onChange={(e) => setCurrency(e.target.value)}
+                    className="w-full rounded-xl border border-[#E6E0D4] bg-white pl-10 pr-3.5 py-2.5 text-sm text-[#151719] uppercase disabled:bg-slate-50 focus:outline-none focus:border-[#E04F25] focus:ring-2 focus:ring-orange-500/15 transition-colors"
+                  />
+                </div>
               </div>
             </div>
 
@@ -142,18 +214,24 @@ export default function StoreProfilePage() {
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Alamat Lengkap Toko
               </label>
-              <textarea
-                rows={3}
-                disabled={!isOwner}
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Jl. Merdeka No. 10, Bandung"
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm disabled:bg-slate-50 focus:outline-none focus:border-orange-500"
-              />
+              <div className="relative">
+                <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <textarea
+                  rows={3}
+                  disabled={!isOwner}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Jl. Merdeka No. 10, Bandung"
+                  className="w-full rounded-xl border border-[#E6E0D4] bg-white pl-10 pr-3.5 py-2.5 text-sm text-[#151719] disabled:bg-slate-50 focus:outline-none focus:border-[#E04F25] focus:ring-2 focus:ring-orange-500/15 transition-colors"
+                />
+              </div>
             </div>
 
             {isOwner && (
-              <div className="pt-2">
+              <div className="pt-2 border-t border-[#E6E0D4] flex flex-wrap items-center justify-between gap-3">
+                <p className="text-[11px] text-slate-500">
+                  Perubahan langsung diterapkan ke sidebar & dokumen cetak.
+                </p>
                 <Button type="submit" variant="primary" icon={Save} loading={saving}>
                   Simpan Profil Toko
                 </Button>
@@ -161,6 +239,122 @@ export default function StoreProfilePage() {
             )}
           </form>
         </Card>
+
+        {/* Right: Live Branding & Letterhead Preview (5 cols) */}
+        <div className="lg:col-span-5 space-y-5">
+          {/* Dark Store Identity Card */}
+          <Card variant="dark" padding="p-5" className="relative overflow-hidden">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#F2B705]">
+                <Eye className="w-3.5 h-3.5" />
+                Pratinjau Identitas Toko
+              </span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-slate-200">
+                {currency || 'IDR'}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3.5">
+              {previewLogo ? (
+                <img
+                  src={previewLogo}
+                  alt={name || 'Logo Toko'}
+                  className="w-14 h-14 rounded-full bg-white object-cover border-2 border-[#F2B705]/60 shrink-0 shadow-md"
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-full bg-[#F2B705] text-[#151719] flex items-center justify-center text-xl font-extrabold shrink-0">
+                  {(name || 'K').trim().charAt(0).toUpperCase()}
+                </div>
+              )}
+
+              <div className="min-w-0">
+                <p className="text-base font-bold text-white truncate">
+                  {name || 'Nama Toko Anda'}
+                </p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#F2B705] mt-0.5">
+                  Manajemen Kas
+                </p>
+                <p className="text-xs text-slate-300 truncate mt-1">
+                  {phone ? `WA: ${phone}` : 'Nomor WhatsApp belum diisi'}
+                </p>
+              </div>
+            </div>
+          </Card>
+
+          {/* Live Letterhead Preview */}
+          <Card className="bg-[#FBF8F1] space-y-4" padding="p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#E04F25]" />
+                <h3 className="text-sm font-bold text-[#151719]">
+                  Pratinjau Kop Surat & Nota
+                </h3>
+              </div>
+              <span className="text-[11px] font-semibold text-slate-500">Live</span>
+            </div>
+
+            <div className="rounded-xl bg-white border border-[#E6E0D4] p-4 shadow-sm space-y-3">
+              <div className="flex items-center gap-3 pb-3 border-b-2 border-[#151719]">
+                <div className="w-11 h-11 rounded-lg bg-[#FBF8F1] border border-[#E6E0D4] flex items-center justify-center overflow-hidden shrink-0">
+                  {previewLogo ? (
+                    <img
+                      src={previewLogo}
+                      alt="Logo Kop Surat"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Store className="w-5 h-5 text-[#E04F25]" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-extrabold text-[#151719] truncate">
+                    {name || 'Nama Usaha Anda'}
+                  </p>
+                  <p className="text-[11px] text-slate-500 truncate">
+                    {address || 'Alamat lengkap usaha belum diisi'}
+                  </p>
+                  <p className="text-[11px] text-slate-500 tabular-nums">
+                    {phone ? `Telp / WA: ${phone}` : 'Telp / WA: -'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <span>LAPORAN KEUANGAN RESMI</span>
+                <span className="tabular-nums">Mata Uang: {currency || 'IDR'}</span>
+              </div>
+            </div>
+
+            {/* Completeness Checklist */}
+            <div className="pt-1 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-[#151719]">Kelengkapan Profil</span>
+                <span className="font-bold text-[#E04F25] tabular-nums">
+                  {completedCount}/{completenessItems.length} Lengkap
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {completenessItems.map((item) => (
+                  <div
+                    key={item.label}
+                    className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium border ${
+                      item.done
+                        ? 'bg-emerald-50/70 border-emerald-200/80 text-emerald-800'
+                        : 'bg-white border-[#E6E0D4] text-slate-500'
+                    }`}
+                  >
+                    {item.done ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    ) : (
+                      <Circle className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                    )}
+                    <span className="truncate">{item.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Card>
+        </div>
       </div>
     </AppShell>
   );

@@ -160,49 +160,67 @@ export default function WalletsPage() {
       actions={
         isOwner && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="md"
-              icon={ArrowLeftRight}
+            <button
+              type="button"
               disabled={wallets.length < 2}
               onClick={() => setTransferModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/95 hover:bg-white text-[#151719] text-xs font-bold px-3.5 py-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Transfer Antar Dompet
-            </Button>
-            <Button variant="primary" size="md" icon={Plus} onClick={openCreateModal}>
-              Tambah Dompet
-            </Button>
+              <ArrowLeftRight className="w-3.5 h-3.5 text-[#E04F25]" />
+              <span>Transfer Antar Dompet</span>
+            </button>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#151719] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 text-[#F2B705]" />
+              <span>Tambah Dompet</span>
+            </button>
           </div>
         )
       }
     >
       {/* Total Summary Banner */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card>
-          <span className="text-xs font-medium text-slate-500">Total Saldo Gabungan</span>
-          <p className="text-2xl font-bold text-slate-900 tabular-nums mt-1.5">
-            {formatIDR(totalBalance)}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">Akumulasi seluruh dompet toko</p>
+        <Card variant="dark" padding="p-5">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#F2B705]">
+                Total Saldo Gabungan
+              </span>
+              <p className="text-2xl font-bold text-white tabular-nums mt-1.5">
+                {formatIDR(totalBalance)}
+              </p>
+              <p className="text-xs text-slate-300 mt-1">Akumulasi seluruh dompet toko</p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-[#F2B705] text-[#151719] flex items-center justify-center shrink-0">
+              <Wallet className="w-5 h-5" />
+            </div>
+          </div>
         </Card>
 
-        <Card>
-          <span className="text-xs font-medium text-slate-500">Jumlah Akun Kas</span>
-          <p className="text-2xl font-bold text-slate-900 tabular-nums mt-1.5">
+        <Card padding="p-5" className="bg-[#FBF8F1]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Jumlah Akun Kas
+          </span>
+          <p className="text-2xl font-bold text-[#151719] tabular-nums mt-1.5">
             {wallets.length} Dompet
           </p>
           <p className="text-xs text-slate-500 mt-1">Tunai, Bank, dan QRIS / E-Wallet</p>
         </Card>
 
-        <Card className="bg-blue-50/40 border-blue-200/70">
+        <Card padding="p-5" className="bg-[#FBF8F1]">
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-semibold text-blue-900">Info Transfer Antar Dompet</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#E04F25]">
+              Info Transfer Antar Dompet
+            </span>
             <InfoTooltip
               title="Transfer Antar Dompet"
               text="Transfer antar dompet hanya memindahkan uang dari laci kasir ke rekening bank, jadi tidak dihitung sebagai pengeluaran toko."
             />
           </div>
-          <p className="text-xs text-blue-800/80 mt-1.5 leading-relaxed">
+          <p className="text-xs text-slate-600 mt-2 leading-relaxed">
             Memindahkan uang antar dompet sendiri tidak memengaruhi perhitungan Laba Rugi usaha.
           </p>
         </Card>
@@ -233,21 +251,33 @@ export default function WalletsPage() {
               tone: 'slate',
             };
             const Icon = meta.icon;
+            const iconBoxClass =
+              w.type === 'cash'
+                ? 'bg-emerald-50 border-emerald-200/80 text-emerald-600'
+                : w.type === 'bank'
+                ? 'bg-blue-50 border-blue-200/80 text-blue-600'
+                : 'bg-orange-50 border-orange-200/80 text-[#E04F25]';
+            const sharePct =
+              totalBalance > 0
+                ? Math.max(0, Math.min(100, Math.round((Number(w.balance || 0) / totalBalance) * 100)))
+                : 0;
 
             return (
               <Card
                 key={w.id}
                 hover
-                className="flex flex-col justify-between gap-5 cursor-pointer group"
+                className="flex flex-col justify-between gap-4 cursor-pointer group bg-white hover:bg-[#FBF8F1]/60"
                 onClick={() => navigate(`/wallets/${w.id}`)}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+                    <div
+                      className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${iconBoxClass}`}
+                    >
                       <Icon className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-semibold text-base text-slate-900 truncate group-hover:text-orange-600 transition-colors">
+                      <h3 className="font-bold text-base text-[#151719] truncate group-hover:text-[#E04F25] transition-colors">
                         {w.name}
                       </h3>
                       <Badge tone={meta.tone} className="mt-1">
@@ -278,14 +308,23 @@ export default function WalletsPage() {
                   />
                 </div>
 
-                <div>
-                  <p className="text-xs text-slate-500">Saldo Saat Ini</p>
-                  <p className="text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs text-slate-500">
+                    <span>Saldo Saat Ini</span>
+                    <span className="font-semibold text-[#151719] tabular-nums">{sharePct}% porsi</span>
+                  </div>
+                  <p className="text-2xl font-bold text-[#151719] tabular-nums">
                     {formatIDR(w.balance)}
                   </p>
+                  <div className="h-1.5 rounded-full bg-[#EFEAE0] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#E04F25]"
+                      style={{ width: `${sharePct}%` }}
+                    />
+                  </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-orange-600">
+                <div className="pt-3 border-t border-[#EFEAE0] flex items-center justify-between text-xs font-bold text-[#E04F25]">
                   <span>Lihat Mutasi & Rekonsiliasi</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </div>

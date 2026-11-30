@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useLayoutEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -22,20 +22,38 @@ import { useAuth } from '../context/AuthContext';
 import { getAssetUrl } from '../lib/api';
 import { toast } from 'sonner';
 
-function FallbackStoreMark() {
+function FallbackStoreMark({ size = 'md' }) {
+  const dims = size === 'lg' ? 'w-16 h-16 text-2xl' : 'w-9 h-9 text-base';
   return (
-    <div className="w-9 h-9 rounded-xl bg-[#F2B705] text-[#151719] flex items-center justify-center shrink-0 shadow-sm font-editorial font-extrabold text-base relative">
+    <div
+      className={`${dims} rounded-full bg-[#F2B705] text-[#151719] flex items-center justify-center shrink-0 shadow-md font-display font-extrabold relative`}
+    >
       K
-      <span className="w-2.5 h-2.5 rounded-full bg-[#E04F25] border-2 border-[#151719] absolute -top-0.5 -right-0.5" />
+      <span className="w-3 h-3 rounded-full bg-[#E04F25] border-2 border-[#151719] absolute top-0 right-0" />
     </div>
   );
 }
+
+let savedSidebarScrollTop = 0;
+let savedSidebarCollapsed = false;
 
 export default function AppShell({ title, subtitle, actions, children }) {
   const { user, store, isOwner, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => savedSidebarCollapsed);
+  const desktopNavRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (desktopNavRef.current && savedSidebarScrollTop > 0) {
+      desktopNavRef.current.scrollTop = savedSidebarScrollTop;
+    }
+  }, []);
+
+  const handleToggleCollapsed = (next) => {
+    savedSidebarCollapsed = next;
+    setCollapsed(next);
+  };
 
   const logoSrc = store?.logo_url ? getAssetUrl(store.logo_url) : null;
   const userInitial = (user?.name || 'K').trim().charAt(0).toUpperCase();
@@ -81,50 +99,58 @@ export default function AppShell({ title, subtitle, actions, children }) {
     navigate('/login', { replace: true });
   };
 
-  const renderSidebarContent = (isCollapsed = false) => (
+  const renderSidebarContent = (isCollapsed = false, isDesktop = false) => (
     <div className="h-full flex flex-col justify-between bg-[#151719] text-white select-none">
       {/* Brand Header */}
-      <div className="px-4 h-16 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
-        <div className={`flex items-center gap-2.5 min-w-0 ${isCollapsed ? 'mx-auto' : ''}`}>
+      {isCollapsed ? (
+        <div className="px-3 h-16 border-b border-white/10 flex items-center justify-center shrink-0">
           {logoSrc ? (
             <img
               src={logoSrc}
               alt={store?.name || 'Logo Toko'}
-              className="w-9 h-9 rounded-xl bg-white object-cover border border-white/20 shrink-0"
+              className="w-9 h-9 rounded-full bg-white object-cover border border-white/25 shrink-0"
             />
           ) : (
-            <FallbackStoreMark />
-          )}
-
-          {!isCollapsed && (
-            <div className="min-w-0">
-              <span className="font-editorial text-[15px] font-extrabold tracking-tight text-white block truncate uppercase">
-                {store?.name || 'KasUs'}
-              </span>
-              <span className="text-[11px] font-medium text-[#F2B705]/90 block truncate">
-                Keuangan UMKM
-              </span>
-            </div>
+            <FallbackStoreMark size="md" />
           )}
         </div>
-
-        {!isCollapsed && (
+      ) : (
+        <div className="relative px-4 pt-6 pb-5 border-b border-white/10 flex flex-col items-center text-center shrink-0">
           <button
             type="button"
-            onClick={() => setCollapsed(true)}
+            onClick={() => handleToggleCollapsed(true)}
             title="Kecilkan sidebar"
-            className="hidden lg:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+            className="hidden lg:inline-flex absolute top-3 right-3 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
             <PanelLeftClose className="w-4 h-4" />
           </button>
-        )}
-      </div>
+
+          {logoSrc ? (
+            <img
+              src={logoSrc}
+              alt={store?.name || 'Logo Toko'}
+              className="w-16 h-16 rounded-full bg-white object-cover border-2 border-white/20 shadow-lg shrink-0"
+            />
+          ) : (
+            <FallbackStoreMark size="lg" />
+          )}
+
+          <div className="mt-3 w-full min-w-0">
+            <span className="font-display text-[17px] font-bold tracking-tight text-white block truncate">
+              {store?.name || 'KasUs'}
+            </span>
+            <span className="mt-1 text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#F2B705] block truncate">
+              {store?.business_type || 'Manajemen Kas'}
+            </span>
+          </div>
+        </div>
+      )}
 
       {isCollapsed && (
         <div className="px-3 pt-3 flex justify-center">
           <button
             type="button"
-            onClick={() => setCollapsed(false)}
+            onClick={() => handleToggleCollapsed(false)}
             title="Perluas sidebar"
             className="hidden lg:inline-flex p-2 rounded-lg text-slate-400 hover:text-[#F2B705] hover:bg-white/10 transition-colors cursor-pointer"
           >
@@ -135,6 +161,14 @@ export default function AppShell({ title, subtitle, actions, children }) {
 
       {/* Navigation */}
       <nav
+        ref={isDesktop ? desktopNavRef : undefined}
+        onScroll={
+          isDesktop
+            ? (e) => {
+                savedSidebarScrollTop = e.currentTarget.scrollTop;
+              }
+            : undefined
+        }
         className="flex-1 overflow-y-auto px-3 py-4 space-y-5"
         aria-label="Navigasi Aplikasi"
       >
@@ -240,7 +274,7 @@ export default function AppShell({ title, subtitle, actions, children }) {
           collapsed ? 'w-[74px]' : 'w-[260px]'
         }`}
       >
-        {renderSidebarContent(collapsed)}
+        {renderSidebarContent(collapsed, true)}
       </aside>
 
       {/* Mobile Drawer */}
@@ -271,24 +305,24 @@ export default function AppShell({ title, subtitle, actions, children }) {
 
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Clean Editorial Topbar */}
-        <header className="no-print sticky top-0 z-10 bg-[#FBF8F1]/95 backdrop-blur border-b border-[#E6E0D4]">
+        {/* Orange Topbar */}
+        <header className="no-print sticky top-0 z-30 bg-[#FF6B00]/95 backdrop-blur border-b border-[#E85D00]">
           <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Buka menu"
-                className="lg:hidden p-2 rounded-lg border border-[#E6E0D4] bg-white text-[#151719] hover:bg-[#F3EEE3] cursor-pointer shrink-0"
+                className="lg:hidden p-2 rounded-lg border border-white/25 bg-white/15 text-white hover:bg-white/25 cursor-pointer shrink-0"
               >
                 <Menu className="w-4 h-4" />
               </button>
               <div className="min-w-0 flex-1">
-                <h1 className="text-base sm:text-xl font-bold text-[#151719] tracking-tight truncate">
+                <h1 className="text-base sm:text-xl font-bold text-white tracking-tight truncate">
                   {title}
                 </h1>
                 {subtitle && (
-                  <p className="text-[11px] sm:text-xs text-[#6B665D] truncate mt-0.5">
+                  <p className="text-[11px] sm:text-xs text-[#FFF3E8]/90 truncate mt-0.5">
                     {subtitle}
                   </p>
                 )}
@@ -304,7 +338,7 @@ export default function AppShell({ title, subtitle, actions, children }) {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+        <main className="relative z-0 flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
           {children}
         </main>
       </div>

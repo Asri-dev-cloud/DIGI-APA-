@@ -175,16 +175,16 @@ export default function ContactDetailPage() {
       ) : (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <Card className="lg:col-span-5 space-y-3">
+            <Card className="lg:col-span-5 space-y-3 bg-[#FBF8F1]">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-bold text-slate-900">{contact.name}</h2>
+                <h2 className="text-base font-bold text-[#151719]">{contact.name}</h2>
                 <Badge tone={(TYPE_META[contact.type] || TYPE_META.customer).tone}>
                   {(TYPE_META[contact.type] || TYPE_META.customer).label}
                 </Badge>
               </div>
-              <div className="space-y-2 text-xs text-slate-600 pt-2 border-t border-slate-100">
+              <div className="space-y-2 text-xs text-slate-600 pt-2 border-t border-[#E6E0D4]">
                 <div className="flex items-center gap-2">
-                  <MessageCircle className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{contact.phone || 'Nomor WhatsApp belum diisi'}</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -197,22 +197,26 @@ export default function ContactDetailPage() {
                 </div>
               </div>
               {contact.notes && (
-                <div className="rounded-lg bg-slate-50 border border-slate-200/70 p-2.5 text-xs text-slate-600">
+                <div className="rounded-lg bg-white border border-[#E6E0D4] p-2.5 text-xs text-slate-600">
                   Catatan: {contact.notes}
                 </div>
               )}
             </Card>
 
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Card>
-                <span className="text-xs font-medium text-slate-500">Total Sisa Piutang</span>
+              <Card className="bg-[#FBF8F1]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Total Sisa Piutang
+                </span>
                 <p className="text-2xl font-bold text-emerald-600 tabular-nums mt-2">
                   {formatIDR(contact.total_receivable || 0)}
                 </p>
                 <p className="text-xs text-slate-500 mt-1">Tagihan yang belum dibayar ke toko</p>
               </Card>
-              <Card>
-                <span className="text-xs font-medium text-slate-500">Total Sisa Hutang</span>
+              <Card className="bg-[#FBF8F1]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Total Sisa Hutang
+                </span>
                 <p className="text-2xl font-bold text-rose-600 tabular-nums mt-2">
                   {formatIDR(contact.total_payable || 0)}
                 </p>

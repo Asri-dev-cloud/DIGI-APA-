@@ -178,22 +178,22 @@ export default function PlanningPage() {
           />
           {isOwner && (
             <>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={Plus}
+              <button
+                type="button"
                 onClick={() => setBillModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/95 hover:bg-white text-[#151719] text-xs font-bold px-3.5 py-2 shadow-sm transition-colors cursor-pointer"
               >
-                Tambah Tagihan
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                icon={PiggyBank}
+                <Plus className="w-3.5 h-3.5 text-[#E04F25]" />
+                <span>Tambah Tagihan</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setBudgetModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#151719] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
               >
-                Atur Anggaran
-              </Button>
+                <PiggyBank className="w-3.5 h-3.5 text-[#F2B705]" />
+                <span>Atur Anggaran</span>
+              </button>
             </>
           )}
         </div>
@@ -253,7 +253,7 @@ export default function PlanningPage() {
                   return (
                     <div
                       key={b.category_id}
-                      className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5 space-y-2"
+                      className="rounded-xl border border-[#E6E0D4] bg-[#FBF8F1] p-3.5 space-y-2"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div className="flex items-center gap-2">
@@ -293,7 +293,7 @@ export default function PlanningPage() {
                           )}
                         </div>
                       </div>
-                      <div className="w-full h-2.5 rounded-full bg-slate-200/70 overflow-hidden">
+                      <div className="w-full h-2.5 rounded-full bg-[#EFEAE0] overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-300 ${barColor}`}
                           style={{

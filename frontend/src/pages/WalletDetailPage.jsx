@@ -134,50 +134,58 @@ export default function WalletDetailPage() {
     >
       {/* Summary KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <span className="text-xs font-medium text-slate-500">Saldo Awal Periode</span>
-          <p className="text-xl font-bold text-slate-900 tabular-nums mt-2">
+        <Card className="bg-[#FBF8F1]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Saldo Awal Periode
+          </span>
+          <p className="text-xl font-bold text-[#151719] tabular-nums mt-2">
             {formatIDR(summary.openingBalance)}
           </p>
         </Card>
 
-        <Card>
+        <Card className="bg-[#FBF8F1]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Total Debit (Masuk)</span>
-            <ArrowDownLeft className="w-4 h-4 text-emerald-500" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Total Debit (Masuk)
+            </span>
+            <ArrowDownLeft className="w-4 h-4 text-emerald-600" />
           </div>
           <p className="text-xl font-bold text-emerald-600 tabular-nums mt-2">
             + {formatIDR(summary.totalDebit)}
           </p>
         </Card>
 
-        <Card>
+        <Card className="bg-[#FBF8F1]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Total Kredit (Keluar)</span>
-            <ArrowUpRight className="w-4 h-4 text-rose-500" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Total Kredit (Keluar)
+            </span>
+            <ArrowUpRight className="w-4 h-4 text-rose-600" />
           </div>
           <p className="text-xl font-bold text-rose-600 tabular-nums mt-2">
             - {formatIDR(summary.totalCredit)}
           </p>
         </Card>
 
-        <Card className="border-orange-200 bg-orange-50/30">
+        <Card variant="dark">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-orange-800">Saldo Akhir</span>
-            <Wallet className="w-4 h-4 text-orange-600" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#F2B705]">
+              Saldo Akhir
+            </span>
+            <Wallet className="w-4 h-4 text-[#F2B705]" />
           </div>
-          <p className="text-xl font-bold text-slate-900 tabular-nums mt-2">
+          <p className="text-xl font-bold text-white tabular-nums mt-2">
             {formatIDR(summary.closingBalance)}
           </p>
         </Card>
       </div>
 
-      <Card padding="p-0">
-        <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+      <Card padding="p-0" className="overflow-hidden">
+        <div className="p-4 border-b border-[#E6E0D4] bg-[#FBF8F1]/70 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-orange-500" />
-            <h2 className="text-sm font-semibold text-slate-900">Riwayat Mutasi Rekening Koran</h2>
-            {wallet && <Badge tone="slate">{wallet.type}</Badge>}
+            <BookOpen className="w-4 h-4 text-[#E04F25]" />
+            <h2 className="text-sm font-bold text-[#151719]">Riwayat Mutasi Rekening Koran</h2>
+            {wallet && <Badge tone="orange">{wallet.type}</Badge>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

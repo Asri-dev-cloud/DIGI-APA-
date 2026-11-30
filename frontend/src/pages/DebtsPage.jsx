@@ -547,21 +547,26 @@ export default function DebtsPage() {
       title="Hutang & Piutang (Kasbon)"
       subtitle="Pantau tagihan pelanggan dan hutang ke supplier lengkap dengan cicilan bertahap, nota digital, dan pengingat WhatsApp."
       actions={
-        <Button variant="primary" size="md" icon={Plus} onClick={openCreateDrawer}>
-          Tambah Kasbon
-        </Button>
+        <button
+          type="button"
+          onClick={openCreateDrawer}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#151719] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5 text-[#F2B705]" />
+          <span>Tambah Kasbon</span>
+        </button>
       }
     >
       {/* Tabs + Info Tooltip */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl bg-white border border-slate-200 p-1 shadow-sm">
+        <div className="inline-flex rounded-full bg-[#FBF8F1] border border-[#E6E0D4] p-1 shadow-sm">
           <button
             type="button"
             onClick={() => setActiveTab('receivable')}
-            className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+            className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
               activeTab === 'receivable'
-                ? 'bg-orange-500 text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#151719] text-white shadow-sm'
+                : 'text-slate-600 hover:text-[#151719]'
             }`}
           >
             Piutang Pelanggan
@@ -569,10 +574,10 @@ export default function DebtsPage() {
           <button
             type="button"
             onClick={() => setActiveTab('payable')}
-            className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+            className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
               activeTab === 'payable'
-                ? 'bg-orange-500 text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#151719] text-white shadow-sm'
+                : 'text-slate-600 hover:text-[#151719]'
             }`}
           >
             Hutang Supplier
@@ -590,22 +595,26 @@ export default function DebtsPage() {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card>
-          <span className="text-xs font-medium text-slate-500">
+        <Card variant="dark">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#F2B705]">
             {activeTab === 'receivable' ? 'Total Sisa Piutang Belum Lunas' : 'Total Sisa Hutang Belum Lunas'}
           </span>
-          <p className="text-2xl font-bold text-slate-900 tabular-nums mt-2">
+          <p className="text-2xl font-bold text-white tabular-nums mt-2">
             {formatIDR(kpi.unpaidSum)}
           </p>
         </Card>
-        <Card>
-          <span className="text-xs font-medium text-slate-500">Catatan Aktif</span>
-          <p className="text-2xl font-bold text-orange-600 tabular-nums mt-2">
+        <Card className="bg-[#FBF8F1]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Catatan Aktif
+          </span>
+          <p className="text-2xl font-bold text-[#E04F25] tabular-nums mt-2">
             {kpi.activeCount} Tagihan
           </p>
         </Card>
-        <Card>
-          <span className="text-xs font-medium text-slate-500">Total Sudah Terbayar</span>
+        <Card className="bg-[#FBF8F1]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Total Sudah Terbayar
+          </span>
           <p className="text-2xl font-bold text-emerald-600 tabular-nums mt-2">
             {formatIDR(kpi.paidSum)}
           </p>
@@ -613,22 +622,22 @@ export default function DebtsPage() {
       </div>
 
       {/* DataTable Card */}
-      <Card padding="p-0">
-        <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+      <Card padding="p-0" className="overflow-hidden">
+        <div className="p-4 border-b border-[#E6E0D4] bg-[#FBF8F1]/70 flex flex-wrap items-center justify-between gap-3">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama kontak atau keterangan..."
-              className="w-full rounded-[10px] border border-slate-200 bg-slate-50/60 focus:bg-white pl-9 pr-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-orange-500"
+              className="w-full rounded-full border border-[#E6E0D4] bg-white pl-9 pr-3.5 py-2 text-xs text-[#151719] placeholder:text-slate-400 focus:outline-none focus:border-[#E04F25]"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-[10px] border border-slate-200 px-3 py-2 text-xs text-slate-700 bg-white focus:outline-none focus:border-orange-500"
+            className="rounded-full border border-[#E6E0D4] px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:border-[#E04F25]"
           >
             <option value="">Semua Status</option>
             <option value="unpaid">Belum Lunas</option>

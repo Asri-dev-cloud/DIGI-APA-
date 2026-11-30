@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import DigiMascot from './DigiMascot';
@@ -47,8 +48,20 @@ export default function AuthLayout({
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: 'easeOut' }}
-          className="w-full min-h-screen sm:min-h-0 sm:max-w-[420px] bg-[#FDFBF7] sm:rounded-[34px] sm:border-2 sm:border-[#1A1A1A] sm:shadow-[0_24px_60px_-15px_rgba(26,26,26,0.22)] overflow-hidden flex flex-col"
+          className="relative w-full min-h-screen sm:min-h-0 sm:max-w-[420px] bg-[#FDFBF7] sm:rounded-[34px] sm:border-2 sm:border-[#1A1A1A] sm:shadow-[0_24px_60px_-15px_rgba(26,26,26,0.22)] overflow-hidden flex flex-col"
         >
+          <Link
+            to="/"
+            className="group absolute top-4 left-4 z-30 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/45 backdrop-blur-md border border-white/25 text-xs font-semibold text-white overflow-hidden shadow-md transition-colors hover:border-[#FF6B00]"
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-4 -left-4 w-8 h-8 rounded-full bg-[#FF6B00] transition-transform duration-500 ease-out group-hover:scale-[6]"
+            />
+            <ArrowLeft className="relative z-10 w-3.5 h-3.5 transition-transform duration-300 group-hover:-translate-x-0.5" />
+            <span className="relative z-10">Beranda</span>
+          </Link>
+
           <DigiMascot
             state={authMode}
             isPasswordFocused={isPasswordFocused}
@@ -125,9 +138,17 @@ export default function AuthLayout({
 
           {/* Top Bar inside Left Image */}
           <div className="relative z-10 flex items-center justify-between gap-4 pr-2">
-            <span className="font-display text-sm font-semibold tracking-tight text-white/95">
-              UMKM Indonesia
-            </span>
+            <Link
+              to="/"
+              className="group relative inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/40 backdrop-blur-md border border-white/25 text-xs font-semibold text-white overflow-hidden shadow-[0_6px_18px_-4px_rgba(0,0,0,0.45)] transition-colors hover:border-[#FF6B00]"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-5 -left-5 w-10 h-10 rounded-full bg-[#FF6B00] transition-transform duration-500 ease-out group-hover:scale-[7]"
+              />
+              <ArrowLeft className="relative z-10 w-3.5 h-3.5 transition-transform duration-300 group-hover:-translate-x-0.5" />
+              <span className="relative z-10">Kembali ke Beranda</span>
+            </Link>
             <span className="text-xs font-medium text-white/70">
               © 2026 KasUs
             </span>

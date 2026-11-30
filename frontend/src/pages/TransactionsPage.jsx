@@ -340,17 +340,24 @@ export default function TransactionsPage() {
       title="Kas Masuk & Keluar"
       subtitle="Catat penjualan harian, belanja bahan, dan biaya operasional lengkap dengan foto struk."
       actions={
-        <Button variant="primary" size="md" icon={Plus} onClick={() => openCreateDrawer('in')}>
-          Catat Transaksi
-        </Button>
+        <button
+          type="button"
+          onClick={() => openCreateDrawer('in')}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#151719] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5 text-[#F2B705]" />
+          <span>Catat Transaksi</span>
+        </button>
       }
     >
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card>
+        <Card className="bg-[#FBF8F1]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Total Kas Masuk</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Total Kas Masuk
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
@@ -359,10 +366,12 @@ export default function TransactionsPage() {
           </p>
         </Card>
 
-        <Card>
+        <Card className="bg-[#FBF8F1]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Total Kas Keluar</span>
-            <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Total Kas Keluar
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center">
               <TrendingDown className="w-4 h-4" />
             </div>
           </div>
@@ -371,22 +380,24 @@ export default function TransactionsPage() {
           </p>
         </Card>
 
-        <Card>
+        <Card variant="dark">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1">
-              <span className="text-xs font-medium text-slate-500">Selisih Arus Kas</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#F2B705]">
+                Selisih Arus Kas
+              </span>
               <InfoTooltip
                 title="Selisih Arus Kas"
                 text="Total Kas Masuk dikurangi Kas Keluar sesuai filter yang sedang aktif. Transfer antar dompet tidak memengaruhi selisih ini."
               />
             </div>
-            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[#F2B705] text-[#151719] flex items-center justify-center">
               <ArrowLeftRight className="w-4 h-4" />
             </div>
           </div>
           <p
             className={`text-xl font-bold tabular-nums mt-2 ${
-              kpi.net >= 0 ? 'text-slate-900' : 'text-rose-600'
+              kpi.net >= 0 ? 'text-white' : 'text-rose-400'
             }`}
           >
             {formatIDR(kpi.net)}
@@ -395,17 +406,17 @@ export default function TransactionsPage() {
       </div>
 
       {/* Main Table Card */}
-      <Card padding="p-0">
+      <Card padding="p-0" className="overflow-hidden">
         {/* Filter Toolbar */}
-        <div className="p-4 border-b border-slate-100 space-y-3">
+        <div className="p-4 border-b border-[#E6E0D4] bg-[#FBF8F1]/70 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="relative flex-1 min-w-[220px] max-w-sm">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari keterangan, kategori, dompet..."
-                className="w-full rounded-[10px] border border-slate-200 bg-slate-50/60 focus:bg-white pl-9 pr-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15"
+                className="w-full rounded-full border border-[#E6E0D4] bg-white pl-9 pr-3.5 py-2 text-xs text-[#151719] placeholder:text-slate-400 focus:outline-none focus:border-[#E04F25] transition-colors"
               />
             </div>
 
