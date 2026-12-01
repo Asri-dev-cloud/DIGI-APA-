@@ -37,7 +37,7 @@ function FallbackStoreMark({ size = 'md' }) {
 let savedSidebarScrollTop = 0;
 let savedSidebarCollapsed = false;
 
-export default function AppShell({ title, subtitle, actions, children }) {
+export default function AppShell({ title, subtitle, actions, hero, children }) {
   const { user, store, isOwner, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -336,6 +336,9 @@ export default function AppShell({ title, subtitle, actions, children }) {
             )}
           </div>
         </header>
+
+        {/* Full-bleed Hero / Top Section */}
+        {hero}
 
         {/* Page Content */}
         <main className="relative z-0 flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">

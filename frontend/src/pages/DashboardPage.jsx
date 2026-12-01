@@ -266,6 +266,130 @@ export default function DashboardPage() {
           </Link>
         </div>
       }
+      hero={
+        !loading ? (
+          <section className="bg-[#F3EAD8] relative overflow-hidden">
+            <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-5 sm:pt-8 pb-4 sm:pb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center relative z-10">
+                {/* Left Copy */}
+                <div className="lg:col-span-7 space-y-3.5 sm:space-y-4">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.18em] text-[#E04F25]">
+                      {store?.name || 'KasUs'} • {analytics.periodLabel.toUpperCase()}
+                    </span>
+                    <Starburst className="w-4 h-4 shrink-0" color="#F2B705" />
+                  </div>
+
+                  <div>
+                    <h2 className="text-xl sm:text-3xl xl:text-4xl font-bold text-[#151719] leading-tight tracking-tight">
+                      Halo, {user?.name || 'Pemilik'}! Kelola kas usaha{' '}
+                      <span className="font-serifItalic italic font-normal text-[#E04F25] text-2xl sm:text-4xl xl:text-[42px]">
+                        lebih terarah.
+                      </span>
+                    </h2>
+                    <WavyUnderline className="w-28 sm:w-36 h-3 mt-1.5" color="#F2B705" />
+                  </div>
+
+                  <p className="text-xs sm:text-sm text-[#5C5952] max-w-xl leading-relaxed">
+                    Pantau posisi uang kas, cek omzet vs biaya, dan tagih kasbon pelanggan secara
+                    rapi dalam satu tampilan.
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-1">
+                    <Link
+                      to="/transactions?action=new"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#151719] hover:bg-black text-white text-xs font-bold px-4 sm:px-5 py-2.5 transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-[#F2B705]" />
+                      <span>Catat Kas Baru</span>
+                    </Link>
+
+                    <Link
+                      to="/debts"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-[#F3EEE3] text-[#151719] border border-[#D8D1C4] text-xs font-bold px-4 py-2.5 transition-colors"
+                    >
+                      <HandCoins className="w-3.5 h-3.5 text-[#E04F25]" />
+                      <span>Kelola Kasbon</span>
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Right Tilted Marigold + Pattern Balance Showcase */}
+                <div className="lg:col-span-5 relative flex justify-center lg:justify-end px-1.5 sm:px-0 pb-1 sm:pb-0">
+                  <div className="relative w-full max-w-[360px]">
+                    {/* Tilted Marigold Backdrop */}
+                    <div className="absolute -inset-1.5 sm:-inset-2 bg-[#F2B705] rounded-2xl -rotate-1 sm:-rotate-2" />
+
+                    <div className="relative z-10 rounded-2xl bg-[#151719] text-white p-4 sm:p-5 shadow-lg overflow-hidden">
+                      <img
+                        src={kotak1Img}
+                        alt="Latar Total Saldo Kas"
+                        className="absolute inset-0 w-full h-full object-cover object-center opacity-95"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-br from-[#151719]/55 via-[#151719]/35 to-[#151719]/45" />
+                      <div className="relative z-10 space-y-3.5 sm:space-y-4 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#F2B705]">
+                            Total Saldo Kas Aktif
+                          </span>
+                          <div className="w-8 h-8 rounded-lg bg-[#F2B705] text-[#151719] flex items-center justify-center shrink-0">
+                            <Wallet className="w-4 h-4" />
+                          </div>
+                        </div>
+
+                        <div>
+                          <p className="text-2xl sm:text-3xl font-bold text-white tabular-nums tracking-tight">
+                            {formatIDR(walletsData.totalBalance)}
+                          </p>
+                          <p className="text-[11px] text-slate-200 mt-1">
+                            Tersebar di{' '}
+                            <strong className="text-[#F2B705]">{walletsData.wallets.length}</strong>{' '}
+                            dompet kas
+                          </p>
+                        </div>
+
+                        <div className="pt-3 border-t border-white/15 flex items-center justify-between gap-2 text-xs">
+                          <span className="text-slate-200">Laba Bersih ({analytics.periodLabel})</span>
+                          <span
+                            className={`font-bold tabular-nums shrink-0 ${analytics.summary.netProfit >= 0
+                              ? 'text-emerald-400'
+                              : 'text-rose-400'
+                              }`}
+                          >
+                            {formatIDR(analytics.summary.netProfit)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Wave Divider */}
+            <div className="w-full overflow-hidden leading-none pointer-events-none select-none">
+              <svg
+                viewBox="0 0 1440 64"
+                preserveAspectRatio="none"
+                className="w-full h-8 sm:h-12 block"
+                aria-hidden="true"
+              >
+                <path
+                  d="M0,24 C240,60 480,0 720,28 C960,56 1200,8 1440,32 L1440,64 L0,64 Z"
+                  fill="#F7F4EC"
+                />
+                <path
+                  d="M0,24 C240,60 480,0 720,28 C960,56 1200,8 1440,32"
+                  fill="none"
+                  stroke="#DFD4BE"
+                  strokeWidth="1.5"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+            </div>
+          </section>
+        ) : null
+      }
     >
       {loading ? (
         <Card className="py-16 flex items-center justify-center gap-3">
@@ -276,104 +400,6 @@ export default function DashboardPage() {
         </Card>
       ) : (
         <>
-          {/* EDITORIAL HERO BANNER (Inspired by Reference Aesthetic) */}
-          <div className="rounded-2xl bg-[#FBF8F1] border border-[#E6E0D4] shadow-sm p-4 sm:p-7 relative overflow-hidden">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center relative z-10">
-              {/* Left Copy */}
-              <div className="lg:col-span-7 space-y-3.5 sm:space-y-4">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.18em] text-[#E04F25]">
-                    {store?.name || 'KasUs'} • {analytics.periodLabel.toUpperCase()}
-                  </span>
-                  <Starburst className="w-4 h-4 shrink-0" color="#F2B705" />
-                </div>
-
-                <div>
-                  <h2 className="text-xl sm:text-3xl xl:text-4xl font-bold text-[#151719] leading-tight tracking-tight">
-                    Halo, {user?.name || 'Pemilik'}! Kelola kas usaha{' '}
-                    <span className="font-serifItalic italic font-normal text-[#E04F25] text-2xl sm:text-4xl xl:text-[42px]">
-                      lebih terarah.
-                    </span>
-                  </h2>
-                  <WavyUnderline className="w-28 sm:w-36 h-3 mt-1.5" color="#F2B705" />
-                </div>
-
-                <p className="text-xs sm:text-sm text-[#5C5952] max-w-xl leading-relaxed">
-                  Pantau posisi uang kas, cek omzet vs biaya, dan tagih kasbon pelanggan secara
-                  rapi dalam satu tampilan.
-                </p>
-
-                <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-1">
-                  <Link
-                    to="/transactions?action=new"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#151719] hover:bg-black text-white text-xs font-bold px-4 sm:px-5 py-2.5 transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5 text-[#F2B705]" />
-                    <span>Catat Kas Baru</span>
-                  </Link>
-
-                  <Link
-                    to="/debts"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-[#F3EEE3] text-[#151719] border border-[#D8D1C4] text-xs font-bold px-4 py-2.5 transition-colors"
-                  >
-                    <HandCoins className="w-3.5 h-3.5 text-[#E04F25]" />
-                    <span>Kelola Kasbon</span>
-                  </Link>
-                </div>
-              </div>
-
-              {/* Right Tilted Marigold + Pattern Balance Showcase */}
-              <div className="lg:col-span-5 relative flex justify-center lg:justify-end px-1.5 sm:px-0 pb-1 sm:pb-0">
-                <div className="relative w-full max-w-[360px]">
-                  {/* Tilted Marigold Backdrop */}
-                  <div className="absolute -inset-1.5 sm:-inset-2 bg-[#F2B705] rounded-2xl -rotate-1 sm:-rotate-2" />
-
-                  <div className="relative z-10 rounded-2xl bg-[#151719] text-white p-4 sm:p-5 shadow-lg overflow-hidden">
-                    <img
-                      src={kotak1Img}
-                      alt="Latar Total Saldo Kas"
-                      className="absolute inset-0 w-full h-full object-cover object-center opacity-95"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-br from-[#151719]/55 via-[#151719]/35 to-[#151719]/45" />
-                    <div className="relative z-10 space-y-3.5 sm:space-y-4 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#F2B705]">
-                          Total Saldo Kas Aktif
-                        </span>
-                        <div className="w-8 h-8 rounded-lg bg-[#F2B705] text-[#151719] flex items-center justify-center shrink-0">
-                          <Wallet className="w-4 h-4" />
-                        </div>
-                      </div>
-
-                      <div>
-                        <p className="text-2xl sm:text-3xl font-bold text-white tabular-nums tracking-tight">
-                          {formatIDR(walletsData.totalBalance)}
-                        </p>
-                        <p className="text-[11px] text-slate-200 mt-1">
-                          Tersebar di{' '}
-                          <strong className="text-[#F2B705]">{walletsData.wallets.length}</strong>{' '}
-                          dompet kas
-                        </p>
-                      </div>
-
-                      <div className="pt-3 border-t border-white/15 flex items-center justify-between gap-2 text-xs">
-                        <span className="text-slate-200">Laba Bersih ({analytics.periodLabel})</span>
-                        <span
-                          className={`font-bold tabular-nums shrink-0 ${analytics.summary.netProfit >= 0
-                            ? 'text-emerald-400'
-                            : 'text-rose-400'
-                            }`}
-                        >
-                          {formatIDR(analytics.summary.netProfit)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
           {/* Interactive Onboarding Checklist */}
           {showOnboarding && (
             <Card className="border-[#E6E0D4] bg-white">
