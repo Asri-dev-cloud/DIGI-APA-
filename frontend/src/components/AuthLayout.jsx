@@ -48,15 +48,15 @@ export default function AuthLayout({
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: 'easeOut' }}
-          className="relative w-full min-h-screen sm:min-h-0 sm:max-w-[420px] bg-[#FDFBF7] sm:rounded-[34px] sm:border-2 sm:border-[#1A1A1A] sm:shadow-[0_24px_60px_-15px_rgba(26,26,26,0.22)] overflow-hidden flex flex-col"
+          className="relative w-full min-h-screen sm:min-h-0 sm:max-w-[420px] bg-[#EFE8DE] sm:rounded-[34px] sm:border-2 sm:border-[#111111] sm:shadow-[0_24px_60px_-15px_rgba(26,26,26,0.22)] overflow-hidden flex flex-col"
         >
           <Link
             to="/"
-            className="group absolute top-4 left-4 z-30 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/45 backdrop-blur-md border border-white/25 text-xs font-semibold text-white overflow-hidden shadow-md transition-colors hover:border-[#FF6B00]"
+            className="group absolute top-4 left-4 z-30 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/45 backdrop-blur-md border border-white/25 text-xs font-semibold text-white overflow-hidden shadow-md transition-colors hover:border-[#1664B0]"
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-4 -left-4 w-8 h-8 rounded-full bg-[#FF6B00] transition-transform duration-500 ease-out group-hover:scale-[6]"
+              className="pointer-events-none absolute -bottom-4 -left-4 w-8 h-8 rounded-full bg-[#1664B0] transition-transform duration-500 ease-out group-hover:scale-[6]"
             />
             <ArrowLeft className="relative z-10 w-3.5 h-3.5 transition-transform duration-300 group-hover:-translate-x-0.5" />
             <span className="relative z-10">Beranda</span>
@@ -82,8 +82,8 @@ export default function AuthLayout({
               </motion.div>
             </AnimatePresence>
 
-            <div className="pt-4 border-t border-[#ECE4D8] flex items-center justify-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-white p-1.5 border border-[#1A1A1A]/15 shadow-sm flex items-center justify-center shrink-0">
+            <div className="pt-4 border-t border-[#E4DACB] flex items-center justify-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-white p-1.5 border border-[#111111]/15 shadow-sm flex items-center justify-center shrink-0">
                 <img
                   src={logoDigitech}
                   alt="Logo Digitech"
@@ -94,7 +94,7 @@ export default function AuthLayout({
                 <span className="block text-[10px] font-medium text-[#7A746B]">
                   Didukung oleh
                 </span>
-                <span className="block text-xs font-bold text-[#1A1A1A]">
+                <span className="block text-xs font-bold text-[#111111]">
                   Digitech
                 </span>
               </div>
@@ -106,7 +106,7 @@ export default function AuthLayout({
   }
 
   return (
-    <div className="h-screen w-full bg-[#FDFBF7] p-4 lg:p-6 overflow-hidden flex items-stretch">
+    <div className="h-screen w-full bg-[#EFE8DE] p-4 lg:p-6 overflow-hidden flex items-stretch">
       {/* SVG ClipPath for slanted right edge with smooth rounded corners */}
       <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true">
         <defs>
@@ -133,18 +133,18 @@ export default function AuthLayout({
             alt="Kolase UMKM KasUs"
             className="absolute inset-0 w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-[#14100C]/35" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0F0C09]/92 via-[#14100C]/20 to-[#0F0C09]/65" />
+          <div className="absolute inset-0 bg-[#111111]/35" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/92 via-[#111111]/20 to-[#111111]/65" />
 
           {/* Top Bar inside Left Image */}
           <div className="relative z-10 flex items-center justify-between gap-4 pr-2">
             <Link
               to="/"
-              className="group relative inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/40 backdrop-blur-md border border-white/25 text-xs font-semibold text-white overflow-hidden shadow-[0_6px_18px_-4px_rgba(0,0,0,0.45)] transition-colors hover:border-[#FF6B00]"
+              className="group relative inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/40 backdrop-blur-md border border-white/25 text-xs font-semibold text-white overflow-hidden shadow-[0_6px_18px_-4px_rgba(0,0,0,0.45)] transition-colors hover:border-[#1664B0]"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-5 -left-5 w-10 h-10 rounded-full bg-[#FF6B00] transition-transform duration-500 ease-out group-hover:scale-[7]"
+                className="pointer-events-none absolute -bottom-5 -left-5 w-10 h-10 rounded-full bg-[#1664B0] transition-transform duration-500 ease-out group-hover:scale-[7]"
               />
               <ArrowLeft className="relative z-10 w-3.5 h-3.5 transition-transform duration-300 group-hover:-translate-x-0.5" />
               <span className="relative z-10">Kembali ke Beranda</span>
@@ -205,7 +205,7 @@ export default function AuthLayout({
         </section>
 
         {/* Right Form Panel: DigiMascot fixed on top, only the form scrolls */}
-        <main className="relative z-0 w-[430px] xl:w-[450px] shrink-0 -ml-7 h-full bg-[#FDFBF7] rounded-r-[24px] overflow-hidden flex flex-col">
+        <main className="relative z-0 w-[430px] xl:w-[450px] shrink-0 -ml-7 h-full bg-[#EFE8DE] rounded-r-[24px] overflow-hidden flex flex-col">
           <div className="shrink-0 pl-4">
             <DigiMascot
               state={authMode}

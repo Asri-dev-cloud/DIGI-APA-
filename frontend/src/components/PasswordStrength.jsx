@@ -1,16 +1,16 @@
 import { useMemo } from 'react';
 
 function evaluateStrength(password = '') {
-  if (!password) return { score: 0, label: '', color: 'bg-[#E5DFD5]' };
+  if (!password) return { score: 0, label: '', color: 'bg-[#D7CEC0]' };
   let score = 0;
   if (password.length >= 8) score += 1;
   if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
   if (/\d/.test(password)) score += 1;
   if (/[^A-Za-z0-9]/.test(password)) score += 1;
 
-  if (score <= 1) return { score: 1, label: 'Lemah', color: 'bg-[#EF4444]', text: 'text-[#DC2626]' };
-  if (score === 2) return { score: 2, label: 'Cukup', color: 'bg-[#F59E0B]', text: 'text-[#D97706]' };
-  if (score === 3) return { score: 3, label: 'Kuat', color: 'bg-[#FF6B00]', text: 'text-[#FF6B00]' };
+  if (score <= 1) return { score: 1, label: 'Lemah', color: 'bg-[#D21624]', text: 'text-[#D21624]' };
+  if (score === 2) return { score: 2, label: 'Cukup', color: 'bg-[#1664B0]', text: 'text-[#1664B0]' };
+  if (score === 3) return { score: 3, label: 'Kuat', color: 'bg-[#1664B0]', text: 'text-[#1664B0]' };
   return { score: 4, label: 'Sangat Kuat', color: 'bg-[#16A34A]', text: 'text-[#15803D]' };
 }
 
@@ -25,7 +25,7 @@ export default function PasswordStrength({ password }) {
           <div
             key={segment}
             className={`h-1.5 rounded-full transition-colors duration-300 ${
-              segment <= score ? color : 'bg-[#E6E0D5]'
+              segment <= score ? color : 'bg-[#D7CEC0]'
             }`}
           />
         ))}

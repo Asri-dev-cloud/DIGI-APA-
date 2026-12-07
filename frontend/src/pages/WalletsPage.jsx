@@ -164,17 +164,17 @@ export default function WalletsPage() {
               type="button"
               disabled={wallets.length < 2}
               onClick={() => setTransferModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/95 hover:bg-white text-[#151719] text-xs font-bold px-3.5 py-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/95 hover:bg-white text-[#111111] text-xs font-bold px-3.5 py-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <ArrowLeftRight className="w-3.5 h-3.5 text-[#E04F25]" />
+              <ArrowLeftRight className="w-3.5 h-3.5 text-[#D21624]" />
               <span>Transfer Antar Dompet</span>
             </button>
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#151719] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 text-[#F2B705]" />
+              <Plus className="w-3.5 h-3.5 text-[#1664B0]" />
               <span>Tambah Dompet</span>
             </button>
           </div>
@@ -186,7 +186,7 @@ export default function WalletsPage() {
         <Card variant="dark" padding="p-5">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#F2B705]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#1664B0]">
                 Total Saldo Gabungan
               </span>
               <p className="text-2xl font-bold text-white tabular-nums mt-1.5">
@@ -194,25 +194,25 @@ export default function WalletsPage() {
               </p>
               <p className="text-xs text-slate-300 mt-1">Akumulasi seluruh dompet toko</p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-[#F2B705] text-[#151719] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#1664B0] text-[#EFE8DE] flex items-center justify-center shrink-0">
               <Wallet className="w-5 h-5" />
             </div>
           </div>
         </Card>
 
-        <Card padding="p-5" className="bg-[#FBF8F1]">
+        <Card padding="p-5" className="bg-[#EFE8DE]">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
             Jumlah Akun Kas
           </span>
-          <p className="text-2xl font-bold text-[#151719] tabular-nums mt-1.5">
+          <p className="text-2xl font-bold text-[#111111] tabular-nums mt-1.5">
             {wallets.length} Dompet
           </p>
           <p className="text-xs text-slate-500 mt-1">Tunai, Bank, dan QRIS / E-Wallet</p>
         </Card>
 
-        <Card padding="p-5" className="bg-[#FBF8F1]">
+        <Card padding="p-5" className="bg-[#EFE8DE]">
           <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#E04F25]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#D21624]">
               Info Transfer Antar Dompet
             </span>
             <InfoTooltip
@@ -228,7 +228,7 @@ export default function WalletsPage() {
 
       {loading ? (
         <Card className="py-14 flex items-center justify-center gap-2.5">
-          <Loader2 className="w-5 h-5 animate-spin text-orange-500" />
+          <Loader2 className="w-5 h-5 animate-spin text-[#1664B0]" />
           <span className="text-sm font-medium text-slate-600">Memuat daftar dompet...</span>
         </Card>
       ) : !wallets.length ? (
@@ -256,7 +256,7 @@ export default function WalletsPage() {
                 ? 'bg-emerald-50 border-emerald-200/80 text-emerald-600'
                 : w.type === 'bank'
                 ? 'bg-blue-50 border-blue-200/80 text-blue-600'
-                : 'bg-orange-50 border-orange-200/80 text-[#E04F25]';
+                : 'bg-[#E4EEF8] border-[#1664B0]/25/80 text-[#D21624]';
             const sharePct =
               totalBalance > 0
                 ? Math.max(0, Math.min(100, Math.round((Number(w.balance || 0) / totalBalance) * 100)))
@@ -266,7 +266,7 @@ export default function WalletsPage() {
               <Card
                 key={w.id}
                 hover
-                className="flex flex-col justify-between gap-4 cursor-pointer group bg-white hover:bg-[#FBF8F1]/60"
+                className="flex flex-col justify-between gap-4 cursor-pointer group bg-white hover:bg-[#EFE8DE]/60"
                 onClick={() => navigate(`/wallets/${w.id}`)}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -277,7 +277,7 @@ export default function WalletsPage() {
                       <Icon className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-bold text-base text-[#151719] truncate group-hover:text-[#E04F25] transition-colors">
+                      <h3 className="font-bold text-base text-[#111111] truncate group-hover:text-[#D21624] transition-colors">
                         {w.name}
                       </h3>
                       <Badge tone={meta.tone} className="mt-1">
@@ -311,20 +311,20 @@ export default function WalletsPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs text-slate-500">
                     <span>Saldo Saat Ini</span>
-                    <span className="font-semibold text-[#151719] tabular-nums">{sharePct}% porsi</span>
+                    <span className="font-semibold text-[#111111] tabular-nums">{sharePct}% porsi</span>
                   </div>
-                  <p className="text-2xl font-bold text-[#151719] tabular-nums">
+                  <p className="text-2xl font-bold text-[#111111] tabular-nums">
                     {formatIDR(w.balance)}
                   </p>
-                  <div className="h-1.5 rounded-full bg-[#EFEAE0] overflow-hidden">
+                  <div className="h-1.5 rounded-full bg-[#EFE8DE] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#E04F25]"
+                      className="h-full rounded-full bg-[#D21624]"
                       style={{ width: `${sharePct}%` }}
                     />
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-[#EFEAE0] flex items-center justify-between text-xs font-bold text-[#E04F25]">
+                <div className="pt-3 border-t border-[#EFE8DE] flex items-center justify-between text-xs font-bold text-[#D21624]">
                   <span>Lihat Mutasi & Rekonsiliasi</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </div>
@@ -351,7 +351,7 @@ export default function WalletsPage() {
               value={walletName}
               onChange={(e) => setWalletName(e.target.value)}
               placeholder="Contoh: Rekening BCA Bisnis / QRIS Toko"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0] focus:ring-2 focus:ring-[#1664B0]/15"
             />
           </div>
 
@@ -363,7 +363,7 @@ export default function WalletsPage() {
               <select
                 value={walletType}
                 onChange={(e) => setWalletType(e.target.value)}
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#1664B0]"
               >
                 <option value="cash">Kas Tunai</option>
                 <option value="bank">Rekening Bank</option>
@@ -381,7 +381,7 @@ export default function WalletsPage() {
                   min="0"
                   value={walletBalance}
                   onChange={(e) => setWalletBalance(e.target.value)}
-                  className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-orange-500"
+                  className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#1664B0]"
                 />
               </div>
             )}
@@ -415,7 +415,7 @@ export default function WalletsPage() {
                 required
                 value={fromId}
                 onChange={(e) => setFromId(e.target.value)}
-                className="w-full rounded-[10px] border border-slate-200 px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-[#1664B0]"
               >
                 <option value="">Pilih asal</option>
                 {wallets.map((w) => (
@@ -433,7 +433,7 @@ export default function WalletsPage() {
                 required
                 value={toId}
                 onChange={(e) => setToId(e.target.value)}
-                className="w-full rounded-[10px] border border-slate-200 px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-[#1664B0]"
               >
                 <option value="">Pilih tujuan</option>
                 {wallets.map((w) => (
@@ -457,7 +457,7 @@ export default function WalletsPage() {
                 value={transferAmount}
                 onChange={(e) => setTransferAmount(e.target.value)}
                 placeholder="100000"
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#1664B0]"
               />
             </div>
             <div>
@@ -466,7 +466,7 @@ export default function WalletsPage() {
                 value={transferDesc}
                 onChange={(e) => setTransferDesc(e.target.value)}
                 placeholder="Setor tunai ke bank"
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
               />
             </div>
           </div>

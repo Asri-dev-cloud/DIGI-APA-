@@ -14,6 +14,9 @@ import {
   Circle,
   X,
   ArrowRight,
+  ArrowLeftRight,
+  PiggyBank,
+  Search,
   Calendar,
   PieChart as PieChartIcon,
   BarChart3,
@@ -34,10 +37,19 @@ import {
 } from 'recharts';
 import AppShell from '../components/AppShell';
 import { Card, CardHeader, Button, Badge, InfoTooltip, EmptyState } from '../components/ui';
+import {
+  ProfitIcon,
+  DebtsIcon,
+  TrendIcon,
+  CompositionIcon,
+  BillsIcon,
+  TransactionsIcon,
+  WalletsIcon,
+  NewTxIcon,
+} from '../components/QuickAccessIcons';
 import { api, formatIDR, getApiErrorMessage } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
-import kotak1Img from '../assets/kotak-1.jpg';
 
 const RANGE_OPTIONS = [
   { value: 'today', label: 'Hari Ini' },
@@ -46,7 +58,7 @@ const RANGE_OPTIONS = [
   { value: 'this_year', label: 'Tahun Ini' },
 ];
 
-const DONUT_COLORS = ['#E04F25', '#F2B705', '#10B981', '#3B82F6', '#8B5CF6', '#94A3B8'];
+const DONUT_COLORS = ['#D21624', '#1664B0', '#10B981', '#3B82F6', '#8B5CF6', '#94A3B8'];
 
 function formatCompactIDR(value) {
   const n = Number(value || 0);
@@ -56,7 +68,7 @@ function formatCompactIDR(value) {
   return String(n);
 }
 
-function Starburst({ className = 'w-5 h-5', color = '#E04F25' }) {
+function Starburst({ className = 'w-5 h-5', color = '#D21624' }) {
   return (
     <svg viewBox="0 0 40 40" className={className} fill="none" aria-hidden="true">
       <path
@@ -67,7 +79,7 @@ function Starburst({ className = 'w-5 h-5', color = '#E04F25' }) {
   );
 }
 
-function WavyUnderline({ className = 'w-28 h-3', color = '#E04F25' }) {
+function WavyUnderline({ className = 'w-28 h-3', color = '#D21624' }) {
   return (
     <svg viewBox="0 0 140 16" className={className} fill="none" aria-hidden="true">
       <path
@@ -87,6 +99,7 @@ export default function DashboardPage() {
   const [range, setRange] = useState('this_month');
   const [trendMode, setTrendMode] = useState('monthly');
   const [chartStyle, setChartStyle] = useState('area');
+  const [activePanel, setActivePanel] = useState('trend');
   const [loading, setLoading] = useState(true);
   const [seedingDemo, setSeedingDemo] = useState(false);
 
@@ -235,13 +248,13 @@ export default function DashboardPage() {
       subtitle={`Pantau arus kas, laba rugi, dan kesehatan keuangan periode ${analytics.periodLabel}.`}
       actions={
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#D8D1C4] bg-white px-3.5 py-1.5 shadow-sm">
-            <Calendar className="w-3.5 h-3.5 text-[#E04F25]" />
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#D7CEC0] bg-white px-3.5 py-1.5 shadow-sm">
+            <Calendar className="w-3.5 h-3.5 text-[#D21624]" />
             <select
               value={range}
               onChange={(e) => setRange(e.target.value)}
               aria-label="Rentang waktu dashboard"
-              className="text-xs font-semibold text-[#151719] bg-transparent focus:outline-none cursor-pointer"
+              className="text-xs font-semibold text-[#111111] bg-transparent focus:outline-none cursor-pointer"
             >
               {RANGE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -250,142 +263,247 @@ export default function DashboardPage() {
               ))}
             </select>
           </div>
-
-          <Link to="/reports">
-            <Button variant="secondary" size="sm" icon={FileBarChart2} className="rounded-full">
-              Laporan
-            </Button>
-          </Link>
-
-          <Link
-            to="/transactions?action=new"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#F2B705] hover:bg-[#E0A800] text-[#151719] text-xs font-bold px-3.5 sm:px-4 py-2 shadow-sm transition-colors whitespace-nowrap"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Catat Kas</span>
-          </Link>
         </div>
       }
       hero={
         !loading ? (
-          <section className="bg-[#F3EAD8] relative overflow-hidden">
-            <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-5 sm:pt-8 pb-4 sm:pb-6">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center relative z-10">
-                {/* Left Copy */}
-                <div className="lg:col-span-7 space-y-3.5 sm:space-y-4">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.18em] text-[#E04F25]">
-                      {store?.name || 'KasUs'} • {analytics.periodLabel.toUpperCase()}
-                    </span>
-                    <Starburst className="w-4 h-4 shrink-0" color="#F2B705" />
-                  </div>
+          <section className="max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 pt-3 sm:pt-5 pb-1 space-y-3.5 sm:space-y-4">
+            {/* 1. Top Profile Row */}
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#1664B0] to-[#114F8C] text-[#EFE8DE] font-extrabold text-base flex items-center justify-center shrink-0 shadow-sm ring-2 ring-white">
+                {(user?.name || 'K').trim().charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-[#111111]/55 truncate">
+                  Selamat Datang kembali
+                </p>
+                <p className="text-sm sm:text-base font-extrabold text-[#111111] truncate">
+                  {user?.name || store?.name || 'KasUs UMKM'}
+                </p>
+              </div>
+            </div>
 
+            {/* 2. Search / Quick Jump Bar (Pill style with Black action chip like reference) */}
+            <button
+              type="button"
+              onClick={() => navigate('/transactions')}
+              className="group w-full flex items-center justify-between gap-3 rounded-full bg-white border border-[#111111]/[0.08] pl-5 pr-2 py-2 text-left text-xs sm:text-sm text-[#111111]/55 hover:border-[#1664B0]/50 shadow-[0_6px_22px_-8px_rgba(17,17,17,0.08)] hover:shadow-[0_10px_26px_-8px_rgba(22,100,176,0.16)] transition-all cursor-pointer"
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#111111]/65 shrink-0" />
+                <span className="truncate font-medium">Cari transaksi, dompet, atau catatan kasbon...</span>
+              </span>
+              <span className="inline-flex items-center justify-center rounded-full bg-[#111111] group-hover:bg-[#1664B0] text-white px-3.5 py-2 text-[11px] font-bold transition-colors shrink-0">
+                Buka Kas
+              </span>
+            </button>
+
+            {/* 3. Menu Usaha (Boxless 4x2 Icons) + Total Saldo Aktif Card */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              {/* Boxless Menu Usaha Button Collection (2nd on mobile, 1st on desktop) */}
+              <div className="order-2 lg:order-1 lg:col-span-6 flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-[#111111]/80">
+                    Menu Usaha
+                  </span>
+                  <span className="text-[11px] font-medium text-[#111111]/45">
+                    Pilih untuk tampilkan di bawah
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 gap-x-2 gap-y-3 sm:gap-x-3 sm:gap-y-4 flex-1 items-center">
+                  {[
+                    {
+                      key: 'profit',
+                      label: 'Laba / Rugi',
+                      sub: formatCompactIDR(analytics.summary.netProfit),
+                      icon: ProfitIcon,
+                      ring: 'ring-emerald-500',
+                    },
+                    {
+                      key: 'debts',
+                      label: 'Kasbon',
+                      sub: `${debts.filter((d) => d.status !== 'paid').length} aktif`,
+                      icon: DebtsIcon,
+                      ring: 'ring-rose-500',
+                    },
+                    {
+                      key: 'trend',
+                      label: 'Tren Kas',
+                      sub: trendMode === 'monthly' ? '6 Bulan' : '30 Hari',
+                      icon: TrendIcon,
+                      ring: 'ring-blue-600',
+                    },
+                    {
+                      key: 'composition',
+                      label: 'Komposisi',
+                      sub: `${analytics.expenseByCategory.length} kat.`,
+                      icon: CompositionIcon,
+                      ring: 'ring-violet-600',
+                    },
+                    {
+                      key: 'bills',
+                      label: 'Tagihan',
+                      sub: `${bills.length} rutin`,
+                      icon: BillsIcon,
+                      ring: 'ring-amber-500',
+                    },
+                    {
+                      key: 'transactions',
+                      label: 'Transaksi',
+                      sub: `${recentTx.length} terbaru`,
+                      icon: TransactionsIcon,
+                      ring: 'ring-cyan-600',
+                    },
+                    {
+                      key: 'wallets',
+                      label: 'Dompet',
+                      sub: `${walletsData.wallets.length} akun`,
+                      icon: WalletsIcon,
+                      ring: 'ring-blue-700',
+                    },
+                    {
+                      key: 'new_tx',
+                      label: 'Catat Kas',
+                      sub: 'Tambah',
+                      icon: NewTxIcon,
+                      ring: 'ring-red-600',
+                      to: '/transactions?action=new',
+                    },
+                  ].map((svc) => {
+                    const isSelected = activePanel === svc.key;
+                    return (
+                      <button
+                        key={svc.key}
+                        type="button"
+                        onClick={() => {
+                          if (svc.to) {
+                            navigate(svc.to);
+                          } else {
+                            setActivePanel((prev) => (prev === svc.key ? null : svc.key));
+                          }
+                        }}
+                        className="group flex flex-col items-center justify-center gap-1.5 py-1.5 px-1 bg-transparent border-0 cursor-pointer focus:outline-none"
+                      >
+                        <div
+                          className={`rounded-full transition-all duration-200 flex items-center justify-center ${
+                            isSelected
+                              ? `scale-110 ring-2 ${svc.ring} ring-offset-2 ring-offset-[#F4EFE6] shadow-[0_10px_20px_-6px_rgba(17,17,17,0.28)]`
+                              : 'drop-shadow-[0_6px_12px_rgba(17,17,17,0.12)] group-hover:scale-110 group-hover:-translate-y-0.5 group-active:scale-95'
+                          }`}
+                        >
+                          <svc.icon className="w-12 h-12 sm:w-[54px] sm:h-[54px]" />
+                        </div>
+                        <span
+                          className={`text-[11.5px] font-bold truncate max-w-full leading-tight transition-colors ${
+                            isSelected ? 'text-[#111111]' : 'text-[#111111]/85 group-hover:text-[#111111]'
+                          }`}
+                        >
+                          {svc.label}
+                        </span>
+                        <span
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full truncate max-w-full tabular-nums transition-colors ${
+                            isSelected
+                              ? 'bg-[#111111] text-white shadow-sm'
+                              : 'text-[#111111]/55'
+                          }`}
+                        >
+                          {svc.sub}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Total Saldo Aktif Card (1st on mobile, 2nd on desktop) */}
+              <div className="order-1 lg:order-2 lg:col-span-6 relative rounded-[26px] bg-white text-[#111111] border border-[#111111]/[0.08] p-5 sm:p-6 shadow-[0_18px_40px_-14px_rgba(22,100,176,0.22)] overflow-hidden flex flex-col justify-between">
+                {/* Original Concentric Blue & Linen Disc Pattern */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 360 260"
+                  preserveAspectRatio="xMidYMid slice"
+                  className="absolute inset-0 w-full h-full pointer-events-none"
+                >
+                  <rect width="360" height="260" fill="#0F4B85" />
+                  <defs>
+                    <g id="blueSpiralDisc">
+                      <circle cx="0" cy="0" r="64" fill="#EFE8DE" stroke="#1664B0" strokeWidth="10" />
+                      <circle cx="0" cy="0" r="46" fill="none" stroke="#1664B0" strokeWidth="10" />
+                      <circle cx="0" cy="0" r="28" fill="none" stroke="#1664B0" strokeWidth="10" />
+                      <circle cx="0" cy="0" r="10" fill="#1664B0" />
+                    </g>
+                  </defs>
+                  <use href="#blueSpiralDisc" x="30" y="25" />
+                  <use href="#blueSpiralDisc" x="155" y="15" />
+                  <use href="#blueSpiralDisc" x="285" y="30" />
+                  <use href="#blueSpiralDisc" x="95" y="115" />
+                  <use href="#blueSpiralDisc" x="225" y="105" />
+                  <use href="#blueSpiralDisc" x="340" y="125" />
+                  <use href="#blueSpiralDisc" x="25" y="210" />
+                  <use href="#blueSpiralDisc" x="165" y="205" />
+                  <use href="#blueSpiralDisc" x="295" y="215" />
+                </svg>
+                {/* White Gradient Overlay (keeps top pattern clear, bottom crisp white for text legibility) */}
+                <div className="absolute inset-0 bg-gradient-to-b from-white/45 via-white/85 to-white" />
+
+                <div className="relative z-10 flex flex-col justify-between gap-4 h-full">
+                  {/* Top: Total Saldo Aktif + Nominal */}
                   <div>
-                    <h2 className="text-xl sm:text-3xl xl:text-4xl font-bold text-[#151719] leading-tight tracking-tight">
-                      Halo, {user?.name || 'Pemilik'}! Kelola kas usaha{' '}
-                      <span className="font-serifItalic italic font-normal text-[#E04F25] text-2xl sm:text-4xl xl:text-[42px]">
-                        lebih terarah.
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#111111]/75">
+                        Total Saldo Aktif
                       </span>
-                    </h2>
-                    <WavyUnderline className="w-28 sm:w-36 h-3 mt-1.5" color="#F2B705" />
+                      <span className="rounded-full bg-[#111111] px-3 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                        {walletsData.wallets.length} Dompet
+                      </span>
+                    </div>
+                    <p className="text-3xl sm:text-[34px] font-extrabold text-[#111111] tabular-nums tracking-[-0.03em] mt-1.5">
+                      {formatIDR(walletsData.totalBalance)}
+                    </p>
                   </div>
 
-                  <p className="text-xs sm:text-sm text-[#5C5952] max-w-xl leading-relaxed">
-                    Pantau posisi uang kas, cek omzet vs biaya, dan tagih kasbon pelanggan secara
-                    rapi dalam satu tampilan.
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-1">
+                  {/* Middle: 3 Action Pill Buttons (Catat | Dompet | Laporan) */}
+                  <div className="grid grid-cols-3 gap-2.5">
                     <Link
                       to="/transactions?action=new"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#151719] hover:bg-black text-white text-xs font-bold px-4 sm:px-5 py-2.5 transition-colors"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#111111] hover:bg-[#D21624] text-white py-2.5 px-2 text-xs font-bold shadow-sm transition-colors"
                     >
-                      <Plus className="w-3.5 h-3.5 text-[#F2B705]" />
-                      <span>Catat Kas Baru</span>
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Catat</span>
                     </Link>
-
                     <Link
-                      to="/debts"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-[#F3EEE3] text-[#151719] border border-[#D8D1C4] text-xs font-bold px-4 py-2.5 transition-colors"
+                      to="/wallets"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white hover:bg-[#EFE8DE] text-[#111111] border border-[#111111]/10 py-2.5 px-2 text-xs font-bold shadow-sm transition-colors"
                     >
-                      <HandCoins className="w-3.5 h-3.5 text-[#E04F25]" />
-                      <span>Kelola Kasbon</span>
+                      <Wallet className="w-3.5 h-3.5 text-[#1664B0]" />
+                      <span>Dompet</span>
+                    </Link>
+                    <Link
+                      to="/reports"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white hover:bg-[#EFE8DE] text-[#111111] border border-[#111111]/10 py-2.5 px-2 text-xs font-bold shadow-sm transition-colors"
+                    >
+                      <FileBarChart2 className="w-3.5 h-3.5 text-[#111111]" />
+                      <span>Laporan</span>
                     </Link>
                   </div>
-                </div>
 
-                {/* Right Tilted Marigold + Pattern Balance Showcase */}
-                <div className="lg:col-span-5 relative flex justify-center lg:justify-end px-1.5 sm:px-0 pb-1 sm:pb-0">
-                  <div className="relative w-full max-w-[360px]">
-                    {/* Tilted Marigold Backdrop */}
-                    <div className="absolute -inset-1.5 sm:-inset-2 bg-[#F2B705] rounded-2xl -rotate-1 sm:-rotate-2" />
-
-                    <div className="relative z-10 rounded-2xl bg-[#151719] text-white p-4 sm:p-5 shadow-lg overflow-hidden">
-                      <img
-                        src={kotak1Img}
-                        alt="Latar Total Saldo Kas"
-                        className="absolute inset-0 w-full h-full object-cover object-center opacity-95"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-br from-[#151719]/55 via-[#151719]/35 to-[#151719]/45" />
-                      <div className="relative z-10 space-y-3.5 sm:space-y-4 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#F2B705]">
-                            Total Saldo Kas Aktif
-                          </span>
-                          <div className="w-8 h-8 rounded-lg bg-[#F2B705] text-[#151719] flex items-center justify-center shrink-0">
-                            <Wallet className="w-4 h-4" />
-                          </div>
-                        </div>
-
-                        <div>
-                          <p className="text-2xl sm:text-3xl font-bold text-white tabular-nums tracking-tight">
-                            {formatIDR(walletsData.totalBalance)}
-                          </p>
-                          <p className="text-[11px] text-slate-200 mt-1">
-                            Tersebar di{' '}
-                            <strong className="text-[#F2B705]">{walletsData.wallets.length}</strong>{' '}
-                            dompet kas
-                          </p>
-                        </div>
-
-                        <div className="pt-3 border-t border-white/15 flex items-center justify-between gap-2 text-xs">
-                          <span className="text-slate-200">Laba Bersih ({analytics.periodLabel})</span>
-                          <span
-                            className={`font-bold tabular-nums shrink-0 ${analytics.summary.netProfit >= 0
-                              ? 'text-emerald-400'
-                              : 'text-rose-400'
-                              }`}
-                          >
-                            {formatIDR(analytics.summary.netProfit)}
-                          </span>
-                        </div>
-                      </div>
+                  {/* Bottom: Pemasukan | Pengeluaran Split with Subtle Dashed Divider */}
+                  <div className="pt-3 border-t border-dashed border-[#111111]/15 grid grid-cols-2 divide-x divide-[#111111]/12">
+                    <div className="pr-3">
+                      <span className="text-[11px] font-semibold text-[#111111]/55 block">Pemasukan</span>
+                      <span className="text-sm sm:text-base font-extrabold text-[#1664B0] tabular-nums mt-0.5 block truncate">
+                        {formatIDR(analytics.summary.totalIncome)}
+                      </span>
+                    </div>
+                    <div className="pl-3">
+                      <span className="text-[11px] font-semibold text-[#111111]/55 block">Pengeluaran</span>
+                      <span className="text-sm sm:text-base font-extrabold text-[#D21624] tabular-nums mt-0.5 block truncate">
+                        {formatIDR(analytics.summary.totalExpense)}
+                      </span>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-
-            {/* Bottom Wave Divider */}
-            <div className="w-full overflow-hidden leading-none pointer-events-none select-none">
-              <svg
-                viewBox="0 0 1440 64"
-                preserveAspectRatio="none"
-                className="w-full h-8 sm:h-12 block"
-                aria-hidden="true"
-              >
-                <path
-                  d="M0,24 C240,60 480,0 720,28 C960,56 1200,8 1440,32 L1440,64 L0,64 Z"
-                  fill="#F7F4EC"
-                />
-                <path
-                  d="M0,24 C240,60 480,0 720,28 C960,56 1200,8 1440,32"
-                  fill="none"
-                  stroke="#DFD4BE"
-                  strokeWidth="1.5"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
             </div>
           </section>
         ) : null
@@ -393,7 +511,7 @@ export default function DashboardPage() {
     >
       {loading ? (
         <Card className="py-16 flex items-center justify-center gap-3">
-          <Loader2 className="w-6 h-6 animate-spin text-[#E04F25]" />
+          <Loader2 className="w-6 h-6 animate-spin text-[#D21624]" />
           <span className="text-sm font-medium text-slate-600">
             Menyiapkan ringkasan keuangan toko...
           </span>
@@ -402,20 +520,20 @@ export default function DashboardPage() {
         <>
           {/* Interactive Onboarding Checklist */}
           {showOnboarding && (
-            <Card className="border-[#E6E0D4] bg-white">
+            <Card className="border-[#D7CEC0] bg-white">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F2B705] text-[#151719] px-2.5 py-0.5 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1664B0] text-[#EFE8DE] px-2.5 py-0.5 text-[11px] font-bold">
                       Panduan Memulai
                     </span>
                     <span className="text-xs font-semibold text-slate-500 tabular-nums">
                       {ob.completedCount}/{ob.totalSteps} Selesai
                     </span>
                   </div>
-                  <h2 className="text-base font-bold text-[#151719]">
+                  <h2 className="text-base font-bold text-[#111111]">
                     Langkah Memulai di KasUs{' '}
-                    <span className="font-serifItalic italic font-normal text-[#E04F25] text-lg">
+                    <span className="font-serifItalic italic font-normal text-[#D21624] text-lg">
                       ({ob.completedCount}/{ob.totalSteps} Selesai)
                     </span>
                   </h2>
@@ -450,9 +568,9 @@ export default function DashboardPage() {
               </div>
 
               <div className="mt-4 mb-5">
-                <div className="w-full h-2 rounded-full bg-[#F3EEE3] overflow-hidden">
+                <div className="w-full h-2 rounded-full bg-[#E4DACB] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#E04F25] transition-all duration-500"
+                    className="h-full rounded-full bg-[#D21624] transition-all duration-500"
                     style={{ width: `${obProgressPct}%` }}
                   />
                 </div>
@@ -464,7 +582,7 @@ export default function DashboardPage() {
                     key={step.key}
                     className={`rounded-xl border p-3.5 flex flex-col justify-between gap-3 transition-colors ${step.done
                       ? 'bg-emerald-50/50 border-emerald-200/80'
-                      : 'bg-[#FBF8F1] border-[#E6E0D4] hover:border-[#F2B705]'
+                      : 'bg-[#EFE8DE] border-[#D7CEC0] hover:border-[#1664B0]'
                       }`}
                   >
                     <div className="flex items-start gap-2.5">
@@ -475,7 +593,7 @@ export default function DashboardPage() {
                       )}
                       <div>
                         <p
-                          className={`text-xs font-semibold ${step.done ? 'text-emerald-900 line-through' : 'text-[#151719]'
+                          className={`text-xs font-semibold ${step.done ? 'text-emerald-900 line-through' : 'text-[#111111]'
                             }`}
                         >
                           0{idx + 1}. {step.title}
@@ -489,7 +607,7 @@ export default function DashboardPage() {
                     {!step.done ? (
                       <Link
                         to={step.to}
-                        className="inline-flex items-center justify-between text-xs font-bold text-[#151719] bg-[#F2B705] hover:bg-[#E0A800] px-3 py-1.5 rounded-lg transition-colors"
+                        className="inline-flex items-center justify-between text-xs font-bold text-[#EFE8DE] bg-[#1664B0] hover:bg-[#114F8C] px-3 py-1.5 rounded-lg transition-colors"
                       >
                         <span>{step.cta}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -505,55 +623,12 @@ export default function DashboardPage() {
             </Card>
           )}
 
-          {/* 4 SIGNATURE KPI CARDS */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <Card hover>
+          {/* Selected Quick-Access Detail Panel */}
+          {activePanel === 'profit' && (
+            <div className="rounded-2xl bg-[#D21624] text-white p-5 shadow-sm transition-all">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1">
-                  <span className="text-xs font-medium text-slate-500">
-                    Pemasukan ({analytics.periodLabel})
-                  </span>
-                  <InfoTooltip
-                    title="Pemasukan Usaha"
-                    text="Total uang masuk dari penjualan dan pendapatan lain. Transfer antar dompet sendiri tidak dihitung sebagai pemasukan."
-                  />
-                </div>
-                <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                  <TrendingUp className="w-4 h-4" />
-                </div>
-              </div>
-              <p className="text-2xl font-bold text-emerald-600 tabular-nums mt-2.5">
-                {formatIDR(analytics.summary.totalIncome)}
-              </p>
-              <p className="text-xs text-slate-500 mt-1.5">Di luar transfer antar dompet</p>
-            </Card>
-
-            <Card hover>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1">
-                  <span className="text-xs font-medium text-slate-500">
-                    Pengeluaran ({analytics.periodLabel})
-                  </span>
-                  <InfoTooltip
-                    title="Pengeluaran Usaha"
-                    text="Total biaya bahan baku, operasional, gaji, sewa, dan pengeluaran toko lainnya."
-                  />
-                </div>
-                <div className="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
-                  <TrendingDown className="w-4 h-4" />
-                </div>
-              </div>
-              <p className="text-2xl font-bold text-rose-600 tabular-nums mt-2.5">
-                {formatIDR(analytics.summary.totalExpense)}
-              </p>
-              <p className="text-xs text-slate-500 mt-1.5">Total biaya operasional</p>
-            </Card>
-
-            {/* Terracotta Signature Card for Net Profit */}
-            <div className="rounded-xl bg-[#E04F25] text-white p-5 shadow-sm hover:shadow-md transition-all">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1">
-                  <span className="text-xs font-medium text-white/85">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-white/90">
                     Laba / Rugi ({analytics.periodLabel})
                   </span>
                   <InfoTooltip
@@ -561,44 +636,73 @@ export default function DashboardPage() {
                     text="Laba Rugi adalah selisih antara Pemasukan usaha dikurangi Pengeluaran usaha. Jika positif artinya usaha untung."
                   />
                 </div>
-                <div className="w-9 h-9 rounded-lg bg-white/15 text-[#F2B705] flex items-center justify-center">
-                  <Starburst className="w-4 h-4" color="#F2B705" />
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setActivePanel(null)}
+                  className="p-1 rounded-lg bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+                  aria-label="Tutup panel"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <p className="text-2xl font-bold text-white tabular-nums mt-2.5">
+              <p className="text-3xl font-extrabold text-white tabular-nums mt-2">
                 {formatIDR(analytics.summary.netProfit)}
               </p>
-              <p className="text-xs text-white/80 mt-1.5">
-                {analytics.summary.netProfit >= 0 ? 'Usaha mencetak laba bersih' : 'Pengeluaran melebihi pemasukan'}
+              <p className="text-xs text-white/85 mt-1.5">
+                {analytics.summary.netProfit >= 0
+                  ? 'Usaha mencetak laba bersih pada periode ini'
+                  : 'Pengeluaran melebihi pemasukan pada periode ini'}
               </p>
             </div>
+          )}
 
-            <Card className="bg-[#FFFBEB] border-[#F2B705]/60" hover>
+          {activePanel === 'debts' && (
+            <Card className="bg-[#E4EEF8] border-[#1664B0]/50">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1">
-                  <span className="text-xs font-semibold text-[#785B00]">Kasbon Berjalan</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-[#1664B0]">Kasbon Berjalan</span>
                   <InfoTooltip
                     title="Piutang vs Hutang"
                     text="Piutang adalah uang pelanggan yang masih belum dibayar ke toko Anda. Hutang adalah tagihan toko Anda ke supplier yang belum lunas."
                   />
                 </div>
-                <div className="w-9 h-9 rounded-lg bg-[#F2B705] text-[#151719] flex items-center justify-center">
-                  <HandCoins className="w-4 h-4" />
+                <div className="flex items-center gap-2">
+                  <Link
+                    to="/debts"
+                    className="text-xs font-bold text-[#1664B0] hover:underline"
+                  >
+                    Kelola Kasbon
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setActivePanel(null)}
+                    className="p-1 rounded-lg bg-white/70 hover:bg-white text-[#111111] cursor-pointer"
+                    aria-label="Tutup panel"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
-              <p className="text-lg font-bold text-[#151719] tabular-nums mt-2.5">
-                Piutang: {formatIDR(totalReceivable)}
-              </p>
-              <p className="text-xs font-semibold text-[#E04F25] tabular-nums mt-1.5">
-                Hutang ke supplier: {formatIDR(totalPayable)}
-              </p>
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-xl bg-white border border-[#D7CEC0] p-3.5">
+                  <span className="text-[11px] font-medium text-[#111111]/60 block">Piutang Pelanggan</span>
+                  <p className="text-lg font-extrabold text-[#1664B0] tabular-nums mt-0.5">
+                    {formatIDR(totalReceivable)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white border border-[#D7CEC0] p-3.5">
+                  <span className="text-[11px] font-medium text-[#111111]/60 block">Hutang ke Supplier</span>
+                  <p className="text-lg font-extrabold text-[#D21624] tabular-nums mt-0.5">
+                    {formatIDR(totalPayable)}
+                  </p>
+                </div>
+              </div>
             </Card>
-          </div>
+          )}
 
-          {/* Visual Analytics Charts */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            {/* Cash Flow Trend Chart (8 cols) */}
-            <Card className="lg:col-span-8 flex flex-col">
+          {/* Cash Flow Trend Chart (shown when 'trend' selected) */}
+          {activePanel === 'trend' && (
+            <Card className="flex flex-col">
               <CardHeader
                 title="Grafik Tren Arus Kas"
                 subtitle="Perbandingan uang masuk vs uang keluar usaha Anda."
@@ -610,13 +714,13 @@ export default function DashboardPage() {
                 }
                 action={
                   <div className="flex items-center gap-1.5">
-                    <div className="inline-flex rounded-lg bg-[#F3EEE3] p-0.5 text-[11px] font-semibold">
+                    <div className="inline-flex rounded-lg bg-[#E4DACB] p-0.5 text-[11px] font-semibold">
                       <button
                         type="button"
                         onClick={() => setTrendMode('monthly')}
                         className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${trendMode === 'monthly'
-                          ? 'bg-white text-[#151719] shadow-sm'
-                          : 'text-[#6B665D] hover:text-[#151719]'
+                          ? 'bg-white text-[#111111] shadow-sm'
+                          : 'text-[#6B665D] hover:text-[#111111]'
                           }`}
                       >
                         6 Bulan
@@ -625,20 +729,20 @@ export default function DashboardPage() {
                         type="button"
                         onClick={() => setTrendMode('daily')}
                         className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${trendMode === 'daily'
-                          ? 'bg-white text-[#151719] shadow-sm'
-                          : 'text-[#6B665D] hover:text-[#151719]'
+                          ? 'bg-white text-[#111111] shadow-sm'
+                          : 'text-[#6B665D] hover:text-[#111111]'
                           }`}
                       >
                         30 Hari
                       </button>
                     </div>
 
-                    <div className="inline-flex rounded-lg bg-[#F3EEE3] p-0.5 text-[11px] font-semibold">
+                    <div className="inline-flex rounded-lg bg-[#E4DACB] p-0.5 text-[11px] font-semibold">
                       <button
                         type="button"
                         onClick={() => setChartStyle('area')}
                         className={`px-2 py-1 rounded-md cursor-pointer ${chartStyle === 'area'
-                          ? 'bg-[#151719] text-[#F2B705] shadow-sm'
+                          ? 'bg-[#111111] text-[#1664B0] shadow-sm'
                           : 'text-[#6B665D]'
                           }`}
                       >
@@ -648,7 +752,7 @@ export default function DashboardPage() {
                         type="button"
                         onClick={() => setChartStyle('bar')}
                         className={`px-2 py-1 rounded-md cursor-pointer ${chartStyle === 'bar'
-                          ? 'bg-[#151719] text-[#F2B705] shadow-sm'
+                          ? 'bg-[#111111] text-[#1664B0] shadow-sm'
                           : 'text-[#6B665D]'
                           }`}
                       >
@@ -679,7 +783,7 @@ export default function DashboardPage() {
                         Pemasukan
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#E04F25]" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#D21624]" />
                         Pengeluaran
                       </span>
                     </div>
@@ -696,11 +800,11 @@ export default function DashboardPage() {
                                 <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
                               </linearGradient>
                               <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#E04F25" stopOpacity={0.18} />
-                                <stop offset="95%" stopColor="#E04F25" stopOpacity={0} />
+                                <stop offset="5%" stopColor="#D21624" stopOpacity={0.18} />
+                                <stop offset="95%" stopColor="#D21624" stopOpacity={0} />
                               </linearGradient>
                             </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#E6E0D4" vertical={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="#D7CEC0" vertical={false} />
                             <XAxis
                               dataKey="label"
                               tick={{ fontSize: 11, fill: '#6B665D' }}
@@ -722,7 +826,7 @@ export default function DashboardPage() {
                               ]}
                               contentStyle={{
                                 borderRadius: '10px',
-                                border: '1px solid #E6E0D4',
+                                border: '1px solid #D7CEC0',
                                 boxShadow: '0 4px 12px rgba(21, 23, 25, 0.08)',
                                 fontSize: '12px',
                               }}
@@ -737,7 +841,7 @@ export default function DashboardPage() {
                             <Area
                               type="monotone"
                               dataKey="expense"
-                              stroke="#E04F25"
+                              stroke="#D21624"
                               strokeWidth={2.2}
                               fill="url(#expenseGrad)"
                             />
@@ -747,7 +851,7 @@ export default function DashboardPage() {
                             data={activeTrendData}
                             margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
                           >
-                            <CartesianGrid strokeDasharray="3 3" stroke="#E6E0D4" vertical={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="#D7CEC0" vertical={false} />
                             <XAxis
                               dataKey="label"
                               tick={{ fontSize: 11, fill: '#6B665D' }}
@@ -769,12 +873,12 @@ export default function DashboardPage() {
                               ]}
                               contentStyle={{
                                 borderRadius: '10px',
-                                border: '1px solid #E6E0D4',
+                                border: '1px solid #D7CEC0',
                                 fontSize: '12px',
                               }}
                             />
                             <Bar dataKey="income" fill="#10B981" radius={[5, 5, 0, 0]} maxBarSize={26} />
-                            <Bar dataKey="expense" fill="#E04F25" radius={[5, 5, 0, 0]} maxBarSize={26} />
+                            <Bar dataKey="expense" fill="#D21624" radius={[5, 5, 0, 0]} maxBarSize={26} />
                           </BarChart>
                         )}
                       </ResponsiveContainer>
@@ -783,9 +887,11 @@ export default function DashboardPage() {
                 )}
               </div>
             </Card>
+          )}
 
-            {/* Expense Composition Donut Chart (4 cols) */}
-            <Card className="lg:col-span-4 flex flex-col">
+          {/* Expense Composition Donut Chart (shown when 'composition' selected) */}
+          {activePanel === 'composition' && (
+            <Card className="flex flex-col">
               <CardHeader
                 title="Komposisi Pengeluaran"
                 subtitle={`Periode ${analytics.periodLabel}`}
@@ -825,7 +931,7 @@ export default function DashboardPage() {
                             formatter={(val) => formatIDR(val)}
                             contentStyle={{
                               borderRadius: '10px',
-                              border: '1px solid #E6E0D4',
+                              border: '1px solid #D7CEC0',
                               fontSize: '12px',
                             }}
                           />
@@ -861,25 +967,115 @@ export default function DashboardPage() {
                 )}
               </div>
             </Card>
-          </div>
+          )}
 
-          {/* Bottom Grid: Recent Transactions + Bills + Wallets */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* Recent Transactions (7 cols) */}
-            <Card className="lg:col-span-7" padding="p-0">
-              <div className="p-5 pb-3 flex items-center justify-between border-b border-[#EFEAE0]">
+          {/* Recurring Bills Reminder (shown when 'bills' selected) */}
+          {activePanel === 'bills' && (
+            <Card>
+              <CardHeader
+                title="Pengingat Tagihan Rutin"
+                subtitle="Tagihan bulanan seperti listrik, air, atau sewa."
+                action={
+                  <div className="flex items-center gap-2">
+                    <Link
+                      to="/planning"
+                      className="text-xs font-semibold text-[#D21624] hover:underline"
+                    >
+                      Kelola
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setActivePanel(null)}
+                      className="p-1 rounded-lg hover:bg-[#EFE8DE] text-[#111111]/60 cursor-pointer"
+                      aria-label="Tutup panel"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                }
+              />
+
+              <div className="mt-4">
+                {!bills.length ? (
+                  <div className="rounded-xl bg-[#EFE8DE] border border-dashed border-[#D7CEC0] p-4 text-center">
+                    <BellRing className="w-5 h-5 text-[#D21624] mx-auto mb-1.5" />
+                    <p className="text-xs text-slate-500">
+                      Belum ada tagihan rutin aktif.{' '}
+                      <Link to="/planning" className="text-[#D21624] font-semibold hover:underline">
+                        Tambahkan sekarang
+                      </Link>
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {bills.slice(0, 4).map((bill) => (
+                      <div
+                        key={bill.id}
+                        className="rounded-xl bg-[#EFE8DE] border border-[#D7CEC0] px-3.5 py-2.5 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[#111111] truncate">
+                            {bill.title}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            Jatuh tempo tgl {bill.due_day} tiap bulan
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-xs font-semibold text-[#111111] tabular-nums">
+                            {formatIDR(bill.amount)}
+                          </p>
+                          <Badge
+                            tone={
+                              bill.urgency === 'soon'
+                                ? 'amber'
+                                : bill.urgency === 'passed'
+                                  ? 'rose'
+                                  : 'emerald'
+                            }
+                            className="mt-0.5"
+                          >
+                            {bill.urgency === 'soon'
+                              ? `${bill.days_until_due} hari lagi`
+                              : bill.urgency === 'passed'
+                                ? 'Sudah lewat'
+                                : 'Terjadwal'}
+                          </Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
+
+          {/* Recent Transactions (shown when 'transactions' selected) */}
+          {activePanel === 'transactions' && (
+            <Card padding="p-0">
+              <div className="p-5 pb-3 flex items-center justify-between border-b border-[#EFE8DE]">
                 <div>
-                  <h2 className="text-base font-semibold text-[#151719]">Transaksi Terakhir</h2>
+                  <h2 className="text-base font-semibold text-[#111111]">Transaksi Terakhir</h2>
                   <p className="text-xs text-slate-500 mt-0.5">
                     6 aktivitas kas masuk, keluar, dan transfer terbaru.
                   </p>
                 </div>
-                <Link
-                  to="/transactions"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#E04F25] hover:underline"
-                >
-                  Lihat Semua <ArrowUpRight className="w-3.5 h-3.5" />
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link
+                    to="/transactions"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#D21624] hover:underline"
+                  >
+                    Lihat Semua <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setActivePanel(null)}
+                    className="p-1 rounded-lg hover:bg-[#EFE8DE] text-[#111111]/60 cursor-pointer"
+                    aria-label="Tutup panel"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
               {!recentTx.length ? (
@@ -892,11 +1088,11 @@ export default function DashboardPage() {
                   onAction={() => navigate('/transactions?action=new')}
                 />
               ) : (
-                <div className="divide-y divide-[#F3EEE3]">
+                <div className="divide-y divide-[#E4DACB]">
                   {recentTx.map((tx) => (
                     <div
                       key={tx.id}
-                      className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-[#FBF8F1] transition-colors"
+                      className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-[#EFE8DE] transition-colors"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
@@ -911,7 +1107,7 @@ export default function DashboardPage() {
                           >
                             {tx.type === 'in' ? 'Masuk' : tx.type === 'out' ? 'Keluar' : 'Transfer'}
                           </Badge>
-                          <p className="font-semibold text-sm text-[#151719] truncate">
+                          <p className="font-semibold text-sm text-[#111111] truncate">
                             {tx.description || tx.category_name || 'Transaksi Kas'}
                           </p>
                         </div>
@@ -937,112 +1133,54 @@ export default function DashboardPage() {
                 </div>
               )}
             </Card>
+          )}
 
-            {/* Right Column: Recurring Bills & Wallets (5 cols) */}
-            <div className="lg:col-span-5 space-y-5">
-              <Card>
-                <CardHeader
-                  title="Pengingat Tagihan Rutin"
-                  subtitle="Tagihan bulanan seperti listrik, air, atau sewa."
-                  action={
-                    <Link
-                      to="/planning"
-                      className="text-xs font-semibold text-[#E04F25] hover:underline"
-                    >
-                      Kelola
-                    </Link>
-                  }
-                />
-
-                <div className="mt-4">
-                  {!bills.length ? (
-                    <div className="rounded-xl bg-[#FBF8F1] border border-dashed border-[#D8D1C4] p-4 text-center">
-                      <BellRing className="w-5 h-5 text-[#E04F25] mx-auto mb-1.5" />
-                      <p className="text-xs text-slate-500">
-                        Belum ada tagihan rutin aktif.{' '}
-                        <Link to="/planning" className="text-[#E04F25] font-semibold hover:underline">
-                          Tambahkan sekarang
-                        </Link>
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {bills.slice(0, 4).map((bill) => (
-                        <div
-                          key={bill.id}
-                          className="rounded-xl bg-[#FBF8F1] border border-[#E6E0D4] px-3.5 py-2.5 flex items-center justify-between gap-2"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-[#151719] truncate">
-                              {bill.title}
-                            </p>
-                            <p className="text-[11px] text-slate-500">
-                              Jatuh tempo tgl {bill.due_day} tiap bulan
-                            </p>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <p className="text-xs font-semibold text-[#151719] tabular-nums">
-                              {formatIDR(bill.amount)}
-                            </p>
-                            <Badge
-                              tone={
-                                bill.urgency === 'soon'
-                                  ? 'amber'
-                                  : bill.urgency === 'passed'
-                                    ? 'rose'
-                                    : 'emerald'
-                              }
-                              className="mt-0.5"
-                            >
-                              {bill.urgency === 'soon'
-                                ? `${bill.days_until_due} hari lagi`
-                                : bill.urgency === 'passed'
-                                  ? 'Sudah lewat'
-                                  : 'Terjadwal'}
-                            </Badge>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </Card>
-
-              <Card>
-                <CardHeader
-                  title="Saldo Per Dompet"
-                  subtitle="Klik dompet untuk melihat buku kas & mutasi."
-                  action={
+          {/* Wallets Balance (shown when 'wallets' selected) */}
+          {activePanel === 'wallets' && (
+            <Card>
+              <CardHeader
+                title="Saldo Per Dompet"
+                subtitle="Klik dompet untuk melihat buku kas & mutasi."
+                action={
+                  <div className="flex items-center gap-2">
                     <Link
                       to="/wallets"
-                      className="text-xs font-semibold text-[#E04F25] hover:underline"
+                      className="text-xs font-semibold text-[#D21624] hover:underline"
                     >
                       Kelola
                     </Link>
-                  }
-                />
-                <div className="mt-3 divide-y divide-[#F3EEE3]">
-                  {walletsData.wallets.map((w) => (
-                    <Link
-                      key={w.id}
-                      to={`/wallets/${w.id}`}
-                      className="flex items-center justify-between py-2.5 hover:bg-[#FBF8F1] px-2 -mx-2 rounded-lg transition-colors"
+                    <button
+                      type="button"
+                      onClick={() => setActivePanel(null)}
+                      className="p-1 rounded-lg hover:bg-[#EFE8DE] text-[#111111]/60 cursor-pointer"
+                      aria-label="Tutup panel"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-xs font-semibold text-[#151719] truncate">
-                          {w.name}
-                        </span>
-                        <Badge tone="slate">{w.type}</Badge>
-                      </div>
-                      <span className="text-xs font-bold text-[#151719] tabular-nums">
-                        {formatIDR(w.balance)}
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                }
+              />
+              <div className="mt-3 divide-y divide-[#E4DACB]">
+                {walletsData.wallets.map((w) => (
+                  <Link
+                    key={w.id}
+                    to={`/wallets/${w.id}`}
+                    className="flex items-center justify-between py-2.5 hover:bg-[#EFE8DE] px-2 -mx-2 rounded-lg transition-colors"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-xs font-semibold text-[#111111] truncate">
+                        {w.name}
                       </span>
-                    </Link>
-                  ))}
-                </div>
-              </Card>
-            </div>
-          </div>
+                      <Badge tone="slate">{w.type}</Badge>
+                    </div>
+                    <span className="text-xs font-bold text-[#111111] tabular-nums">
+                      {formatIDR(w.balance)}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </Card>
+          )}
         </>
       )}
     </AppShell>

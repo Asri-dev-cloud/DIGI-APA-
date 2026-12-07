@@ -5,8 +5,8 @@
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #f4f6f9;
-    color: #0f172a;
+    background-color: #EFE8DE;
+    color: #111111;
     -webkit-font-smoothing: antialiased;
   }
 }
@@ -16,13 +16,13 @@
 }
 
 .bg-digi-canvas {
-  background-color: #efeae0;
-  background-image: radial-gradient(#1a1a1a14 1.2px, transparent 1.2px);
+  background-color: #EFE8DE;
+  background-image: radial-gradient(#11111118 1.2px, transparent 1.2px);
   background-size: 22px 22px;
 }
 
 .bg-saas-canvas {
-  background-color: #f7f4ec;
+  background-color: #EFE8DE;
 }
 
 /* Subtle Clean SaaS Scrollbar */
@@ -53,9 +53,11 @@
   body {
     background: #ffffff !important;
   }
+
   .no-print {
     display: none !important;
   }
+
   .print-only-sheet {
     box-shadow: none !important;
     border: none !important;

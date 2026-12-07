@@ -53,7 +53,7 @@ export default function SignInPage() {
         initial={{ opacity: 0, scale: 0.94 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.25 }}
-        className="font-display text-[23px] font-bold text-[#FF6B00] text-center mb-4"
+        className="font-display text-[23px] font-bold text-[#1664B0] text-center mb-4"
       >
         Selamat datang kembali!
       </motion.h1>
@@ -91,7 +91,7 @@ export default function SignInPage() {
           disabled={isSubmitting}
           whileHover={{ scale: isSubmitting ? 1 : 1.015 }}
           whileTap={{ scale: isSubmitting ? 1 : 0.975 }}
-          className="w-full mt-2 rounded-[14px] bg-[#FF6B00] hover:bg-[#E85D00] disabled:opacity-70 text-white font-display font-semibold text-[18px] py-3.5 shadow-[0_6px_18px_-4px_rgba(255,107,0,0.55)] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full mt-2 rounded-[14px] bg-[#1664B0] hover:bg-[#114F8C] disabled:opacity-70 text-white font-display font-semibold text-[18px] py-3.5 shadow-[0_6px_18px_-4px_rgba(255,107,0,0.55)] transition-colors flex items-center justify-center gap-2 cursor-pointer"
         >
           {isSubmitting ? (
             <>
@@ -107,14 +107,14 @@ export default function SignInPage() {
       <div className="mt-5 flex items-center justify-center gap-3 text-[13px]">
         <Link
           to="/forgot-password"
-          className="text-[#5C5750] underline underline-offset-4 hover:text-[#1A1A1A]"
+          className="text-[#5C5750] underline underline-offset-4 hover:text-[#111111]"
         >
           Lupa kata sandi?
         </Link>
         <span className="text-[#B8B0A4]">•</span>
         <Link
           to="/register"
-          className="font-bold text-[#FF6B00] underline underline-offset-4 hover:text-[#1A1A1A]"
+          className="font-bold text-[#1664B0] underline underline-offset-4 hover:text-[#111111]"
         >
           Daftar
         </Link>

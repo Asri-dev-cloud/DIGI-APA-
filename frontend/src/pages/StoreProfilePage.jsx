@@ -91,11 +91,11 @@ export default function StoreProfilePage() {
         {/* Left: Form Identitas Usaha (7 cols) */}
         <Card className="lg:col-span-7 space-y-6" padding="p-5 sm:p-6">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200/70 text-[#E04F25] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#E4EEF8] border border-[#1664B0]/25/70 text-[#D21624] flex items-center justify-center shrink-0">
               <Store className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#151719] tracking-tight">
+              <h2 className="text-base font-bold text-[#111111] tracking-tight">
                 Identitas Usaha
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -105,7 +105,7 @@ export default function StoreProfilePage() {
           </div>
 
           {!isOwner && (
-            <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs font-medium text-amber-800 flex items-center gap-2">
+            <div className="rounded-xl bg-[#FCE8EA] border border-[#D21624]/25 px-4 py-3 text-xs font-medium text-amber-800 flex items-center gap-2">
               <Lock className="w-4 h-4 shrink-0" />
               <span>Hanya Pemilik (Owner) toko yang dapat mengubah profil dan branding usaha.</span>
             </div>
@@ -113,18 +113,18 @@ export default function StoreProfilePage() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Logo Upload Card */}
-            <div className="rounded-2xl bg-[#FBF8F1] border border-[#E6E0D4] p-4 flex flex-col sm:flex-row sm:items-center gap-4">
-              <div className="w-20 h-20 rounded-2xl bg-white border border-[#E6E0D4] shadow-sm flex items-center justify-center overflow-hidden shrink-0">
+            <div className="rounded-2xl bg-[#EFE8DE] border border-[#D7CEC0] p-4 flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="w-20 h-20 rounded-2xl bg-white border border-[#D7CEC0] shadow-sm flex items-center justify-center overflow-hidden shrink-0">
                 {previewLogo ? (
                   <img src={previewLogo} alt="Logo Toko" className="w-full h-full object-cover" />
                 ) : (
-                  <Store className="w-8 h-8 text-[#E04F25]" />
+                  <Store className="w-8 h-8 text-[#D21624]" />
                 )}
               </div>
 
               <div className="flex-1 min-w-0 space-y-2">
                 <div>
-                  <p className="text-xs font-bold text-[#151719]">
+                  <p className="text-xs font-bold text-[#111111]">
                     Logo Usaha (JPG / PNG / WebP)
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
@@ -134,8 +134,8 @@ export default function StoreProfilePage() {
 
                 {isOwner && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <label className="inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-[#F3EEE3] text-[#151719] border border-[#D8D1C4] text-xs font-bold px-3.5 py-1.5 shadow-sm transition-colors cursor-pointer">
-                      <Upload className="w-3.5 h-3.5 text-[#E04F25]" />
+                    <label className="inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-[#E4DACB] text-[#111111] border border-[#D7CEC0] text-xs font-bold px-3.5 py-1.5 shadow-sm transition-colors cursor-pointer">
+                      <Upload className="w-3.5 h-3.5 text-[#D21624]" />
                       <span>{previewLogo ? 'Ganti Logo' : 'Unggah Logo'}</span>
                       <input
                         type="file"
@@ -146,7 +146,7 @@ export default function StoreProfilePage() {
                     </label>
 
                     {logoFile && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 border border-orange-200 text-[#E04F25] text-[11px] font-semibold px-2.5 py-1 max-w-[220px]">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E4EEF8] border border-[#1664B0]/25 text-[#D21624] text-[11px] font-semibold px-2.5 py-1 max-w-[220px]">
                         <span className="truncate">{logoFile.name}</span>
                         <button
                           type="button"
@@ -173,7 +173,7 @@ export default function StoreProfilePage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Contoh: Surabi Hangat Bandung"
-                className="w-full rounded-xl border border-[#E6E0D4] bg-white px-3.5 py-2.5 text-sm text-[#151719] disabled:bg-slate-50 focus:outline-none focus:border-[#E04F25] focus:ring-2 focus:ring-orange-500/15 transition-colors"
+                className="w-full rounded-xl border border-[#D7CEC0] bg-white px-3.5 py-2.5 text-sm text-[#111111] disabled:bg-slate-50 focus:outline-none focus:border-[#D21624] focus:ring-2 focus:ring-[#1664B0]/15 transition-colors"
               />
             </div>
 
@@ -189,7 +189,7 @@ export default function StoreProfilePage() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="081234567890"
-                    className="w-full rounded-xl border border-[#E6E0D4] bg-white pl-10 pr-3.5 py-2.5 text-sm text-[#151719] tabular-nums disabled:bg-slate-50 focus:outline-none focus:border-[#E04F25] focus:ring-2 focus:ring-orange-500/15 transition-colors"
+                    className="w-full rounded-xl border border-[#D7CEC0] bg-white pl-10 pr-3.5 py-2.5 text-sm text-[#111111] tabular-nums disabled:bg-slate-50 focus:outline-none focus:border-[#D21624] focus:ring-2 focus:ring-[#1664B0]/15 transition-colors"
                   />
                 </div>
               </div>
@@ -204,7 +204,7 @@ export default function StoreProfilePage() {
                     disabled={!isOwner}
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value)}
-                    className="w-full rounded-xl border border-[#E6E0D4] bg-white pl-10 pr-3.5 py-2.5 text-sm text-[#151719] uppercase disabled:bg-slate-50 focus:outline-none focus:border-[#E04F25] focus:ring-2 focus:ring-orange-500/15 transition-colors"
+                    className="w-full rounded-xl border border-[#D7CEC0] bg-white pl-10 pr-3.5 py-2.5 text-sm text-[#111111] uppercase disabled:bg-slate-50 focus:outline-none focus:border-[#D21624] focus:ring-2 focus:ring-[#1664B0]/15 transition-colors"
                   />
                 </div>
               </div>
@@ -222,13 +222,13 @@ export default function StoreProfilePage() {
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="Jl. Merdeka No. 10, Bandung"
-                  className="w-full rounded-xl border border-[#E6E0D4] bg-white pl-10 pr-3.5 py-2.5 text-sm text-[#151719] disabled:bg-slate-50 focus:outline-none focus:border-[#E04F25] focus:ring-2 focus:ring-orange-500/15 transition-colors"
+                  className="w-full rounded-xl border border-[#D7CEC0] bg-white pl-10 pr-3.5 py-2.5 text-sm text-[#111111] disabled:bg-slate-50 focus:outline-none focus:border-[#D21624] focus:ring-2 focus:ring-[#1664B0]/15 transition-colors"
                 />
               </div>
             </div>
 
             {isOwner && (
-              <div className="pt-2 border-t border-[#E6E0D4] flex flex-wrap items-center justify-between gap-3">
+              <div className="pt-2 border-t border-[#D7CEC0] flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[11px] text-slate-500">
                   Perubahan langsung diterapkan ke sidebar & dokumen cetak.
                 </p>
@@ -245,7 +245,7 @@ export default function StoreProfilePage() {
           {/* Dark Store Identity Card */}
           <Card variant="dark" padding="p-5" className="relative overflow-hidden">
             <div className="flex items-center justify-between gap-2 mb-4">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#F2B705]">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#1664B0]">
                 <Eye className="w-3.5 h-3.5" />
                 Pratinjau Identitas Toko
               </span>
@@ -259,10 +259,10 @@ export default function StoreProfilePage() {
                 <img
                   src={previewLogo}
                   alt={name || 'Logo Toko'}
-                  className="w-14 h-14 rounded-full bg-white object-cover border-2 border-[#F2B705]/60 shrink-0 shadow-md"
+                  className="w-14 h-14 rounded-full bg-white object-cover border-2 border-[#1664B0]/60 shrink-0 shadow-md"
                 />
               ) : (
-                <div className="w-14 h-14 rounded-full bg-[#F2B705] text-[#151719] flex items-center justify-center text-xl font-extrabold shrink-0">
+                <div className="w-14 h-14 rounded-full bg-[#1664B0] text-[#EFE8DE] flex items-center justify-center text-xl font-extrabold shrink-0">
                   {(name || 'K').trim().charAt(0).toUpperCase()}
                 </div>
               )}
@@ -271,7 +271,7 @@ export default function StoreProfilePage() {
                 <p className="text-base font-bold text-white truncate">
                   {name || 'Nama Toko Anda'}
                 </p>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#F2B705] mt-0.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#1664B0] mt-0.5">
                   Manajemen Kas
                 </p>
                 <p className="text-xs text-slate-300 truncate mt-1">
@@ -282,20 +282,20 @@ export default function StoreProfilePage() {
           </Card>
 
           {/* Live Letterhead Preview */}
-          <Card className="bg-[#FBF8F1] space-y-4" padding="p-5">
+          <Card className="bg-[#EFE8DE] space-y-4" padding="p-5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#E04F25]" />
-                <h3 className="text-sm font-bold text-[#151719]">
+                <FileText className="w-4 h-4 text-[#D21624]" />
+                <h3 className="text-sm font-bold text-[#111111]">
                   Pratinjau Kop Surat & Nota
                 </h3>
               </div>
               <span className="text-[11px] font-semibold text-slate-500">Live</span>
             </div>
 
-            <div className="rounded-xl bg-white border border-[#E6E0D4] p-4 shadow-sm space-y-3">
-              <div className="flex items-center gap-3 pb-3 border-b-2 border-[#151719]">
-                <div className="w-11 h-11 rounded-lg bg-[#FBF8F1] border border-[#E6E0D4] flex items-center justify-center overflow-hidden shrink-0">
+            <div className="rounded-xl bg-white border border-[#D7CEC0] p-4 shadow-sm space-y-3">
+              <div className="flex items-center gap-3 pb-3 border-b-2 border-[#111111]">
+                <div className="w-11 h-11 rounded-lg bg-[#EFE8DE] border border-[#D7CEC0] flex items-center justify-center overflow-hidden shrink-0">
                   {previewLogo ? (
                     <img
                       src={previewLogo}
@@ -303,11 +303,11 @@ export default function StoreProfilePage() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <Store className="w-5 h-5 text-[#E04F25]" />
+                    <Store className="w-5 h-5 text-[#D21624]" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-extrabold text-[#151719] truncate">
+                  <p className="text-sm font-extrabold text-[#111111] truncate">
                     {name || 'Nama Usaha Anda'}
                   </p>
                   <p className="text-[11px] text-slate-500 truncate">
@@ -328,8 +328,8 @@ export default function StoreProfilePage() {
             {/* Completeness Checklist */}
             <div className="pt-1 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-[#151719]">Kelengkapan Profil</span>
-                <span className="font-bold text-[#E04F25] tabular-nums">
+                <span className="font-bold text-[#111111]">Kelengkapan Profil</span>
+                <span className="font-bold text-[#D21624] tabular-nums">
                   {completedCount}/{completenessItems.length} Lengkap
                 </span>
               </div>
@@ -340,7 +340,7 @@ export default function StoreProfilePage() {
                     className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium border ${
                       item.done
                         ? 'bg-emerald-50/70 border-emerald-200/80 text-emerald-800'
-                        : 'bg-white border-[#E6E0D4] text-slate-500'
+                        : 'bg-white border-[#D7CEC0] text-slate-500'
                     }`}
                   >
                     {item.done ? (

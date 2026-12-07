@@ -129,8 +129,8 @@ function ArticulatedHand({ x, y, rotate = 0, flip = false, pose = 'open', isOutl
         {isOutline ? (
           <path
             d={d}
-            fill="#241207"
-            stroke="#241207"
+            fill="#111111"
+            stroke="#111111"
             strokeWidth="4.8"
             strokeLinejoin="round"
           />
@@ -157,7 +157,7 @@ function TiltedGoldCoin({ cx, cy, scale = 1, tilt = -22, delay = 0 }) {
           rx="11"
           ry="13.5"
           fill="#C27D08"
-          stroke="#241207"
+          stroke="#111111"
           strokeWidth="2.2"
         />
         {/* Bright gold coin face */}
@@ -166,8 +166,8 @@ function TiltedGoldCoin({ cx, cy, scale = 1, tilt = -22, delay = 0 }) {
           cy="0"
           rx="11"
           ry="13.5"
-          fill="#F5C43D"
-          stroke="#241207"
+          fill="#1664B0"
+          stroke="#111111"
           strokeWidth="2.2"
         />
         {/* Inner milled rim */}
@@ -190,7 +190,7 @@ function TiltedGoldCoin({ cx, cy, scale = 1, tilt = -22, delay = 0 }) {
         <path
           d="M -5 -7.5 C -6.5 -4, -6.5 1, -5 4.5"
           fill="none"
-          stroke="#FFF6C7"
+          stroke="#E4EEF8"
           strokeWidth="1.6"
           strokeLinecap="round"
           opacity="0.85"
@@ -211,12 +211,12 @@ function CartoonEye({ cx, cy, clipId, pupilX, pupilY, isClosed }) {
             rx="8.8"
             ry="10.6"
             fill="#FFFFFF"
-            stroke="#241207"
+            stroke="#111111"
             strokeWidth="2.3"
           />
           <g clipPath={`url(#${clipId})`}>
             <motion.g style={{ x: pupilX, y: pupilY }}>
-              <circle cx={cx} cy={cy + 0.4} r="5" fill="#181412" />
+              <circle cx={cx} cy={cy + 0.4} r="5" fill="#111111" />
               <circle cx={cx - 1.8} cy={cy - 2} r="1.8" fill="#FFFFFF" />
             </motion.g>
           </g>
@@ -225,7 +225,7 @@ function CartoonEye({ cx, cy, clipId, pupilX, pupilY, isClosed }) {
         <path
           d={`M ${cx - 8} ${cy + 1} Q ${cx} ${cy + 7.5} ${cx + 8} ${cy + 1}`}
           fill="none"
-          stroke="#241207"
+          stroke="#111111"
           strokeWidth="2.6"
           strokeLinecap="round"
         />
@@ -352,7 +352,7 @@ export default function DigiMascot({
           initial={false}
           d={pathD}
           fill="none"
-          stroke="#241207"
+          stroke="#111111"
           strokeWidth="12.6"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -410,7 +410,7 @@ export default function DigiMascot({
       >
         <defs>
           <linearGradient id={headerGradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#FBF1E0" />
+            <stop offset="0%" stopColor="#E4EEF8" />
             <stop offset="100%" stopColor="#F5DCBA" />
           </linearGradient>
 
@@ -441,7 +441,7 @@ export default function DigiMascot({
         </defs>
 
         {/* Clean plain light cream canvas matching the auth form */}
-        <rect x="0" y="0" width="420" height="314" fill="#FDFBF7" />
+        <rect x="0" y="0" width="420" height="314" fill="#EFE8DE" />
 
         {/* Warm Textured Curved Header Backdrop with g1.png */}
         {showCurvedHeader && (
@@ -454,19 +454,19 @@ export default function DigiMascot({
               height="205"
               preserveAspectRatio="xMidYMid slice"
             />
-            <rect x="0" y="0" width="420" height="205" fill="#14100C" opacity="0.58" />
+            <rect x="0" y="0" width="420" height="205" fill="#111111" opacity="0.58" />
 
             {/* Subtle warm marigold ribbon band above the bottom curve */}
             <path
               d="M 0 144 Q 210 192 420 144 L 420 156 Q 210 204 0 156 Z"
-              fill="#F2B705"
+              fill="#1664B0"
               opacity="0.28"
             />
 
             {/* Tasteful monochrome UMKM finance line-art motifs on flanks */}
             <g
               fill="none"
-              stroke="#FFF3E8"
+              stroke="#E4EEF8"
               strokeWidth="1.65"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -488,7 +488,7 @@ export default function DigiMascot({
                   x="0"
                   y="3.5"
                   textAnchor="middle"
-                  fill="#FFF3E8"
+                  fill="#E4EEF8"
                   stroke="none"
                   style={{
                     fontFamily: '"Plus Jakarta Sans", sans-serif',
@@ -524,7 +524,7 @@ export default function DigiMascot({
           <path
             d="M 0 154 Q 210 202 420 154"
             fill="none"
-            stroke="#FF6B00"
+            stroke="#1664B0"
             strokeWidth="3"
             strokeLinecap="round"
           />
@@ -535,7 +535,7 @@ export default function DigiMascot({
           x="210"
           y="48"
           textAnchor="middle"
-          fill={showCurvedHeader ? '#FDFBF7' : '#151719'}
+          fill={showCurvedHeader ? '#EFE8DE' : '#111111'}
           style={{
             fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
             fontSize: '36px',
@@ -545,12 +545,12 @@ export default function DigiMascot({
         >
           KasUs
         </text>
-        <rect x="197" y="56" width="26" height="3" rx="1.5" fill="#FF6B00" />
+        <rect x="197" y="56" width="26" height="3" rx="1.5" fill="#1664B0" />
         <text
           x="210"
           y="75"
           textAnchor="middle"
-          fill={showCurvedHeader ? '#FFF3E8' : '#5C5750'}
+          fill={showCurvedHeader ? '#E4EEF8' : '#5C5750'}
           style={{
             fontFamily: '"Plus Jakarta Sans", sans-serif',
             fontSize: '12px',
@@ -563,7 +563,7 @@ export default function DigiMascot({
           x="210"
           y="91"
           textAnchor="middle"
-          fill={showCurvedHeader ? '#FFF3E8' : '#7A746B'}
+          fill={showCurvedHeader ? '#E4EEF8' : '#7A746B'}
           opacity={showCurvedHeader ? '0.85' : '1'}
           style={{
             fontFamily: '"Plus Jakarta Sans", sans-serif',
@@ -575,7 +575,7 @@ export default function DigiMascot({
         </text>
 
         {/* Ground Shadow */}
-        <ellipse cx="206" cy="294" rx="56" ry="6.5" fill="#1E293B" opacity="0.12" />
+        <ellipse cx="206" cy="294" rx="56" ry="6.5" fill="#111111" opacity="0.12" />
 
         {/* Subtle 3D Tilted Gold Coins Framing Mascot */}
         <TiltedGoldCoin cx={62} cy={156} scale={0.95} tilt={-28} delay={0} />
@@ -608,14 +608,14 @@ export default function DigiMascot({
               }}
               style={{ transformOrigin: '314px 116px' }}
             >
-              <circle cx="290" cy="142" r="3" fill="#FFFDF9" stroke="#241207" strokeWidth="2" />
-              <circle cx="299" cy="132" r="4.5" fill="#FFFDF9" stroke="#241207" strokeWidth="2" />
-              <circle cx="314" cy="116" r="13" fill="#F5C43D" stroke="#241207" strokeWidth="2.4" />
+              <circle cx="290" cy="142" r="3" fill="#EFE8DE" stroke="#111111" strokeWidth="2" />
+              <circle cx="299" cy="132" r="4.5" fill="#EFE8DE" stroke="#111111" strokeWidth="2" />
+              <circle cx="314" cy="116" r="13" fill="#1664B0" stroke="#111111" strokeWidth="2.4" />
               <text
                 x="314"
                 y="121.5"
                 textAnchor="middle"
-                fill="#241207"
+                fill="#111111"
                 style={{
                   fontFamily: '"Plus Jakarta Sans", sans-serif',
                   fontSize: '15px',
@@ -637,7 +637,7 @@ export default function DigiMascot({
             <path
               d="M 188 232 L 188 286 C 188 290, 185 292, 180 292 L 164 292 C 158 292, 155 289, 156 285 C 157 281, 163 279, 175 279 L 175 231 Z"
               fill="#964C22"
-              stroke="#241207"
+              stroke="#111111"
               strokeWidth="2.5"
               strokeLinejoin="round"
             />
@@ -654,7 +654,7 @@ export default function DigiMascot({
             <path
               d="M 220 235 L 220 288 C 220 292, 223 294, 228 294 L 244 294 C 250 294, 253 291, 252 287 C 251 283, 245 281, 233 281 L 233 236 Z"
               fill="#964C22"
-              stroke="#241207"
+              stroke="#111111"
               strokeWidth="2.5"
               strokeLinejoin="round"
             />
@@ -673,7 +673,7 @@ export default function DigiMascot({
             <path
               d={walletBackPath}
               fill="#6E3210"
-              stroke="#241207"
+              stroke="#111111"
               strokeWidth="2.5"
               strokeLinejoin="round"
             />
@@ -681,7 +681,7 @@ export default function DigiMascot({
             <path
               d="M 269 148 L 269 232"
               fill="none"
-              stroke="#241207"
+              stroke="#111111"
               strokeWidth="2.1"
               strokeLinecap="round"
             />
@@ -689,7 +689,7 @@ export default function DigiMascot({
             <path
               d="M 152 148 L 170 136 L 268 144 L 253 156 Z"
               fill="#411C07"
-              stroke="#241207"
+              stroke="#111111"
               strokeWidth="2.2"
               strokeLinejoin="round"
             />
@@ -719,7 +719,7 @@ export default function DigiMascot({
                   <path
                     d={billPath}
                     fill={bill.fill}
-                    stroke="#241207"
+                    stroke="#111111"
                     strokeWidth="2.2"
                     strokeLinejoin="round"
                   />
@@ -844,7 +844,7 @@ export default function DigiMascot({
           <path
             d={walletFrontPath}
             fill="none"
-            stroke="#241207"
+            stroke="#111111"
             strokeWidth="2.5"
             strokeLinejoin="round"
           />
@@ -859,7 +859,7 @@ export default function DigiMascot({
             <path
               d={claspPath}
               fill="#8B431B"
-              stroke="#241207"
+              stroke="#111111"
               strokeWidth="2.4"
               strokeLinejoin="round"
             />
@@ -876,16 +876,16 @@ export default function DigiMascot({
               cx="246"
               cy="198.5"
               r="5.6"
-              fill="#F5C43D"
-              stroke="#241207"
+              fill="#1664B0"
+              stroke="#111111"
               strokeWidth="2"
             />
-            <circle cx="244.4" cy="196.8" r="1.4" fill="#FFF7CC" />
+            <circle cx="244.4" cy="196.8" r="1.4" fill="#E4EEF8" />
           </g>
 
           {/* Soft Executive Cheek Shading */}
-          <ellipse cx="171" cy="200" rx="6" ry="3.2" fill="#E87461" opacity="0.45" />
-          <ellipse cx="229" cy="202" rx="6" ry="3.2" fill="#E87461" opacity="0.45" />
+          <ellipse cx="171" cy="200" rx="6" ry="3.2" fill="#D21624" opacity="0.45" />
+          <ellipse cx="229" cy="202" rx="6" ry="3.2" fill="#D21624" opacity="0.45" />
 
           {/* Poised Expressive Eyebrows */}
           <motion.path
@@ -901,7 +901,7 @@ export default function DigiMascot({
                       : 'M 181 172 Q 188 168 195 172',
             }}
             fill="none"
-            stroke="#241207"
+            stroke="#111111"
             strokeWidth="2.3"
             strokeLinecap="round"
             transition={LIMB_TRANSITION}
@@ -919,7 +919,7 @@ export default function DigiMascot({
                       : 'M 208 173 Q 215 169 222 173',
             }}
             fill="none"
-            stroke="#241207"
+            stroke="#111111"
             strokeWidth="2.3"
             strokeLinecap="round"
             transition={LIMB_TRANSITION}
@@ -948,7 +948,7 @@ export default function DigiMascot({
             initial={false}
             d={MOUTH_PATHS[mouthKey]}
             fill="none"
-            stroke="#241207"
+            stroke="#111111"
             strokeWidth="2.4"
             strokeLinecap="round"
             strokeLinejoin="round"

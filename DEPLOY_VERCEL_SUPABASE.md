@@ -1,4 +1,4 @@
-# Panduan Deploy ke Supabase & Vercel
+-# Panduan Deploy ke Supabase & Vercel
 
 Panduan singkat untuk men-deploy aplikasi **Digi Karya UMKM (Frontend + Backend)** menggunakan **Supabase** (Database PostgreSQL & Storage) dan **Vercel** (Hosting Frontend + Serverless API).
 

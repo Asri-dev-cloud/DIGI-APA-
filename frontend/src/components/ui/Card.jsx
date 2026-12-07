@@ -6,19 +6,18 @@ export const Card = forwardRef(function Card(
 ) {
   const surfaceClass =
     variant === 'dark'
-      ? 'bg-[#151719] border border-[#151719] text-white'
-      : 'bg-white border border-[#E6E0D4]';
+      ? 'bg-[#111111] border border-[#111111] text-[#EFE8DE]'
+      : 'bg-white/95 backdrop-blur-sm border border-[#111111]/[0.08]';
 
   return (
     <div
       ref={ref}
-      className={`${surfaceClass} rounded-xl shadow-sm ${
-        hover
-          ? variant === 'dark'
-            ? 'transition-all duration-150 hover:shadow-md'
-            : 'transition-all duration-150 hover:border-[#D3CBB8] hover:shadow-md'
-          : ''
-      } ${padding} ${className}`}
+      className={`${surfaceClass} rounded-[22px] shadow-[0_6px_24px_-8px_rgba(17,17,17,0.07)] ${hover
+        ? variant === 'dark'
+          ? 'transition-all duration-200 hover:shadow-[0_12px_30px_-8px_rgba(17,17,17,0.22)]'
+          : 'transition-all duration-200 hover:border-[#1664B0]/35 hover:shadow-[0_12px_28px_-8px_rgba(22,100,176,0.14)]'
+        : ''
+        } ${padding} ${className}`}
       {...rest}
     >
       {children}

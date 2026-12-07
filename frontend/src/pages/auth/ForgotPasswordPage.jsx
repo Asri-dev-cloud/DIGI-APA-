@@ -85,7 +85,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className="pt-0.5">
       <div className="text-center mb-5">
-        <h1 className="font-display text-[23px] font-bold text-[#FF6B00]">
+        <h1 className="font-display text-[23px] font-bold text-[#1664B0]">
           Pemulihan Kata Sandi
         </h1>
         <p className="text-[13px] text-[#5C5750] mt-1">
@@ -119,7 +119,7 @@ export default function ForgotPasswordPage() {
               disabled={isSubmitting}
               whileHover={{ scale: isSubmitting ? 1 : 1.015 }}
               whileTap={{ scale: isSubmitting ? 1 : 0.975 }}
-              className="w-full rounded-[14px] bg-[#FF6B00] hover:bg-[#E85D00] text-white font-display font-semibold text-[18px] py-3.5 shadow-[0_6px_18px_-4px_rgba(255,107,0,0.55)] flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full rounded-[14px] bg-[#1664B0] hover:bg-[#114F8C] text-white font-display font-semibold text-[18px] py-3.5 shadow-[0_6px_18px_-4px_rgba(255,107,0,0.55)] flex items-center justify-center gap-2 cursor-pointer"
             >
               {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Pulihkan Kata Sandi'}
             </motion.button>
@@ -131,8 +131,8 @@ export default function ForgotPasswordPage() {
             animate={{ opacity: 1, y: 0 }}
             className="space-y-3.5"
           >
-            <div className="rounded-[14px] bg-[#FFF4EB] border border-[#FF6B00]/40 p-3 text-xs text-[#1A1A1A] flex items-start gap-2.5">
-              <MailCheck className="w-4 h-4 text-[#FF6B00] shrink-0 mt-0.5" />
+            <div className="rounded-[14px] bg-[#E4EEF8] border border-[#1664B0]/40 p-3 text-xs text-[#111111] flex items-start gap-2.5">
+              <MailCheck className="w-4 h-4 text-[#1664B0] shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">Kode verifikasi telah dibuat!</p>
                 {devResetCode && (
@@ -185,7 +185,7 @@ export default function ForgotPasswordPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full rounded-[14px] bg-[#1A1A1A] text-white font-display font-semibold py-3.5 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full rounded-[14px] bg-[#111111] text-white font-display font-semibold py-3.5 flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isSubmitting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -202,11 +202,11 @@ export default function ForgotPasswordPage() {
       </AnimatePresence>
 
       <div className="mt-5 flex items-center justify-center gap-3 text-[13px]">
-        <Link to="/login" className="text-[#5C5750] underline underline-offset-4 hover:text-[#1A1A1A]">
+        <Link to="/login" className="text-[#5C5750] underline underline-offset-4 hover:text-[#111111]">
           Masuk
         </Link>
         <span className="text-[#B8B0A4]">•</span>
-        <Link to="/register" className="font-bold text-[#FF6B00] underline underline-offset-4 hover:text-[#1A1A1A]">
+        <Link to="/register" className="font-bold text-[#1664B0] underline underline-offset-4 hover:text-[#111111]">
           Daftar
         </Link>
       </div>

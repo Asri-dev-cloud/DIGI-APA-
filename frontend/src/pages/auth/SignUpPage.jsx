@@ -135,7 +135,7 @@ export default function SignUpPage() {
           disabled={isSubmitting}
           whileHover={{ scale: isSubmitting ? 1 : 1.015 }}
           whileTap={{ scale: isSubmitting ? 1 : 0.975 }}
-          className="w-full mt-2 rounded-[14px] bg-[#FF6B00] hover:bg-[#E85D00] disabled:opacity-70 text-white font-display font-semibold text-[18px] py-3.5 shadow-[0_6px_18px_-4px_rgba(255,107,0,0.55)] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full mt-2 rounded-[14px] bg-[#1664B0] hover:bg-[#114F8C] disabled:opacity-70 text-white font-display font-semibold text-[18px] py-3.5 shadow-[0_6px_18px_-4px_rgba(255,107,0,0.55)] transition-colors flex items-center justify-center gap-2 cursor-pointer"
         >
           {isSubmitting ? (
             <>
@@ -156,7 +156,7 @@ export default function SignUpPage() {
             onClick={() =>
               toast.info('Syarat & Ketentuan KasUs: Gunakan platform secara positif & legal.')
             }
-            className="underline text-[#1A1A1A] font-medium hover:text-[#FF6B00]"
+            className="underline text-[#111111] font-medium hover:text-[#1664B0]"
           >
             Syarat &amp; Ketentuan
           </button>{' '}
@@ -166,7 +166,7 @@ export default function SignUpPage() {
             onClick={() =>
               toast.info('Kebijakan Privasi KasUs: Data akun Anda dienkripsi dengan aman.')
             }
-            className="underline text-[#1A1A1A] font-medium hover:text-[#FF6B00]"
+            className="underline text-[#111111] font-medium hover:text-[#1664B0]"
           >
             Kebijakan Privasi
           </button>
@@ -176,7 +176,7 @@ export default function SignUpPage() {
           Sudah punya akun?{' '}
           <Link
             to="/login"
-            className="font-bold text-[#FF6B00] underline underline-offset-4 hover:text-[#1A1A1A]"
+            className="font-bold text-[#1664B0] underline underline-offset-4 hover:text-[#111111]"
           >
             Masuk
           </Link>

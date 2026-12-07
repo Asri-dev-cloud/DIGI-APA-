@@ -133,7 +133,7 @@ export default function ReportsPage() {
               <select
                 value={month}
                 onChange={(e) => setMonth(Number(e.target.value))}
-                className="rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-orange-500"
+                className="rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1664B0]"
               >
                 {MONTH_OPTIONS.map((mName, idx) => (
                   <option key={idx + 1} value={idx + 1}>
@@ -145,7 +145,7 @@ export default function ReportsPage() {
                 type="number"
                 value={year}
                 onChange={(e) => setYear(Number(e.target.value))}
-                className="w-20 rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 tabular-nums focus:outline-none focus:border-orange-500"
+                className="w-20 rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 tabular-nums focus:outline-none focus:border-[#1664B0]"
               />
             </>
           )}
@@ -175,7 +175,7 @@ export default function ReportsPage() {
     >
       {/* Report Type Tabs */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap rounded-full bg-[#FBF8F1] border border-[#E6E0D4] p-1 shadow-sm gap-1">
+        <div className="inline-flex flex-wrap rounded-full bg-[#EFE8DE] border border-[#D7CEC0] p-1 shadow-sm gap-1">
           {REPORT_TABS.map((t) => (
             <button
               key={t.id}
@@ -183,8 +183,8 @@ export default function ReportsPage() {
               onClick={() => setActiveTab(t.id)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                 activeTab === t.id
-                  ? 'bg-[#151719] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-[#151719] hover:bg-white/70'
+                  ? 'bg-[#111111] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-[#111111] hover:bg-white/70'
               }`}
             >
               {t.label}
@@ -196,7 +196,7 @@ export default function ReportsPage() {
           <select
             value={ledgerCategoryId}
             onChange={(e) => setLedgerCategoryId(e.target.value)}
-            className="rounded-full border border-[#E6E0D4] bg-white px-3.5 py-2 text-xs font-semibold text-[#151719] focus:outline-none focus:border-[#E04F25]"
+            className="rounded-full border border-[#D7CEC0] bg-white px-3.5 py-2 text-xs font-semibold text-[#111111] focus:outline-none focus:border-[#D21624]"
           >
             <option value="">Semua Kategori</option>
             {ledgerData.categories.map((c) => (
@@ -210,14 +210,14 @@ export default function ReportsPage() {
 
       {loading ? (
         <Card className="py-16 flex items-center justify-center gap-2.5">
-          <Loader2 className="w-5 h-5 animate-spin text-orange-500" />
+          <Loader2 className="w-5 h-5 animate-spin text-[#1664B0]" />
           <span className="text-sm font-medium text-slate-600">Menyusun dokumen laporan...</span>
         </Card>
       ) : (
         /* Official A4 Paper Preview */
-        <div className="print-only-sheet max-w-[840px] mx-auto bg-white border border-[#E6E0D4] rounded-2xl shadow-sm p-4 sm:p-8 space-y-6 sm:space-y-7">
+        <div className="print-only-sheet max-w-[840px] mx-auto bg-white border border-[#D7CEC0] rounded-2xl shadow-sm p-4 sm:p-8 space-y-6 sm:space-y-7">
           {/* Kop Surat Resmi */}
-          <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b-2 border-[#151719]">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b-2 border-[#111111]">
             <div className="flex items-center gap-4">
               {logoSrc ? (
                 <img
@@ -226,7 +226,7 @@ export default function ReportsPage() {
                   className="w-14 h-14 rounded-xl object-cover border border-slate-200"
                 />
               ) : (
-                <div className="w-12 h-12 rounded-xl bg-orange-500 text-white font-bold text-lg flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-[#1664B0] text-white font-bold text-lg flex items-center justify-center shrink-0">
                   {(activeStore?.name || 'K').charAt(0).toUpperCase()}
                 </div>
               )}
@@ -241,7 +241,7 @@ export default function ReportsPage() {
             </div>
 
             <div className="text-left sm:text-right">
-              <p className="text-xs font-bold uppercase tracking-wider text-orange-600">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#1664B0]">
                 {reportDocTitle}
               </p>
               <p className="text-xs font-medium text-slate-500 mt-1">{periodSubtitle}</p>
@@ -252,7 +252,7 @@ export default function ReportsPage() {
           {activeTab === 'profit-loss' && plData && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="rounded-xl bg-[#FBF8F1] border border-[#E6E0D4] p-4">
+                <div className="rounded-xl bg-[#EFE8DE] border border-[#D7CEC0] p-4">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Total Pendapatan
                   </p>
@@ -260,7 +260,7 @@ export default function ReportsPage() {
                     {formatIDR(plData.summary.totalIncome)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#FBF8F1] border border-[#E6E0D4] p-4">
+                <div className="rounded-xl bg-[#EFE8DE] border border-[#D7CEC0] p-4">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Total Pengeluaran
                   </p>
@@ -268,9 +268,9 @@ export default function ReportsPage() {
                     {formatIDR(plData.summary.totalExpense)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#151719] text-white p-4">
+                <div className="rounded-xl bg-[#111111] text-white p-4">
                   <div className="flex items-center gap-1.5">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#F2B705]">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#1664B0]">
                       Laba / Rugi Bersih
                     </p>
                     <InfoTooltip
@@ -363,9 +363,9 @@ export default function ReportsPage() {
                     {formatIDR(cfData.operating.netOperating)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-orange-50/70 border border-orange-200 p-4">
+                <div className="rounded-xl bg-[#E4EEF8]/70 border border-[#1664B0]/25 p-4">
                   <p className="text-xs font-semibold text-slate-800">Saldo Kas Akhir Periode</p>
-                  <p className="text-xl font-bold text-orange-600 tabular-nums mt-1">
+                  <p className="text-xl font-bold text-[#1664B0] tabular-nums mt-1">
                     {formatIDR(cfData.cashPosition.endingCash)}
                   </p>
                 </div>

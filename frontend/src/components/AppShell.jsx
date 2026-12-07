@@ -17,6 +17,7 @@ import {
   X,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getAssetUrl } from '../lib/api';
@@ -26,10 +27,10 @@ function FallbackStoreMark({ size = 'md' }) {
   const dims = size === 'lg' ? 'w-16 h-16 text-2xl' : 'w-9 h-9 text-base';
   return (
     <div
-      className={`${dims} rounded-full bg-[#F2B705] text-[#151719] flex items-center justify-center shrink-0 shadow-md font-display font-extrabold relative`}
+      className={`${dims} rounded-full bg-[#1664B0] text-[#EFE8DE] flex items-center justify-center shrink-0 shadow-md font-display font-extrabold relative`}
     >
       K
-      <span className="w-3 h-3 rounded-full bg-[#E04F25] border-2 border-[#151719] absolute top-0 right-0" />
+      <span className="w-3 h-3 rounded-full bg-[#D21624] border-2 border-[#111111] absolute top-0 right-0" />
     </div>
   );
 }
@@ -100,7 +101,7 @@ export default function AppShell({ title, subtitle, actions, hero, children }) {
   };
 
   const renderSidebarContent = (isCollapsed = false, isDesktop = false) => (
-    <div className="h-full flex flex-col justify-between bg-[#151719] text-white select-none">
+    <div className="h-full flex flex-col justify-between bg-[#111111] text-white select-none">
       {/* Brand Header */}
       {isCollapsed ? (
         <div className="px-3 h-16 border-b border-white/10 flex items-center justify-center shrink-0">
@@ -139,7 +140,7 @@ export default function AppShell({ title, subtitle, actions, hero, children }) {
             <span className="font-display text-[17px] font-bold tracking-tight text-white block truncate">
               {store?.name || 'KasUs'}
             </span>
-            <span className="mt-1 text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#F2B705] block truncate">
+            <span className="mt-1 text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#1664B0] block truncate">
               {store?.business_type || 'Manajemen Kas'}
             </span>
           </div>
@@ -152,7 +153,7 @@ export default function AppShell({ title, subtitle, actions, hero, children }) {
             type="button"
             onClick={() => handleToggleCollapsed(false)}
             title="Perluas sidebar"
-            className="hidden lg:inline-flex p-2 rounded-lg text-slate-400 hover:text-[#F2B705] hover:bg-white/10 transition-colors cursor-pointer"
+            className="hidden lg:inline-flex p-2 rounded-lg text-slate-400 hover:text-[#1664B0] hover:bg-white/10 transition-colors cursor-pointer"
           >
             <PanelLeftOpen className="w-4 h-4" />
           </button>
@@ -165,8 +166,8 @@ export default function AppShell({ title, subtitle, actions, hero, children }) {
         onScroll={
           isDesktop
             ? (e) => {
-                savedSidebarScrollTop = e.currentTarget.scrollTop;
-              }
+              savedSidebarScrollTop = e.currentTarget.scrollTop;
+            }
             : undefined
         }
         className="flex-1 overflow-y-auto px-3 py-4 space-y-5"
@@ -192,23 +193,20 @@ export default function AppShell({ title, subtitle, actions, hero, children }) {
                     title={isCollapsed ? item.label : undefined}
                     onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
-                      `group relative flex items-center ${
-                        isCollapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2.5'
-                      } rounded-xl text-[13px] transition-all duration-150 ${
-                        isActive
-                          ? 'bg-[#F2B705] text-[#151719] font-bold shadow-sm'
-                          : 'text-slate-300 font-medium hover:bg-white/10 hover:text-white'
+                      `group relative flex items-center ${isCollapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2.5'
+                      } rounded-xl text-[13px] transition-all duration-150 ${isActive
+                        ? 'bg-[#1664B0] text-[#EFE8DE] font-bold shadow-sm'
+                        : 'text-slate-300 font-medium hover:bg-white/10 hover:text-white'
                       }`
                     }
                   >
                     {({ isActive }) => (
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Icon
-                          className={`w-[18px] h-[18px] shrink-0 transition-colors ${
-                            isActive
-                              ? 'text-[#151719]'
-                              : 'text-slate-400 group-hover:text-[#F2B705]'
-                          }`}
+                          className={`w-[18px] h-[18px] shrink-0 transition-colors ${isActive
+                              ? 'text-[#111111]'
+                              : 'text-slate-400 group-hover:text-[#1664B0]'
+                            }`}
                         />
                         {!isCollapsed && <span className="truncate">{item.label}</span>}
                       </div>
@@ -225,18 +223,17 @@ export default function AppShell({ title, subtitle, actions, hero, children }) {
       <div className="p-3 border-t border-white/10 space-y-2 shrink-0">
         {!isCollapsed ? (
           <div className="rounded-xl bg-white/5 border border-white/10 p-2.5 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#E04F25] text-white text-xs font-bold flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#D21624] text-white text-xs font-bold flex items-center justify-center shrink-0">
               {userInitial}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1.5">
                 <p className="font-semibold text-xs text-white truncate">{user?.name}</p>
                 <span
-                  className={`rounded-full text-[10px] font-bold px-2 py-0.5 shrink-0 ${
-                    isOwner
-                      ? 'bg-[#F2B705] text-[#151719]'
+                  className={`rounded-full text-[10px] font-bold px-2 py-0.5 shrink-0 ${isOwner
+                      ? 'bg-[#1664B0] text-[#EFE8DE]'
                       : 'bg-white/15 text-slate-200'
-                  }`}
+                    }`}
                 >
                   {isOwner ? 'Pemilik' : 'Staf'}
                 </span>
@@ -247,7 +244,7 @@ export default function AppShell({ title, subtitle, actions, hero, children }) {
         ) : (
           <div
             title={`${user?.name} (${isOwner ? 'Pemilik' : 'Staf'})`}
-            className="w-9 h-9 mx-auto rounded-lg bg-[#E04F25] text-white text-xs font-bold flex items-center justify-center"
+            className="w-9 h-9 mx-auto rounded-lg bg-[#D21624] text-white text-xs font-bold flex items-center justify-center"
           >
             {userInitial}
           </div>
@@ -267,12 +264,20 @@ export default function AppShell({ title, subtitle, actions, hero, children }) {
   );
 
   return (
-    <div className="min-h-screen w-full bg-[#F7F4EC] flex overflow-x-clip">
+    <div className="min-h-screen w-full bg-[#EFE8DE] relative flex overflow-x-clip">
+      {/* Subtle Modern Ambient Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -top-24 right-0 w-[420px] h-[420px] rounded-full bg-[#1664B0]/[0.07] blur-3xl z-0"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed bottom-0 left-1/3 w-[360px] h-[360px] rounded-full bg-[#D21624]/[0.05] blur-3xl z-0"
+      />
       {/* Desktop Sidebar */}
       <aside
-        className={`no-print hidden lg:block shrink-0 self-start bg-[#151719] sticky top-0 h-screen transition-all duration-200 z-20 ${
-          collapsed ? 'w-[74px]' : 'w-[260px]'
-        }`}
+        className={`no-print hidden lg:block shrink-0 self-start bg-[#111111] sticky top-0 h-screen transition-all duration-200 z-20 ${collapsed ? 'w-[74px]' : 'w-[260px]'
+          }`}
       >
         {renderSidebarContent(collapsed, true)}
       </aside>
@@ -288,7 +293,7 @@ export default function AppShell({ title, subtitle, actions, hero, children }) {
             initial={{ x: -260 }}
             animate={{ x: 0 }}
             transition={{ type: 'spring', stiffness: 340, damping: 32 }}
-            className="relative z-10 w-[264px] max-w-[85vw] h-full bg-[#151719] shadow-xl"
+            className="relative z-10 w-[264px] max-w-[85vw] h-full bg-[#111111] shadow-xl"
           >
             <button
               type="button"
@@ -305,24 +310,16 @@ export default function AppShell({ title, subtitle, actions, hero, children }) {
 
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Orange Topbar */}
-        <header className="no-print sticky top-0 z-30 bg-[#FF6B00]/95 backdrop-blur border-b border-[#E85D00]">
+        {/* Clean Airy Topbar */}
+        <header className="no-print sticky top-0 z-30 bg-[#EFE8DE]/85 backdrop-blur-xl border-b border-[#111111]/[0.07]">
           <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label="Buka menu"
-                className="lg:hidden p-2 rounded-lg border border-white/25 bg-white/15 text-white hover:bg-white/25 cursor-pointer shrink-0"
-              >
-                <Menu className="w-4 h-4" />
-              </button>
               <div className="min-w-0 flex-1">
-                <h1 className="text-base sm:text-xl font-bold text-white tracking-tight truncate">
+                <h1 className="text-base sm:text-xl font-bold text-[#111111] tracking-tight truncate">
                   {title}
                 </h1>
                 {subtitle && (
-                  <p className="text-[11px] sm:text-xs text-[#FFF3E8]/90 truncate mt-0.5">
+                  <p className="text-[11px] sm:text-xs text-[#111111]/60 truncate mt-0.5">
                     {subtitle}
                   </p>
                 )}
@@ -340,11 +337,103 @@ export default function AppShell({ title, subtitle, actions, hero, children }) {
         {/* Full-bleed Hero / Top Section */}
         {hero}
 
-        {/* Page Content */}
-        <main className="relative z-0 flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+        {/* Page Content (extra bottom padding on mobile for floating bottom nav) */}
+        <main className="relative z-0 flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 lg:pb-8 space-y-4 sm:space-y-6">
           {children}
         </main>
       </div>
+
+      {/* Floating Curved Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Navigasi cepat mobile"
+        className="no-print lg:hidden fixed bottom-3 inset-x-3 z-40 pb-[env(safe-area-inset-bottom)] pointer-events-none"
+      >
+        <div className="relative max-w-md mx-auto pointer-events-auto">
+          {/* Center curved dome behind elevated action button */}
+          <div
+            aria-hidden="true"
+            className="absolute -top-5 left-1/2 -translate-x-1/2 w-[74px] h-[74px] rounded-full bg-[#16181D] border-t border-white/12 shadow-[0_-6px_20px_rgba(17,17,17,0.22)]"
+          />
+
+          {/* Main dark floating pill */}
+          <div className="relative grid grid-cols-5 items-end rounded-[28px] bg-[#16181D]/95 backdrop-blur-xl border border-white/10 px-2 pt-2 pb-2.5 shadow-[0_18px_40px_-10px_rgba(17,17,17,0.5)]">
+            {[
+              { to: '/dashboard', label: 'Beranda', icon: LayoutDashboard },
+              { to: '/wallets', label: 'Dompet', icon: Wallet },
+              { to: '/transactions?action=new', label: 'Catat', icon: Plus, isCenter: true },
+              { to: '/debts', label: 'Kasbon', icon: HandCoins },
+              { key: 'menu', label: 'Menu', icon: Menu, isMenu: true },
+            ].map((tab) =>
+              tab.isCenter ? (
+                <NavLink
+                  key={tab.to}
+                  to={tab.to}
+                  className="relative flex flex-col items-center justify-end -mt-8 group"
+                >
+                  <div className="w-[52px] h-[52px] rounded-full bg-gradient-to-br from-[#3B82F6] via-[#2563EB] to-[#1664B0] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(37,99,235,0.6)] ring-4 ring-[#16181D] group-hover:scale-105 group-active:scale-95 transition-transform">
+                    <tab.icon className="w-6 h-6 stroke-[2.5]" />
+                  </div>
+                  <span className="mt-1 text-[10px] font-bold text-white/80 group-hover:text-white tracking-tight">
+                    {tab.label}
+                  </span>
+                </NavLink>
+              ) : tab.isMenu ? (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setMobileMenuOpen(true)}
+                  aria-label="Buka menu"
+                  className={`relative flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
+                    mobileMenuOpen ? 'text-white' : 'text-white/45 hover:text-white/80'
+                  }`}
+                >
+                  <tab.icon
+                    className={`w-[19px] h-[19px] transition-transform ${
+                      mobileMenuOpen ? 'text-white scale-105' : 'text-white/45'
+                    }`}
+                  />
+                  <span className="truncate leading-none">{tab.label}</span>
+                  <span
+                    className={`h-1 rounded-full transition-all duration-200 ${
+                      mobileMenuOpen
+                        ? 'w-6 bg-[#EF4444] shadow-[0_0_10px_#EF4444]'
+                        : 'w-0 bg-transparent'
+                    }`}
+                  />
+                </button>
+              ) : (
+                <NavLink
+                  key={tab.to}
+                  to={tab.to}
+                  className={({ isActive }) =>
+                    `relative flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-semibold transition-colors ${
+                      isActive ? 'text-white' : 'text-white/45 hover:text-white/80'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <tab.icon
+                        className={`w-[19px] h-[19px] transition-transform ${
+                          isActive ? 'text-white scale-105' : 'text-white/45'
+                        }`}
+                      />
+                      <span className="truncate leading-none">{tab.label}</span>
+                      <span
+                        className={`h-1 rounded-full transition-all duration-200 ${
+                          isActive
+                            ? 'w-6 bg-[#EF4444] shadow-[0_0_10px_#EF4444]'
+                            : 'w-0 bg-transparent'
+                        }`}
+                      />
+                    </>
+                  )}
+                </NavLink>
+              )
+            )}
+          </div>
+        </div>
+      </nav>
     </div>
   );
 }

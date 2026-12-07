@@ -267,8 +267,8 @@ export default function TeamAuditPage() {
             <div
               className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
                 isOwnerRole
-                  ? 'bg-[#151719] text-[#F2B705]'
-                  : 'bg-orange-100 text-[#E04F25]'
+                  ? 'bg-[#111111] text-[#1664B0]'
+                  : 'bg-[#D0E2F5] text-[#D21624]'
               }`}
             >
               {getInitials(log.actor_name)}
@@ -315,7 +315,7 @@ export default function TeamAuditPage() {
             type="button"
             onClick={() => loadAll({ silent: true })}
             disabled={refreshing || loading}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white/95 hover:bg-white text-[#151719] text-xs font-bold px-3.5 py-2 shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white/95 hover:bg-white text-[#111111] text-xs font-bold px-3.5 py-2 shadow-sm transition-colors cursor-pointer disabled:opacity-60"
             title="Muat ulang data"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
@@ -324,9 +324,9 @@ export default function TeamAuditPage() {
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#151719] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
           >
-            <UserPlus className="w-3.5 h-3.5 text-[#F2B705]" />
+            <UserPlus className="w-3.5 h-3.5 text-[#1664B0]" />
             <span>Tambah Anggota Tim</span>
           </button>
         </div>
@@ -334,7 +334,7 @@ export default function TeamAuditPage() {
     >
       {loading ? (
         <Card className="py-16 flex flex-col items-center justify-center gap-3">
-          <Loader2 className="w-6 h-6 animate-spin text-[#E04F25]" />
+          <Loader2 className="w-6 h-6 animate-spin text-[#D21624]" />
           <span className="text-sm font-medium text-slate-600">Memuat data tim & audit log...</span>
         </Card>
       ) : (
@@ -344,7 +344,7 @@ export default function TeamAuditPage() {
             <Card variant="dark" padding="p-4" className="relative overflow-hidden">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#F2B705]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#1664B0]">
                     Total Tim
                   </p>
                   <p className="text-2xl font-bold text-white mt-1 tabular-nums">
@@ -354,19 +354,19 @@ export default function TeamAuditPage() {
                     {stats.ownerCount} Pemilik • {stats.staffCount} Staf
                   </p>
                 </div>
-                <div className="w-9 h-9 rounded-xl bg-[#F2B705] text-[#151719] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[#1664B0] text-[#EFE8DE] flex items-center justify-center shrink-0">
                   <Users className="w-4 h-4" />
                 </div>
               </div>
             </Card>
 
-            <Card padding="p-4" className="bg-[#FBF8F1]">
+            <Card padding="p-4" className="bg-[#EFE8DE]">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Akun Aktif
                   </p>
-                  <p className="text-2xl font-bold text-[#151719] mt-1 tabular-nums">
+                  <p className="text-2xl font-bold text-[#111111] mt-1 tabular-nums">
                     {stats.activeMembers}
                   </p>
                   <p className="text-[11px] text-emerald-700 font-medium mt-1">
@@ -379,35 +379,35 @@ export default function TeamAuditPage() {
               </div>
             </Card>
 
-            <Card padding="p-4" className="bg-[#FBF8F1]">
+            <Card padding="p-4" className="bg-[#EFE8DE]">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Aktivitas Hari Ini
                   </p>
-                  <p className="text-2xl font-bold text-[#151719] mt-1 tabular-nums">
+                  <p className="text-2xl font-bold text-[#111111] mt-1 tabular-nums">
                     {stats.todayLogs}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-1">Perubahan tercatat hari ini</p>
                 </div>
-                <div className="w-9 h-9 rounded-xl bg-orange-100 text-[#E04F25] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[#D0E2F5] text-[#D21624] flex items-center justify-center shrink-0">
                   <Activity className="w-4 h-4" />
                 </div>
               </div>
             </Card>
 
-            <Card padding="p-4" className="bg-[#FBF8F1]">
+            <Card padding="p-4" className="bg-[#EFE8DE]">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Total Audit Log
                   </p>
-                  <p className="text-2xl font-bold text-[#151719] mt-1 tabular-nums">
+                  <p className="text-2xl font-bold text-[#111111] mt-1 tabular-nums">
                     {stats.totalLogs}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-1">Jejak riwayat transparan</p>
                 </div>
-                <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-amber-100 text-[#D21624] flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
               </div>
@@ -420,15 +420,15 @@ export default function TeamAuditPage() {
             <Card className="lg:col-span-5 space-y-4" padding="p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200/70 text-[#E04F25] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#E4EEF8] border border-[#1664B0]/25/70 text-[#D21624] flex items-center justify-center shrink-0">
                     <Users className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="text-base font-bold text-[#151719] tracking-tight">
+                      <h2 className="text-base font-bold text-[#111111] tracking-tight">
                         Daftar Anggota Tim
                       </h2>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#F3EEE3] text-[#151719] tabular-nums">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E4DACB] text-[#111111] tabular-nums">
                         {members.length}
                       </span>
                     </div>
@@ -447,14 +447,14 @@ export default function TeamAuditPage() {
                     value={memberSearch}
                     onChange={(e) => setMemberSearch(e.target.value)}
                     placeholder="Cari nama atau email anggota..."
-                    className="w-full rounded-xl border border-[#E6E0D4] bg-[#FBF8F1] pl-8 pr-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#E04F25] focus:bg-white transition-colors"
+                    className="w-full rounded-xl border border-[#D7CEC0] bg-[#EFE8DE] pl-8 pr-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#D21624] focus:bg-white transition-colors"
                   />
                 </div>
               )}
 
               <div className="space-y-2.5">
                 {filteredMembers.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#D8D1C4] bg-[#FBF8F1] py-8 text-center">
+                  <div className="rounded-xl border border-dashed border-[#D7CEC0] bg-[#EFE8DE] py-8 text-center">
                     <p className="text-xs font-medium text-slate-500">
                       Tidak ada anggota yang cocok dengan pencarian.
                     </p>
@@ -467,25 +467,25 @@ export default function TeamAuditPage() {
                     return (
                       <div
                         key={m.id}
-                        className="rounded-xl bg-[#FBF8F1] hover:bg-[#F6F1E6] border border-[#E6E0D4] p-3.5 flex items-center justify-between gap-3 transition-colors"
+                        className="rounded-xl bg-[#EFE8DE] hover:bg-[#EFE8DE] border border-[#D7CEC0] p-3.5 flex items-center justify-between gap-3 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div
                             className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold shrink-0 shadow-sm ${
                               isOwnerRole
-                                ? 'bg-[#151719] text-[#F2B705] ring-2 ring-[#F2B705]/40'
-                                : 'bg-white text-[#E04F25] border border-[#E6E0D4]'
+                                ? 'bg-[#111111] text-[#1664B0] ring-2 ring-[#1664B0]/40'
+                                : 'bg-white text-[#D21624] border border-[#D7CEC0]'
                             }`}
                           >
                             {getInitials(m.name)}
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <p className="text-sm font-bold text-[#151719] truncate">
+                              <p className="text-sm font-bold text-[#111111] truncate">
                                 {m.name}
                               </p>
                               {isSelf && (
-                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#F2B705]/25 text-[#151719]">
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#1664B0]/25 text-[#EFE8DE]">
                                   Anda
                                 </span>
                               )}
@@ -500,7 +500,7 @@ export default function TeamAuditPage() {
                         {isSelf ? (
                           <span
                             title="Akun yang sedang Anda gunakan"
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white text-slate-600 border border-[#E6E0D4] shrink-0"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white text-slate-600 border border-[#D7CEC0] shrink-0"
                           >
                             <Lock className="w-3 h-3 text-slate-400" />
                             Aktif
@@ -531,23 +531,23 @@ export default function TeamAuditPage() {
               </div>
 
               {/* Role Guide & Quick Invite */}
-              <div className="rounded-xl bg-[#FBF8F1] border border-[#E6E0D4] p-3.5 space-y-2.5">
+              <div className="rounded-xl bg-[#EFE8DE] border border-[#D7CEC0] p-3.5 space-y-2.5">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   Panduan Hak Akses
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                  <div className="rounded-lg bg-white border border-[#E6E0D4]/80 p-2.5 space-y-1">
-                    <div className="flex items-center gap-1.5 font-bold text-[#151719]">
-                      <Crown className="w-3.5 h-3.5 text-[#F2B705]" />
+                  <div className="rounded-lg bg-white border border-[#D7CEC0]/80 p-2.5 space-y-1">
+                    <div className="flex items-center gap-1.5 font-bold text-[#111111]">
+                      <Crown className="w-3.5 h-3.5 text-[#1664B0]" />
                       <span>Pemilik (Owner)</span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-relaxed">
                       Akses penuh laporan, profil toko, tim, dan seluruh audit log.
                     </p>
                   </div>
-                  <div className="rounded-lg bg-white border border-[#E6E0D4]/80 p-2.5 space-y-1">
-                    <div className="flex items-center gap-1.5 font-bold text-[#151719]">
-                      <Briefcase className="w-3.5 h-3.5 text-[#E04F25]" />
+                  <div className="rounded-lg bg-white border border-[#D7CEC0]/80 p-2.5 space-y-1">
+                    <div className="flex items-center gap-1.5 font-bold text-[#111111]">
+                      <Briefcase className="w-3.5 h-3.5 text-[#D21624]" />
                       <span>Staf / Kasir</span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-relaxed">
@@ -560,7 +560,7 @@ export default function TeamAuditPage() {
                   <button
                     type="button"
                     onClick={() => setModalOpen(true)}
-                    className="w-full mt-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#E04F25]/50 bg-orange-50/60 hover:bg-orange-50 text-[#E04F25] text-xs font-bold py-2.5 transition-colors cursor-pointer"
+                    className="w-full mt-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#D21624]/50 bg-[#E4EEF8]/60 hover:bg-[#E4EEF8] text-[#D21624] text-xs font-bold py-2.5 transition-colors cursor-pointer"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>Undang Kasir atau Admin Pertama Anda</span>
@@ -571,18 +571,18 @@ export default function TeamAuditPage() {
 
             {/* Audit Logs (7 cols) */}
             <Card className="lg:col-span-7 overflow-hidden" padding="p-0">
-              <div className="p-5 pb-4 border-b border-[#E6E0D4] bg-[#FBF8F1]/60 space-y-3.5">
+              <div className="p-5 pb-4 border-b border-[#D7CEC0] bg-[#EFE8DE]/60 space-y-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200/70 text-[#E04F25] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#E4EEF8] border border-[#1664B0]/25/70 text-[#D21624] flex items-center justify-center shrink-0">
                       <History className="w-5 h-5" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h2 className="text-base font-bold text-[#151719] tracking-tight">
+                        <h2 className="text-base font-bold text-[#111111] tracking-tight">
                           Audit Log Aktivitas
                         </h2>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#F3EEE3] text-[#151719] tabular-nums">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E4DACB] text-[#111111] tabular-nums">
                           {filteredLogs.length}
                         </span>
                       </div>
@@ -595,7 +595,7 @@ export default function TeamAuditPage() {
 
                 {/* Search & Category Filter */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-1 bg-white border border-[#E6E0D4] rounded-full p-1 overflow-x-auto">
+                  <div className="flex items-center gap-1 bg-white border border-[#D7CEC0] rounded-full p-1 overflow-x-auto">
                     {LOG_FILTER_TABS.map((tab) => {
                       const active = logGroup === tab.value;
                       return (
@@ -605,8 +605,8 @@ export default function TeamAuditPage() {
                           onClick={() => setLogGroup(tab.value)}
                           className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                             active
-                              ? 'bg-[#151719] text-white shadow-sm'
-                              : 'text-slate-600 hover:text-[#151719] hover:bg-[#F3EEE3]/70'
+                              ? 'bg-[#111111] text-white shadow-sm'
+                              : 'text-slate-600 hover:text-[#111111] hover:bg-[#E4DACB]/70'
                           }`}
                         >
                           {tab.label}
@@ -622,7 +622,7 @@ export default function TeamAuditPage() {
                       value={logSearch}
                       onChange={(e) => setLogSearch(e.target.value)}
                       placeholder="Cari pengguna / aktivitas..."
-                      className="w-full rounded-full border border-[#E6E0D4] bg-white pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#E04F25] transition-colors"
+                      className="w-full rounded-full border border-[#D7CEC0] bg-white pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#D21624] transition-colors"
                     />
                   </div>
                 </div>
@@ -669,7 +669,7 @@ export default function TeamAuditPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Contoh: Budi Kasir"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0] focus:ring-2 focus:ring-[#1664B0]/15"
             />
           </div>
           <div>
@@ -680,7 +680,7 @@ export default function TeamAuditPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="budi@tokoanda.com"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0] focus:ring-2 focus:ring-[#1664B0]/15"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -695,7 +695,7 @@ export default function TeamAuditPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0] focus:ring-2 focus:ring-[#1664B0]/15"
               />
             </div>
             <div>
@@ -703,7 +703,7 @@ export default function TeamAuditPage() {
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#1664B0] focus:ring-2 focus:ring-[#1664B0]/15"
               >
                 <option value="staff">Staff (Input Harian)</option>
                 <option value="owner">Owner (Akses Penuh)</option>

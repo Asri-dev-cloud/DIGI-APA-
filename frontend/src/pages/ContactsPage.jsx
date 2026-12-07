@@ -172,7 +172,7 @@ export default function ContactsPage() {
           <button
             type="button"
             onClick={() => navigate(`/contacts/${c.id}`)}
-            className="font-semibold text-sm text-slate-900 hover:text-orange-600 text-left cursor-pointer"
+            className="font-semibold text-sm text-slate-900 hover:text-[#1664B0] text-left cursor-pointer"
           >
             {c.name}
           </button>
@@ -218,7 +218,7 @@ export default function ContactsPage() {
       render: (c) => (
         <span
           className={`text-sm font-semibold tabular-nums ${
-            Number(c.total_receivable) > 0 ? 'text-orange-600' : 'text-slate-400'
+            Number(c.total_receivable) > 0 ? 'text-[#1664B0]' : 'text-slate-400'
           }`}
         >
           {formatIDR(c.total_receivable || 0)}
@@ -276,9 +276,9 @@ export default function ContactsPage() {
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#151719] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
         >
-          <Plus className="w-3.5 h-3.5 text-[#F2B705]" />
+          <Plus className="w-3.5 h-3.5 text-[#1664B0]" />
           <span>Tambah Kontak</span>
         </button>
       }
@@ -287,23 +287,23 @@ export default function ContactsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card variant="dark">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#F2B705]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#1664B0]">
               Pelanggan Terdaftar
             </span>
-            <Users className="w-4 h-4 text-[#F2B705]" />
+            <Users className="w-4 h-4 text-[#1664B0]" />
           </div>
           <p className="text-2xl font-bold text-white tabular-nums mt-2">{kpi.customers}</p>
         </Card>
-        <Card className="bg-[#FBF8F1]">
+        <Card className="bg-[#EFE8DE]">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Supplier Terdaftar
             </span>
-            <Truck className="w-4 h-4 text-[#E04F25]" />
+            <Truck className="w-4 h-4 text-[#D21624]" />
           </div>
-          <p className="text-2xl font-bold text-[#151719] tabular-nums mt-2">{kpi.suppliers}</p>
+          <p className="text-2xl font-bold text-[#111111] tabular-nums mt-2">{kpi.suppliers}</p>
         </Card>
-        <Card className="bg-[#FBF8F1]">
+        <Card className="bg-[#EFE8DE]">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
             Piutang dari Kontak
           </span>
@@ -311,7 +311,7 @@ export default function ContactsPage() {
             {formatIDR(kpi.totalRec)}
           </p>
         </Card>
-        <Card className="bg-[#FBF8F1]">
+        <Card className="bg-[#EFE8DE]">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
             Hutang ke Kontak
           </span>
@@ -323,8 +323,8 @@ export default function ContactsPage() {
 
       {/* Table */}
       <Card padding="p-0" className="overflow-hidden">
-        <div className="p-4 border-b border-[#E6E0D4] bg-[#FBF8F1]/70 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-full bg-white border border-[#E6E0D4] p-1 text-xs font-semibold">
+        <div className="p-4 border-b border-[#D7CEC0] bg-[#EFE8DE]/70 flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex rounded-full bg-white border border-[#D7CEC0] p-1 text-xs font-semibold">
             {[
               { val: '', label: 'Semua' },
               { val: 'customer', label: 'Pelanggan' },
@@ -336,8 +336,8 @@ export default function ContactsPage() {
                 onClick={() => setTypeFilter(tab.val)}
                 className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
                   typeFilter === tab.val
-                    ? 'bg-[#151719] text-white shadow-sm'
-                    : 'text-slate-600 hover:text-[#151719]'
+                    ? 'bg-[#111111] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-[#111111]'
                 }`}
               >
                 {tab.label}
@@ -351,7 +351,7 @@ export default function ContactsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama, nomor WA, atau alamat..."
-              className="w-full rounded-full border border-[#E6E0D4] bg-white pl-9 pr-3.5 py-2 text-xs text-[#151719] placeholder:text-slate-400 focus:outline-none focus:border-[#E04F25]"
+              className="w-full rounded-full border border-[#D7CEC0] bg-white pl-9 pr-3.5 py-2 text-xs text-[#111111] placeholder:text-slate-400 focus:outline-none focus:border-[#D21624]"
             />
           </div>
         </div>
@@ -394,7 +394,7 @@ export default function ContactsPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Contoh: Ibu Sari / CV Tepung Nusantara"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
             />
           </div>
 
@@ -405,7 +405,7 @@ export default function ContactsPage() {
             <select
               value={type}
               onChange={(e) => setType(e.target.value)}
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-orange-500"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#1664B0]"
             >
               <option value="customer">Pelanggan</option>
               <option value="supplier">Supplier / Pemasok</option>
@@ -422,7 +422,7 @@ export default function ContactsPage() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="081234567890"
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
               />
             </div>
             <div>
@@ -434,7 +434,7 @@ export default function ContactsPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="kontak@usaha.id"
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
               />
             </div>
           </div>
@@ -448,7 +448,7 @@ export default function ContactsPage() {
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Alamat pengiriman atau lokasi toko"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
             />
           </div>
 
@@ -460,7 +460,7 @@ export default function ContactsPage() {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Misal: Pesanan rutin setiap Jumat"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
             />
           </div>
         </form>

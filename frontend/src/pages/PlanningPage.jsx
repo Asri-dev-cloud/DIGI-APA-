@@ -181,17 +181,17 @@ export default function PlanningPage() {
               <button
                 type="button"
                 onClick={() => setBillModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/95 hover:bg-white text-[#151719] text-xs font-bold px-3.5 py-2 shadow-sm transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/95 hover:bg-white text-[#111111] text-xs font-bold px-3.5 py-2 shadow-sm transition-colors cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5 text-[#E04F25]" />
+                <Plus className="w-3.5 h-3.5 text-[#D21624]" />
                 <span>Tambah Tagihan</span>
               </button>
               <button
                 type="button"
                 onClick={() => setBudgetModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#151719] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
               >
-                <PiggyBank className="w-3.5 h-3.5 text-[#F2B705]" />
+                <PiggyBank className="w-3.5 h-3.5 text-[#1664B0]" />
                 <span>Atur Anggaran</span>
               </button>
             </>
@@ -201,7 +201,7 @@ export default function PlanningPage() {
     >
       {loading ? (
         <Card className="py-14 flex items-center justify-center gap-2.5">
-          <Loader2 className="w-5 h-5 animate-spin text-orange-500" />
+          <Loader2 className="w-5 h-5 animate-spin text-[#1664B0]" />
           <span className="text-sm font-medium text-slate-600">
             Memuat anggaran & tagihan rutin...
           </span>
@@ -245,7 +245,7 @@ export default function PlanningPage() {
                     b.health === 'red'
                       ? 'bg-rose-500'
                       : b.health === 'yellow'
-                      ? 'bg-amber-500'
+                      ? 'bg-[#D21624]'
                       : b.health === 'green'
                       ? 'bg-emerald-500'
                       : 'bg-slate-200';
@@ -253,7 +253,7 @@ export default function PlanningPage() {
                   return (
                     <div
                       key={b.category_id}
-                      className="rounded-xl border border-[#E6E0D4] bg-[#FBF8F1] p-3.5 space-y-2"
+                      className="rounded-xl border border-[#D7CEC0] bg-[#EFE8DE] p-3.5 space-y-2"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div className="flex items-center gap-2">
@@ -286,14 +286,14 @@ export default function PlanningPage() {
                                 setAmountLimit(b.amount_limit > 0 ? String(b.amount_limit) : '');
                                 setBudgetModalOpen(true);
                               }}
-                              className="text-[11px] font-semibold text-orange-600 hover:underline cursor-pointer"
+                              className="text-[11px] font-semibold text-[#1664B0] hover:underline cursor-pointer"
                             >
                               Ubah
                             </button>
                           )}
                         </div>
                       </div>
-                      <div className="w-full h-2.5 rounded-full bg-[#EFEAE0] overflow-hidden">
+                      <div className="w-full h-2.5 rounded-full bg-[#EFE8DE] overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-300 ${barColor}`}
                           style={{
@@ -343,7 +343,7 @@ export default function PlanningPage() {
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <BellRing className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                        <BellRing className="w-3.5 h-3.5 text-[#1664B0] shrink-0" />
                         <p className="text-sm font-semibold text-slate-900 truncate">{bill.title}</p>
                       </div>
                       <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
@@ -401,7 +401,7 @@ export default function PlanningPage() {
             <select
               value={budgetCategoryId}
               onChange={(e) => setBudgetCategoryId(e.target.value)}
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-orange-500"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#1664B0]"
             >
               {budgets.map((b) => (
                 <option key={b.category_id} value={b.category_id}>
@@ -421,7 +421,7 @@ export default function PlanningPage() {
               value={amountLimit}
               onChange={(e) => setAmountLimit(e.target.value)}
               placeholder="2000000"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-orange-500"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#1664B0]"
             />
           </div>
           <div className="pt-2 flex justify-end gap-2">
@@ -452,7 +452,7 @@ export default function PlanningPage() {
               value={billTitle}
               onChange={(e) => setBillTitle(e.target.value)}
               placeholder="Contoh: Listrik PLN / Sewa Kios / WiFi"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -467,7 +467,7 @@ export default function PlanningPage() {
                 value={billAmount}
                 onChange={(e) => setBillAmount(e.target.value)}
                 placeholder="450000"
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#1664B0]"
               />
             </div>
             <div>
@@ -481,7 +481,7 @@ export default function PlanningPage() {
                 required
                 value={billDueDay}
                 onChange={(e) => setBillDueDay(e.target.value)}
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#1664B0]"
               />
             </div>
           </div>

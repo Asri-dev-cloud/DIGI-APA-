@@ -78,21 +78,21 @@ const FEATURES = [
     title: 'Kas Masuk & Keluar',
     description:
       'Catat penjualan harian, belanja stok, dan biaya operasional lengkap dengan kategori serta lampiran foto nota.',
-    accent: 'bg-[#FFF7ED] text-[#EA580C]',
+    accent: 'bg-[#E4EEF8] text-[#114F8C]',
   },
   {
     icon: Wallet,
     title: 'Multi-Dompet & Transfer',
     description:
       'Pantau saldo laci kasir, rekening bank, hingga dompet digital dalam satu layar, termasuk catat mutasi antar dompet.',
-    accent: 'bg-[#FEF9C3] text-[#CA8A04]',
+    accent: 'bg-[#E4EEF8] text-[#CA8A04]',
   },
   {
     icon: HandCoins,
     title: 'Hutang & Piutang',
     description:
       'Kelola tagihan pelanggan dan kewajiban ke supplier lengkap dengan tanggal jatuh tempo dan riwayat cicilan.',
-    accent: 'bg-[#FEE2E2] text-[#DC2626]',
+    accent: 'bg-[#FCE8EA] text-[#D21624]',
   },
   {
     icon: PiggyBank,
@@ -161,9 +161,9 @@ const TESTIMONIALS = [
 
 function BrandMark() {
   return (
-    <div className="w-9 h-9 rounded-full bg-[#F2B705] text-[#151719] flex items-center justify-center shrink-0 shadow-sm font-display font-extrabold text-base relative">
+    <div className="w-9 h-9 rounded-full bg-[#1664B0] text-[#111111] flex items-center justify-center shrink-0 shadow-sm font-display font-extrabold text-base relative">
       K
-      <span className="w-3 h-3 rounded-full bg-[#E04F25] border-2 border-[#151719] absolute -top-0.5 -right-0.5" />
+      <span className="w-3 h-3 rounded-full bg-[#D21624] border-2 border-[#111111] absolute -top-0.5 -right-0.5" />
     </div>
   );
 }
@@ -173,14 +173,14 @@ export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#F7F4EC] text-[#151719] font-sans overflow-x-hidden">
+    <div className="min-h-screen bg-[#EFE8DE] text-[#111111] font-sans overflow-x-hidden">
       {/* Sticky Clean Navbar */}
-      <header className="sticky top-0 z-50 bg-[#FBF8F1]/90 backdrop-blur-md border-b border-[#E6E0D4]">
+      <header className="sticky top-0 z-50 bg-[#EFE8DE]/90 backdrop-blur-md border-b border-[#D7CEC0]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
           <a href="#top" className="flex items-center gap-2.5 shrink-0">
             <BrandMark />
             <div className="leading-none">
-              <span className="font-display text-xl font-extrabold tracking-tight text-[#151719] block">
+              <span className="font-display text-xl font-extrabold tracking-tight text-[#111111] block">
                 KasUs
               </span>
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#7A746B]">
@@ -194,7 +194,7 @@ export default function LandingPage() {
               <a
                 key={item.href}
                 href={item.href}
-                className="hover:text-[#FF6B00] transition-colors"
+                className="hover:text-[#1664B0] transition-colors"
               >
                 {item.label}
               </a>
@@ -205,7 +205,7 @@ export default function LandingPage() {
             {isAuthenticated ? (
               <Link
                 to="/dashboard"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#151719] hover:bg-[#2A2D31] text-white text-sm font-semibold transition-colors shadow-sm"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#111111] hover:bg-[#2A2D31] text-white text-sm font-semibold transition-colors shadow-sm"
               >
                 <span>Buka Dashboard</span>
                 <ArrowRight className="w-4 h-4" />
@@ -214,13 +214,13 @@ export default function LandingPage() {
               <>
                 <Link
                   to="/login"
-                  className="px-4 py-2 rounded-full text-sm font-semibold text-[#151719] hover:bg-[#EFEAE0] transition-colors"
+                  className="px-4 py-2 rounded-full text-sm font-semibold text-[#111111] hover:bg-[#EFE8DE] transition-colors"
                 >
                   Masuk
                 </Link>
                 <Link
                   to="/register"
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#FF6B00] hover:bg-[#E85D00] text-white text-sm font-semibold transition-colors shadow-[0_6px_16px_-4px_rgba(255,107,0,0.45)]"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#1664B0] hover:bg-[#114F8C] text-white text-sm font-semibold transition-colors shadow-[0_6px_16px_-4px_rgba(255,107,0,0.45)]"
                 >
                   <span>Daftar Gratis</span>
                   <ArrowUpRight className="w-4 h-4" />
@@ -232,7 +232,7 @@ export default function LandingPage() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="md:hidden p-2 rounded-xl border border-[#E6E0D4] bg-white text-[#151719]"
+            className="md:hidden p-2 rounded-xl border border-[#D7CEC0] bg-white text-[#111111]"
             aria-label="Buka menu navigasi"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -241,25 +241,25 @@ export default function LandingPage() {
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#E6E0D4] bg-[#FBF8F1] px-4 py-4 space-y-3">
+          <div className="md:hidden border-t border-[#D7CEC0] bg-[#EFE8DE] px-4 py-4 space-y-3">
             <div className="flex flex-col space-y-1.5">
               {NAV_LINKS.map((item) => (
                 <a
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-3 py-2 rounded-xl text-sm font-semibold text-[#151719] hover:bg-[#EFEAE0]"
+                  className="px-3 py-2 rounded-xl text-sm font-semibold text-[#111111] hover:bg-[#EFE8DE]"
                 >
                   {item.label}
                 </a>
               ))}
             </div>
-            <div className="pt-2 border-t border-[#E6E0D4] flex flex-col gap-2">
+            <div className="pt-2 border-t border-[#D7CEC0] flex flex-col gap-2">
               {isAuthenticated ? (
                 <Link
                   to="/dashboard"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center px-4 py-2.5 rounded-full bg-[#151719] text-white text-sm font-semibold"
+                  className="w-full text-center px-4 py-2.5 rounded-full bg-[#111111] text-white text-sm font-semibold"
                 >
                   Buka Dashboard
                 </Link>
@@ -268,14 +268,14 @@ export default function LandingPage() {
                   <Link
                     to="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="w-full text-center px-4 py-2.5 rounded-full border border-[#151719]/20 bg-white text-[#151719] text-sm font-semibold"
+                    className="w-full text-center px-4 py-2.5 rounded-full border border-[#111111]/20 bg-white text-[#111111] text-sm font-semibold"
                   >
                     Masuk
                   </Link>
                   <Link
                     to="/register"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="w-full text-center px-4 py-2.5 rounded-full bg-[#FF6B00] text-white text-sm font-semibold"
+                    className="w-full text-center px-4 py-2.5 rounded-full bg-[#1664B0] text-white text-sm font-semibold"
                   >
                     Daftar Usaha Gratis
                   </Link>
@@ -287,9 +287,9 @@ export default function LandingPage() {
       </header>
 
       {/* Split Editorial & Kiosk Showcase Hero */}
-      <section id="top" className="relative bg-[#FBF8F1] pt-10 pb-0 sm:pt-14 sm:pb-0 overflow-hidden">
-        <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#F2B705]/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-[#FF6B00]/12 blur-3xl" />
+      <section id="top" className="relative bg-[#EFE8DE] pt-10 pb-0 sm:pt-14 sm:pb-0 overflow-hidden">
+        <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#1664B0]/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-[#1664B0]/12 blur-3xl" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-8 items-end">
@@ -300,9 +300,9 @@ export default function LandingPage() {
               transition={{ duration: 0.45 }}
               className="lg:col-span-6 text-center lg:text-left pb-4 lg:pb-16 self-center"
             >
-              <h1 className="font-display text-3xl sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-[#151719] leading-[1.12]">
+              <h1 className="font-display text-3xl sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-[#111111] leading-[1.12]">
                 Kelola Kas Usaha Lebih Rapi,{' '}
-                <span className="text-[#FF6B00]">Tanpa Ribet Hitung Manual.</span>
+                <span className="text-[#1664B0]">Tanpa Ribet Hitung Manual.</span>
               </h1>
 
               <p className="mt-5 text-base sm:text-lg text-[#4B4740] max-w-xl mx-auto lg:mx-0 leading-relaxed">
@@ -315,7 +315,7 @@ export default function LandingPage() {
                 {isAuthenticated ? (
                   <Link
                     to="/dashboard"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#FF6B00] hover:bg-[#E85D00] text-white font-semibold text-base shadow-[0_10px_24px_-6px_rgba(255,107,0,0.45)] transition-all"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#1664B0] hover:bg-[#114F8C] text-white font-semibold text-base shadow-[0_10px_24px_-6px_rgba(255,107,0,0.45)] transition-all"
                   >
                     <span>Buka Dashboard</span>
                     <ArrowRight className="w-4 h-4" />
@@ -324,14 +324,14 @@ export default function LandingPage() {
                   <>
                     <Link
                       to="/register"
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#FF6B00] hover:bg-[#E85D00] text-white font-semibold text-base shadow-[0_10px_24px_-6px_rgba(255,107,0,0.45)] transition-all"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#1664B0] hover:bg-[#114F8C] text-white font-semibold text-base shadow-[0_10px_24px_-6px_rgba(255,107,0,0.45)] transition-all"
                     >
                       <span>Daftar Usaha Gratis</span>
                       <ArrowRight className="w-4 h-4" />
                     </Link>
                     <Link
                       to="/login"
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white hover:bg-[#F3EEE3] text-[#151719] border border-[#151719]/15 font-semibold text-base transition-all shadow-sm"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white hover:bg-[#E4DACB] text-[#111111] border border-[#111111]/15 font-semibold text-base transition-all shadow-sm"
                     >
                       <span>Masuk ke Akun</span>
                     </Link>
@@ -339,7 +339,7 @@ export default function LandingPage() {
                 )}
               </div>
 
-              <div className="mt-8 pt-6 border-t border-[#E6E0D4] flex flex-wrap items-center justify-center lg:justify-start gap-5 text-xs font-semibold text-[#5C574F]">
+              <div className="mt-8 pt-6 border-t border-[#D7CEC0] flex flex-wrap items-center justify-center lg:justify-start gap-5 text-xs font-semibold text-[#5C574F]">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-[#059669]" />
                   Gratis untuk mulai
@@ -364,33 +364,31 @@ export default function LandingPage() {
             >
               <div className="relative w-full max-w-[490px] mx-auto pt-4">
                 {/* Soft Marigold Glow Behind Kiosk */}
-                <div className="pointer-events-none absolute inset-x-8 top-10 bottom-0 rounded-t-[40px] bg-[#F2B705]/30 blur-2xl" />
+                <div className="pointer-events-none absolute inset-x-8 top-10 bottom-0 rounded-t-[40px] bg-[#1664B0]/30 blur-2xl" />
 
                 {/* Kiosk Top Signboard */}
-                <div className="relative z-20 mx-auto w-[68%] rounded-t-2xl bg-[#151719] px-4 py-2.5 text-center border-2 border-b-0 border-[#151719] shadow-md">
+                <div className="relative z-20 mx-auto w-[68%] rounded-t-2xl bg-[#111111] px-4 py-2.5 text-center border-2 border-b-0 border-[#111111] shadow-md">
                   <div className="flex items-center justify-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-[#F2B705]" />
+                    <span className="w-2 h-2 rounded-full bg-[#1664B0]" />
                     <span className="font-display text-xs sm:text-sm font-extrabold tracking-wide text-white uppercase">
                       Kios &amp; Cafe UMKM
                     </span>
-                    <span className="w-2 h-2 rounded-full bg-[#FF6B00]" />
+                    <span className="w-2 h-2 rounded-full bg-[#1664B0]" />
                   </div>
                 </div>
 
                 {/* Scalloped Striped Awning Canopy */}
                 <div className="relative z-20 mx-auto w-[104%] -ml-[2%]">
-                  <div className="grid grid-cols-6 rounded-t-xl overflow-hidden border-2 border-[#151719] shadow-lg bg-[#151719]">
+                  <div className="grid grid-cols-6 rounded-t-xl overflow-hidden border-2 border-[#111111] shadow-lg bg-[#111111]">
                     {[0, 1, 2, 3, 4, 5].map((stripe) => (
                       <div
                         key={stripe}
-                        className={`h-11 sm:h-14 ${
-                          stripe % 2 === 0 ? 'bg-[#FF6B00]' : 'bg-[#FBF8F1]'
-                        } border-r last:border-r-0 border-[#151719]/20 relative`}
+                        className={`h-11 sm:h-14 ${stripe % 2 === 0 ? 'bg-[#1664B0]' : 'bg-[#EFE8DE]'
+                          } border-r last:border-r-0 border-[#111111]/20 relative`}
                       >
                         <div
-                          className={`absolute -bottom-3 inset-x-0 h-5 rounded-b-full border-b-2 border-[#151719] ${
-                            stripe % 2 === 0 ? 'bg-[#E04F25]' : 'bg-[#EFEAE0]'
-                          }`}
+                          className={`absolute -bottom-3 inset-x-0 h-5 rounded-b-full border-b-2 border-[#111111] ${stripe % 2 === 0 ? 'bg-[#D21624]' : 'bg-[#EFE8DE]'
+                            }`}
                         />
                       </div>
                     ))}
@@ -398,18 +396,18 @@ export default function LandingPage() {
                 </div>
 
                 {/* Kiosk Storefront Body Filled with g1.png */}
-                <div className="relative z-10 mx-auto w-[92%] border-x-[6px] border-[#151719] bg-[#151719] overflow-hidden shadow-elevated">
+                <div className="relative z-10 mx-auto w-[92%] border-x-[6px] border-[#111111] bg-[#111111] overflow-hidden shadow-elevated">
                   <div className="relative aspect-[4/3.1] w-full overflow-hidden">
                     <img
                       src={g1Bg}
                       alt="Kolase Pelaku UMKM Indonesia"
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#151719]/70 via-transparent to-[#151719]/30" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/70 via-transparent to-[#111111]/30" />
                   </div>
 
                   {/* Kiosk Counter Ledge Flush with Bottom Ribbon */}
-                  <div className="h-4 bg-[#F2B705] border-t-2 border-[#151719]" />
+                  <div className="h-4 bg-[#1664B0] border-t-2 border-[#111111]" />
                 </div>
               </div>
             </motion.div>
@@ -418,13 +416,13 @@ export default function LandingPage() {
       </section>
 
       {/* Feature Strip */}
-      <div className="bg-[#151719] text-white py-4 border-y border-[#151719]">
+      <div className="bg-[#111111] text-white py-4 border-y border-[#111111]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-semibold">
           {FEATURE_STRIP.map((item, idx) => (
             <div key={item} className="flex items-center gap-3">
-              <span className="text-[#FBF8F1]">{item}</span>
+              <span className="text-[#EFE8DE]">{item}</span>
               {idx < FEATURE_STRIP.length - 1 && (
-                <span className="w-1.5 h-1.5 rounded-full bg-[#F2B705] hidden sm:inline-block" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1664B0] hidden sm:inline-block" />
               )}
             </div>
           ))}
@@ -432,13 +430,13 @@ export default function LandingPage() {
       </div>
 
       {/* Tentang Web (Perkenalan) */}
-      <section id="tentang" className="py-16 sm:py-24 bg-[#FBF8F1] border-b border-[#E6E0D4]">
+      <section id="tentang" className="py-16 sm:py-24 bg-[#EFE8DE] border-b border-[#D7CEC0]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-5">
-              <div className="rounded-[28px] bg-[#151719] text-white p-7 sm:p-9 relative overflow-hidden">
-                <div className="absolute -right-10 -bottom-10 w-40 h-40 rounded-full bg-[#F2B705]/20" />
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#F2B705] text-xs font-bold mb-5">
+              <div className="rounded-[28px] bg-[#111111] text-white p-7 sm:p-9 relative overflow-hidden">
+                <div className="absolute -right-10 -bottom-10 w-40 h-40 rounded-full bg-[#1664B0]/20" />
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#1664B0] text-xs font-bold mb-5">
                   <Store className="w-3.5 h-3.5" />
                   <span>Tentang KasUs</span>
                 </div>
@@ -467,12 +465,12 @@ export default function LandingPage() {
             </div>
 
             <div className="lg:col-span-7 space-y-6">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#E04F25]">
+              <span className="text-xs font-bold uppercase tracking-widest text-[#D21624]">
                 Perkenalan Platform
               </span>
-              <h3 className="font-display text-3xl sm:text-4xl font-extrabold text-[#151719] leading-tight">
+              <h3 className="font-display text-3xl sm:text-4xl font-extrabold text-[#111111] leading-tight">
                 Pembukuan yang{' '}
-                <span className="font-serifItalic italic font-normal text-[#FF6B00]">
+                <span className="font-serifItalic italic font-normal text-[#1664B0]">
                   berjiwa usaha,
                 </span>{' '}
                 bukan sekadar angka.
@@ -486,19 +484,19 @@ export default function LandingPage() {
               </p>
 
               <div className="grid sm:grid-cols-3 gap-4 pt-2">
-                <div className="rounded-2xl bg-white border border-[#E6E0D4] p-4">
-                  <p className="font-display text-2xl font-extrabold text-[#151719]">100%</p>
+                <div className="rounded-2xl bg-white border border-[#D7CEC0] p-4">
+                  <p className="font-display text-2xl font-extrabold text-[#111111]">100%</p>
                   <p className="text-xs font-semibold text-[#5C574F] mt-1">
                     Pencatatan kas &amp; nota terpusat
                   </p>
                 </div>
-                <div className="rounded-2xl bg-white border border-[#E6E0D4] p-4">
-                  <p className="font-display text-2xl font-extrabold text-[#FF6B00]">Multi</p>
+                <div className="rounded-2xl bg-white border border-[#D7CEC0] p-4">
+                  <p className="font-display text-2xl font-extrabold text-[#1664B0]">Multi</p>
                   <p className="text-xs font-semibold text-[#5C574F] mt-1">
                     Dompet tunai, bank &amp; e-wallet
                   </p>
                 </div>
-                <div className="rounded-2xl bg-white border border-[#E6E0D4] p-4">
+                <div className="rounded-2xl bg-white border border-[#D7CEC0] p-4">
                   <p className="font-display text-2xl font-extrabold text-[#059669]">Real-Time</p>
                   <p className="text-xs font-semibold text-[#5C574F] mt-1">
                     Pantau laba rugi setiap saat
@@ -511,24 +509,24 @@ export default function LandingPage() {
       </section>
 
       {/* Visi & Misi Section (Dark Charcoal Editorial Band) */}
-      <section id="visi-misi" className="py-16 sm:py-24 bg-[#151719] text-white">
+      <section id="visi-misi" className="py-16 sm:py-24 bg-[#111111] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-5 space-y-5">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F2B705]/15 text-[#F2B705] text-xs font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1664B0]/15 text-[#1664B0] text-xs font-bold uppercase tracking-wider">
                 <Target className="w-3.5 h-3.5" />
                 Visi &amp; Misi Kami
               </span>
               <h2 className="font-display text-3xl sm:text-4xl font-extrabold leading-tight">
                 Mendorong UMKM Indonesia{' '}
-                <span className="font-serifItalic italic font-normal text-[#F2B705]">
+                <span className="font-serifItalic italic font-normal text-[#1664B0]">
                   Naik Kelas
                 </span>{' '}
                 Lewat Keuangan Sehat.
               </h2>
 
               <div className="rounded-2xl bg-white/5 border border-white/10 p-6 space-y-3">
-                <div className="flex items-center gap-2.5 text-[#F2B705]">
+                <div className="flex items-center gap-2.5 text-[#1664B0]">
                   <Compass className="w-5 h-5" />
                   <h3 className="font-display text-lg font-bold text-white">Visi KasUs</h3>
                 </div>
@@ -550,10 +548,10 @@ export default function LandingPage() {
                   return (
                     <div
                       key={mission.number}
-                      className="rounded-2xl bg-[#1E2124] border border-white/10 p-6 hover:border-[#F2B705]/50 transition-colors"
+                      className="rounded-2xl bg-[#111111] border border-white/10 p-6 hover:border-[#1664B0]/50 transition-colors"
                     >
                       <div className="flex items-center justify-between mb-4">
-                        <div className="w-10 h-10 rounded-xl bg-[#F2B705]/15 text-[#F2B705] flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-xl bg-[#1664B0]/15 text-[#1664B0] flex items-center justify-center">
                           <Icon className="w-5 h-5" />
                         </div>
                         <span className="font-display text-sm font-bold text-white/30">
@@ -574,13 +572,13 @@ export default function LandingPage() {
       </section>
 
       {/* Fitur Utama */}
-      <section id="fitur" className="py-16 sm:py-24 bg-[#F7F4EC]">
+      <section id="fitur" className="py-16 sm:py-24 bg-[#EFE8DE]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="inline-block px-3.5 py-1 rounded-full bg-[#FFF7ED] border border-[#FED7AA] text-[#EA580C] text-xs font-bold uppercase tracking-wider mb-3">
+            <span className="inline-block px-3.5 py-1 rounded-full bg-[#E4EEF8] border border-[#FED7AA] text-[#114F8C] text-xs font-bold uppercase tracking-wider mb-3">
               Mengapa Memilih KasUs
             </span>
-            <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#151719]">
+            <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#111111]">
               Semua Kebutuhan Keuangan Usaha dalam Satu Tempat
             </h2>
             <p className="mt-3 text-sm sm:text-base text-[#4B4740]">
@@ -595,14 +593,14 @@ export default function LandingPage() {
               return (
                 <div
                   key={feature.title}
-                  className="rounded-2xl bg-white border border-[#E6E0D4] p-6 shadow-card hover:shadow-elevated transition-shadow"
+                  className="rounded-2xl bg-white border border-[#D7CEC0] p-6 shadow-card hover:shadow-elevated transition-shadow"
                 >
                   <div
                     className={`w-11 h-11 rounded-xl ${feature.accent} flex items-center justify-center mb-4`}
                   >
                     <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="font-display text-lg font-bold text-[#151719] mb-2">
+                  <h3 className="font-display text-lg font-bold text-[#111111] mb-2">
                     {feature.title}
                   </h3>
                   <p className="text-sm text-[#5C574F] leading-relaxed">{feature.description}</p>
@@ -614,14 +612,14 @@ export default function LandingPage() {
       </section>
 
       {/* Cara Kerja */}
-      <section id="cara-kerja" className="py-16 sm:py-24 bg-[#FBF8F1] border-y border-[#E6E0D4]">
+      <section id="cara-kerja" className="py-16 sm:py-24 bg-[#EFE8DE] border-y border-[#D7CEC0]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
             <div>
-              <span className="text-xs font-bold uppercase tracking-widest text-[#FF6B00]">
+              <span className="text-xs font-bold uppercase tracking-widest text-[#1664B0]">
                 Cara Kerja
               </span>
-              <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#151719] mt-2">
+              <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#111111] mt-2">
                 Mulai Teratur dalam 3 Langkah
               </h2>
             </div>
@@ -634,12 +632,12 @@ export default function LandingPage() {
             {STEPS.map((item) => (
               <div
                 key={item.step}
-                className="rounded-2xl bg-white border border-[#E6E0D4] p-6 sm:p-7 relative"
+                className="rounded-2xl bg-white border border-[#D7CEC0] p-6 sm:p-7 relative"
               >
-                <div className="w-10 h-10 rounded-full bg-[#151719] text-[#F2B705] font-display font-extrabold text-lg flex items-center justify-center mb-5">
+                <div className="w-10 h-10 rounded-full bg-[#111111] text-[#1664B0] font-display font-extrabold text-lg flex items-center justify-center mb-5">
                   {item.step}
                 </div>
-                <h3 className="font-display text-xl font-bold text-[#151719] mb-2">
+                <h3 className="font-display text-xl font-bold text-[#111111] mb-2">
                   {item.title}
                 </h3>
                 <p className="text-sm text-[#5C574F] leading-relaxed">{item.description}</p>
@@ -650,7 +648,7 @@ export default function LandingPage() {
       </section>
 
       {/* Suara Pelaku UMKM (Terracotta Editorial Band) */}
-      <section className="py-16 sm:py-20 bg-[#E04F25] text-white">
+      <section className="py-16 sm:py-20 bg-[#D21624] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-white/75">
@@ -680,13 +678,13 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Final CTA Banner (Marigold Band) */}
-      <section className="py-14 sm:py-20 bg-[#F2B705] text-[#151719]">
+      {/* Final CTA Banner (Aegean Sky Band) */}
+      <section className="py-14 sm:py-20 bg-[#1664B0] text-[#EFE8DE]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight">
             Siap Rapikan Kas Usaha Anda Hari Ini?
           </h2>
-          <p className="mt-4 text-sm sm:text-base font-medium text-[#151719]/80 max-w-2xl mx-auto">
+          <p className="mt-4 text-sm sm:text-base font-medium text-[#EFE8DE]/85 max-w-2xl mx-auto">
             Daftarkan toko Anda sekarang dan nikmati pencatatan kas, multi-dompet, serta laporan
             keuangan yang jauh lebih tenang dan terkontrol.
           </p>
@@ -695,7 +693,7 @@ export default function LandingPage() {
             {isAuthenticated ? (
               <Link
                 to="/dashboard"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#151719] hover:bg-[#2A2D31] text-white font-semibold text-base transition-colors"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#111111] hover:bg-[#2A2D31] text-white font-semibold text-base transition-colors"
               >
                 <span>Buka Dashboard Sekarang</span>
                 <ArrowRight className="w-4 h-4" />
@@ -704,14 +702,14 @@ export default function LandingPage() {
               <>
                 <Link
                   to="/register"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#151719] hover:bg-[#2A2D31] text-white font-semibold text-base transition-colors"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#111111] hover:bg-[#2A2D31] text-white font-semibold text-base transition-colors"
                 >
                   <span>Daftar Usaha Gratis</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   to="/login"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-white/90 hover:bg-white text-[#151719] font-semibold text-base transition-colors"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-white/90 hover:bg-white text-[#111111] font-semibold text-base transition-colors"
                 >
                   <span>Masuk ke Akun</span>
                 </Link>
@@ -722,7 +720,7 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-[#151719] text-white py-12 border-t border-white/10">
+      <footer className="bg-[#111111] text-white py-12 border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-white/10">
             <div className="lg:col-span-2 space-y-3">
@@ -741,7 +739,7 @@ export default function LandingPage() {
               <ul className="space-y-2 text-sm text-white/65">
                 {NAV_LINKS.map((item) => (
                   <li key={item.href}>
-                    <a href={item.href} className="hover:text-[#F2B705] transition-colors">
+                    <a href={item.href} className="hover:text-[#1664B0] transition-colors">
                       {item.label}
                     </a>
                   </li>
@@ -753,17 +751,17 @@ export default function LandingPage() {
               <h4 className="font-bold text-sm text-white mb-3">Akses Akun</h4>
               <ul className="space-y-2 text-sm text-white/65">
                 <li>
-                  <Link to="/login" className="hover:text-[#F2B705] transition-colors">
+                  <Link to="/login" className="hover:text-[#1664B0] transition-colors">
                     Masuk
                   </Link>
                 </li>
                 <li>
-                  <Link to="/register" className="hover:text-[#F2B705] transition-colors">
+                  <Link to="/register" className="hover:text-[#1664B0] transition-colors">
                     Daftar Usaha Baru
                   </Link>
                 </li>
                 <li>
-                  <Link to="/forgot-password" className="hover:text-[#F2B705] transition-colors">
+                  <Link to="/forgot-password" className="hover:text-[#1664B0] transition-colors">
                     Lupa Kata Sandi
                   </Link>
                 </li>

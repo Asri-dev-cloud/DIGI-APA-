@@ -1,19 +1,19 @@
 const TONES = {
-  emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
-  rose: 'bg-rose-50 text-rose-700 border-rose-200/80',
-  blue: 'bg-blue-50 text-blue-700 border-blue-200/80',
-  amber: 'bg-amber-50 text-amber-700 border-amber-200/80',
-  orange: 'bg-orange-50 text-orange-700 border-orange-200/80',
-  slate: 'bg-slate-100 text-slate-700 border-slate-200/80',
+  emerald: 'bg-[#E4EEF8] text-[#1664B0] border-[#1664B0]/25',
+  rose: 'bg-[#FCE8EA] text-[#D21624] border-[#D21624]/25',
+  blue: 'bg-[#E4EEF8] text-[#1664B0] border-[#1664B0]/25',
+  amber: 'bg-[#EFE8DE] text-[#111111] border-[#111111]/20',
+  orange: 'bg-[#FCE8EA] text-[#D21624] border-[#D21624]/25',
+  slate: 'bg-[#EFE8DE] text-[#111111] border-[#D7CEC0]',
 };
 
 const DOT_TONES = {
-  emerald: 'bg-emerald-500',
-  rose: 'bg-rose-500',
-  blue: 'bg-blue-500',
-  amber: 'bg-amber-500',
-  orange: 'bg-orange-500',
-  slate: 'bg-slate-400',
+  emerald: 'bg-[#1664B0]',
+  rose: 'bg-[#D21624]',
+  blue: 'bg-[#1664B0]',
+  amber: 'bg-[#111111]',
+  orange: 'bg-[#D21624]',
+  slate: 'bg-[#111111]/60',
 };
 
 export function Badge({ tone = 'slate', dot = false, children, className = '' }) {

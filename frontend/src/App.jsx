@@ -8,6 +8,7 @@ import SignUpPage from './pages/auth/SignUpPage';
 import SignInPage from './pages/auth/SignInPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import LandingPage from './pages/LandingPage';
+import SplashScreenPage from './pages/SplashScreenPage';
 
 import DashboardPage from './pages/DashboardPage';
 import WalletsPage from './pages/WalletsPage';
@@ -53,8 +54,10 @@ export default function App() {
           }}
         />
         <Routes>
-          {/* Public Landing Page */}
-          <Route path="/" element={<LandingPage />} />
+          {/* Splash Screen & Public Landing Page */}
+          <Route path="/" element={<SplashScreenPage />} />
+          <Route path="/splash" element={<SplashScreenPage />} />
+          <Route path="/home" element={<LandingPage />} />
 
           {/* Auth Routes */}
           <Route

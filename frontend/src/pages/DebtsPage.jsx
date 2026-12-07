@@ -53,11 +53,11 @@ async function downloadInvoicePng(debt, store) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   // Header Accent Bar
-  ctx.fillStyle = '#F97316';
+  ctx.fillStyle = '#1664B0';
   ctx.fillRect(0, 0, canvas.width, 12);
 
   // Store Header
-  ctx.fillStyle = '#0F172A';
+  ctx.fillStyle = '#111111';
   ctx.font = 'bold 30px sans-serif';
   ctx.fillText(String(store?.name || 'KASUS UMKM').toUpperCase(), 60, 75);
 
@@ -68,7 +68,7 @@ async function downloadInvoicePng(debt, store) {
 
   // Invoice Title
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#F97316';
+  ctx.fillStyle = '#1664B0';
   ctx.font = 'bold 22px sans-serif';
   ctx.fillText('NOTA TAGIHAN', 840, 75);
   ctx.fillStyle = '#475569';
@@ -94,7 +94,7 @@ async function downloadInvoicePng(debt, store) {
   ctx.fillStyle = '#64748B';
   ctx.font = 'bold 14px sans-serif';
   ctx.fillText(debt.type === 'receivable' ? 'DITAGIHKAN KEPADA:' : 'SUPPLIER / PENERIMA:', 85, 218);
-  ctx.fillStyle = '#0F172A';
+  ctx.fillStyle = '#111111';
   ctx.font = 'bold 22px sans-serif';
   ctx.fillText(debt.contact_name, 85, 248);
   ctx.fillStyle = '#475569';
@@ -103,7 +103,7 @@ async function downloadInvoicePng(debt, store) {
 
   // Amounts Box
   const paid = Math.max(0, Number(debt.total_amount) - Number(debt.remaining_amount));
-  ctx.fillStyle = '#0F172A';
+  ctx.fillStyle = '#111111';
   ctx.font = 'bold 18px sans-serif';
   ctx.fillText('Rincian Tagihan', 60, 355);
 
@@ -118,7 +118,7 @@ async function downloadInvoicePng(debt, store) {
     ctx.font = '17px sans-serif';
     ctx.fillText(k, 60, y);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#0F172A';
+    ctx.fillStyle = '#111111';
     ctx.font = 'bold 17px sans-serif';
     ctx.fillText(String(v), 840, y);
     ctx.textAlign = 'left';
@@ -126,23 +126,23 @@ async function downloadInvoicePng(debt, store) {
   }
 
   // Remaining Highlight
-  ctx.fillStyle = debt.status === 'paid' ? '#ECFDF5' : '#FFF7ED';
+  ctx.fillStyle = debt.status === 'paid' ? '#ECFDF5' : '#E4EEF8';
   ctx.fillRect(60, y + 10, 780, 76);
   ctx.strokeStyle = debt.status === 'paid' ? '#A7F3D0' : '#FED7AA';
   ctx.strokeRect(60, y + 10, 780, 76);
 
-  ctx.fillStyle = '#0F172A';
+  ctx.fillStyle = '#111111';
   ctx.font = 'bold 18px sans-serif';
   ctx.fillText('SISA YANG HARUS DIBAYAR', 85, y + 55);
   ctx.textAlign = 'right';
-  ctx.fillStyle = debt.status === 'paid' ? '#059669' : '#EA580C';
+  ctx.fillStyle = debt.status === 'paid' ? '#059669' : '#114F8C';
   ctx.font = 'bold 28px sans-serif';
   ctx.fillText(formatIDR(debt.remaining_amount), 815, y + 57);
   ctx.textAlign = 'left';
 
   // Payment History
   y += 130;
-  ctx.fillStyle = '#0F172A';
+  ctx.fillStyle = '#111111';
   ctx.font = 'bold 17px sans-serif';
   ctx.fillText('Riwayat Pembayaran / Cicilan', 60, y);
   y += 28;
@@ -426,7 +426,7 @@ export default function DebtsPage() {
                   d.status === 'paid'
                     ? 'bg-emerald-500'
                     : pct > 0
-                    ? 'bg-orange-500'
+                    ? 'bg-[#1664B0]'
                     : 'bg-slate-200'
                 }`}
                 style={{ width: `${pct}%` }}
@@ -550,23 +550,23 @@ export default function DebtsPage() {
         <button
           type="button"
           onClick={openCreateDrawer}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#151719] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
         >
-          <Plus className="w-3.5 h-3.5 text-[#F2B705]" />
+          <Plus className="w-3.5 h-3.5 text-[#1664B0]" />
           <span>Tambah Kasbon</span>
         </button>
       }
     >
       {/* Tabs + Info Tooltip */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-full bg-[#FBF8F1] border border-[#E6E0D4] p-1 shadow-sm">
+        <div className="inline-flex rounded-full bg-[#EFE8DE] border border-[#D7CEC0] p-1 shadow-sm">
           <button
             type="button"
             onClick={() => setActiveTab('receivable')}
             className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
               activeTab === 'receivable'
-                ? 'bg-[#151719] text-white shadow-sm'
-                : 'text-slate-600 hover:text-[#151719]'
+                ? 'bg-[#111111] text-white shadow-sm'
+                : 'text-slate-600 hover:text-[#111111]'
             }`}
           >
             Piutang Pelanggan
@@ -576,8 +576,8 @@ export default function DebtsPage() {
             onClick={() => setActiveTab('payable')}
             className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
               activeTab === 'payable'
-                ? 'bg-[#151719] text-white shadow-sm'
-                : 'text-slate-600 hover:text-[#151719]'
+                ? 'bg-[#111111] text-white shadow-sm'
+                : 'text-slate-600 hover:text-[#111111]'
             }`}
           >
             Hutang Supplier
@@ -596,22 +596,22 @@ export default function DebtsPage() {
       {/* KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card variant="dark">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#F2B705]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#1664B0]">
             {activeTab === 'receivable' ? 'Total Sisa Piutang Belum Lunas' : 'Total Sisa Hutang Belum Lunas'}
           </span>
           <p className="text-2xl font-bold text-white tabular-nums mt-2">
             {formatIDR(kpi.unpaidSum)}
           </p>
         </Card>
-        <Card className="bg-[#FBF8F1]">
+        <Card className="bg-[#EFE8DE]">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
             Catatan Aktif
           </span>
-          <p className="text-2xl font-bold text-[#E04F25] tabular-nums mt-2">
+          <p className="text-2xl font-bold text-[#D21624] tabular-nums mt-2">
             {kpi.activeCount} Tagihan
           </p>
         </Card>
-        <Card className="bg-[#FBF8F1]">
+        <Card className="bg-[#EFE8DE]">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
             Total Sudah Terbayar
           </span>
@@ -623,21 +623,21 @@ export default function DebtsPage() {
 
       {/* DataTable Card */}
       <Card padding="p-0" className="overflow-hidden">
-        <div className="p-4 border-b border-[#E6E0D4] bg-[#FBF8F1]/70 flex flex-wrap items-center justify-between gap-3">
+        <div className="p-4 border-b border-[#D7CEC0] bg-[#EFE8DE]/70 flex flex-wrap items-center justify-between gap-3">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama kontak atau keterangan..."
-              className="w-full rounded-full border border-[#E6E0D4] bg-white pl-9 pr-3.5 py-2 text-xs text-[#151719] placeholder:text-slate-400 focus:outline-none focus:border-[#E04F25]"
+              className="w-full rounded-full border border-[#D7CEC0] bg-white pl-9 pr-3.5 py-2 text-xs text-[#111111] placeholder:text-slate-400 focus:outline-none focus:border-[#D21624]"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-full border border-[#E6E0D4] px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:border-[#E04F25]"
+            className="rounded-full border border-[#D7CEC0] px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:border-[#D21624]"
           >
             <option value="">Semua Status</option>
             <option value="unpaid">Belum Lunas</option>
@@ -692,7 +692,7 @@ export default function DebtsPage() {
               <select
                 value={selectedContactId}
                 onChange={(e) => handleSelectContact(e.target.value)}
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#1664B0]"
               >
                 <option value="">-- Ketik Nama Manual --</option>
                 {contacts.map((c) => (
@@ -713,7 +713,7 @@ export default function DebtsPage() {
               value={contactName}
               onChange={(e) => setContactName(e.target.value)}
               placeholder="Contoh: Ibu Sari / CV Tepung Nusantara"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
             />
           </div>
 
@@ -725,7 +725,7 @@ export default function DebtsPage() {
               value={contactPhone}
               onChange={(e) => setContactPhone(e.target.value)}
               placeholder="081234567890"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
             />
           </div>
 
@@ -741,7 +741,7 @@ export default function DebtsPage() {
                 value={totalAmount}
                 onChange={(e) => setTotalAmount(e.target.value)}
                 placeholder="250000"
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#1664B0]"
               />
             </div>
             <div>
@@ -752,7 +752,7 @@ export default function DebtsPage() {
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
               />
             </div>
           </div>
@@ -765,7 +765,7 @@ export default function DebtsPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Contoh: Pesanan 40 box surabi keju"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
             />
           </div>
 
@@ -775,7 +775,7 @@ export default function DebtsPage() {
                 type="checkbox"
                 checked={saveContact}
                 onChange={(e) => setSaveContact(e.target.checked)}
-                className="rounded border-slate-300 text-orange-500 focus:ring-orange-500"
+                className="rounded border-slate-300 text-[#1664B0] focus:ring-[#1664B0]"
               />
               <span>Simpan otomatis ke daftar Data Kontak untuk pemakaian berikutnya</span>
             </label>
@@ -803,7 +803,7 @@ export default function DebtsPage() {
           <form onSubmit={handlePaySubmit} className="space-y-4">
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 flex items-center justify-between">
               <span className="text-xs text-slate-500">Sisa Tagihan Saat Ini</span>
-              <span className="text-base font-bold text-orange-600 tabular-nums">
+              <span className="text-base font-bold text-[#1664B0] tabular-nums">
                 {formatIDR(payingDebt.remaining_amount)}
               </span>
             </div>
@@ -816,7 +816,7 @@ export default function DebtsPage() {
                 required
                 value={payWalletId}
                 onChange={(e) => setPayWalletId(e.target.value)}
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#1664B0]"
               >
                 {wallets.map((w) => (
                   <option key={w.id} value={w.id}>
@@ -832,7 +832,7 @@ export default function DebtsPage() {
                 <button
                   type="button"
                   onClick={() => setPayAmount(String(payingDebt.remaining_amount))}
-                  className="text-[11px] font-semibold text-orange-600 hover:underline cursor-pointer"
+                  className="text-[11px] font-semibold text-[#1664B0] hover:underline cursor-pointer"
                 >
                   Bayar Lunas ({formatIDR(payingDebt.remaining_amount)})
                 </button>
@@ -844,7 +844,7 @@ export default function DebtsPage() {
                 required
                 value={payAmount}
                 onChange={(e) => setPayAmount(e.target.value)}
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#1664B0]"
               />
             </div>
 
@@ -856,7 +856,7 @@ export default function DebtsPage() {
                 value={payNote}
                 onChange={(e) => setPayNote(e.target.value)}
                 placeholder="Contoh: Cicilan ke-1 via transfer"
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
               />
             </div>
 
@@ -898,7 +898,7 @@ export default function DebtsPage() {
           <div className="space-y-5">
             <div className="print-only-sheet rounded-xl border border-slate-200 bg-white p-6 space-y-5">
               {/* Store Kop */}
-              <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b-2 border-orange-500">
+              <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b-2 border-[#1664B0]">
                 <div className="flex items-center gap-3.5">
                   {logoSrc ? (
                     <img
@@ -907,7 +907,7 @@ export default function DebtsPage() {
                       className="w-14 h-14 rounded-xl object-cover border border-slate-200"
                     />
                   ) : (
-                    <div className="w-12 h-12 rounded-xl bg-orange-500 text-white font-bold text-lg flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-xl bg-[#1664B0] text-white font-bold text-lg flex items-center justify-center">
                       {(store?.name || 'K').charAt(0).toUpperCase()}
                     </div>
                   )}
@@ -921,7 +921,7 @@ export default function DebtsPage() {
                 </div>
 
                 <div className="text-right">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-orange-600">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-[#1664B0]">
                     <Receipt className="w-4 h-4" />
                     <span>Nota Tagihan</span>
                   </div>
@@ -993,9 +993,9 @@ export default function DebtsPage() {
                     )}
                   </span>
                 </div>
-                <div className="flex justify-between items-center rounded-xl bg-orange-50/70 border border-orange-200 px-4 py-3">
+                <div className="flex justify-between items-center rounded-xl bg-[#E4EEF8]/70 border border-[#1664B0]/25 px-4 py-3">
                   <span className="font-bold text-slate-900">Sisa Tagihan</span>
-                  <span className="text-lg font-bold text-orange-600 tabular-nums">
+                  <span className="text-lg font-bold text-[#1664B0] tabular-nums">
                     {formatIDR(invoiceDebt.remaining_amount)}
                   </span>
                 </div>

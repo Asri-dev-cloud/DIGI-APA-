@@ -18,7 +18,7 @@ export function EmptyState({
       className={`flex flex-col items-center justify-center text-center py-12 px-6 ${className}`}
     >
       {Icon && (
-        <div className="w-14 h-14 rounded-2xl bg-orange-50 border border-orange-100 text-orange-500 flex items-center justify-center mb-4">
+        <div className="w-14 h-14 rounded-2xl bg-[#E4EEF8] border border-[#1664B0]/25 text-[#1664B0] flex items-center justify-center mb-4">
           <Icon className="w-7 h-7 stroke-[1.75]" />
         </div>
       )}
