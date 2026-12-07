@@ -1,4 +1,4 @@
-import pool from '../config/db.js';
+import pool from '../config/basisData.js';
 
 /**
  * Record critical financial & tenant activities in audit_logs.
