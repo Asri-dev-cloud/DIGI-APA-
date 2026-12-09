@@ -14,10 +14,19 @@ export async function authenticateToken(req, res, next) {
     });
   }
 
-  const token = authHeader.split(' ')[1];
+  const token = authHeader.slice(7).trim();
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      message: 'Akses ditolak. Token autentikasi tidak ditemukan.',
+    });
+  }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET || 'kasus_dev_jwt_secret_fallback'
+    );
 
     const [rows] = await pool.query(
       'SELECT id, id_toko AS store_id, nama AS name, email, peran AS role, aktif AS is_active FROM pengguna WHERE id = ? AND id_toko = ? LIMIT 1',

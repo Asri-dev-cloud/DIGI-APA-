@@ -26,7 +26,7 @@ import {
   EmptyState,
   InfoTooltip,
 } from '../components/ui/indeks';
-import { api, formatIDR, getApiErrorMessage, getAssetUrl } from '../lib/klienApi';
+import { api, DATA_CHANGED_EVENT, formatIDR, getApiErrorMessage, getAssetUrl } from '../lib/klienApi';
 import { useAuth } from '../context/KonteksAutentikasi';
 
 function buildWhatsAppUrl({ phone, contactName, remainingAmount, storeName, dueDate, type }) {
@@ -187,7 +187,6 @@ export default function DebtsPage() {
   const [contacts, setContacts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [seedingDemo, setSeedingDemo] = useState(false);
 
   // Drawer create debt
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -220,18 +219,32 @@ export default function DebtsPage() {
       const wList = wRes.data.wallets || [];
       setWallets(wList);
       setContacts(cRes.data.contacts || []);
-      if (wList.length && !payWalletId) {
-        setPayWalletId(String(wList[0].id));
-      }
+      setPayWalletId((prev) => {
+        if (prev && wList.some((w) => String(w.id) === String(prev))) return prev;
+        return wList.length ? String(wList[0].id) : '';
+      });
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Gagal memuat data kasbon.'));
     } finally {
       setLoading(false);
     }
-  }, [payWalletId]);
+  }, []);
 
   useEffect(() => {
     loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    const handleSync = () => loadData();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadData();
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, handleSync);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener(DATA_CHANGED_EVENT, handleSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [loadData]);
 
   const openCreateDrawer = () => {
@@ -256,6 +269,7 @@ export default function DebtsPage() {
 
   const handleCreateDebt = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     try {
       const { data } = await api.post('/debts', {
@@ -295,7 +309,7 @@ export default function DebtsPage() {
 
   const handlePaySubmit = async (e) => {
     e.preventDefault();
-    if (!payingDebt) return;
+    if (!payingDebt || submitting) return;
     setSubmitting(true);
     try {
       const { data } = await api.post(`/debts/${payingDebt.id}/pay`, {
@@ -322,19 +336,6 @@ export default function DebtsPage() {
       loadData();
     } catch (error) {
       toast.error(getApiErrorMessage(error));
-    }
-  };
-
-  const handleSeedDemo = async () => {
-    setSeedingDemo(true);
-    try {
-      const { data } = await api.post('/store/seed-demo');
-      toast.success(data.message);
-      loadData();
-    } catch (error) {
-      toast.error(getApiErrorMessage(error));
-    } finally {
-      setSeedingDemo(false);
     }
   };
 
@@ -732,8 +733,6 @@ export default function DebtsPage() {
               }
               actionIcon={Plus}
               onAction={openCreateDrawer}
-              onSeedDemo={handleSeedDemo}
-              seedingDemo={seedingDemo}
             />
           }
         />
@@ -752,8 +751,6 @@ export default function DebtsPage() {
               actionLabel="Tambah Kasbon"
               actionIcon={Plus}
               onAction={openCreateDrawer}
-              onSeedDemo={handleSeedDemo}
-              seedingDemo={seedingDemo}
             />
           </Card>
         ) : (

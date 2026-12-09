@@ -16,7 +16,7 @@ import {
 import { toast } from 'sonner';
 import AppShell from '../components/KerangkaAplikasi';
 import { Card, Button } from '../components/ui/indeks';
-import { api, getApiErrorMessage, getAssetUrl } from '../lib/klienApi';
+import { api, DATA_CHANGED_EVENT, getApiErrorMessage, getAssetUrl } from '../lib/klienApi';
 import { useAuth } from '../context/KonteksAutentikasi';
 
 export default function StoreProfilePage() {
@@ -28,6 +28,31 @@ export default function StoreProfilePage() {
   const [logoFile, setLogoFile] = useState(null);
   const [objectUrl, setObjectUrl] = useState(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const syncStore = async () => {
+      try {
+        const { data } = await api.get('/store');
+        if (active && data?.success && data.store) {
+          updateStore(data.store);
+        }
+      } catch {
+        // Abaikan jika offline; tetap gunakan state store dari konteks
+      }
+    };
+    syncStore();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') syncStore();
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, syncStore);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      active = false;
+      window.removeEventListener(DATA_CHANGED_EVENT, syncStore);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [updateStore]);
 
   useEffect(() => {
     if (store) {
@@ -50,6 +75,7 @@ export default function StoreProfilePage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
     try {
       const formData = new FormData();
@@ -89,19 +115,32 @@ export default function StoreProfilePage() {
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left: Form Identitas Usaha (7 cols) */}
-        <Card className="lg:col-span-7 space-y-6" padding="p-5 sm:p-6">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#A3D929]/25 border border-[#A3D929]/50 text-[#0F4C36] flex items-center justify-center shrink-0">
-              <Store className="w-5 h-5" />
+        <Card className="lg:col-span-7 space-y-6" padding="p-5 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#EFEAD8]">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#A3D929]/25 border border-[#A3D929]/50 text-[#0F4C36] flex items-center justify-center shrink-0">
+                <Store className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-[#0F4C36] tracking-tight">
+                  Identitas Usaha
+                </h2>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Lengkapi profil ini agar nota dan laporan PDF terlihat profesional.
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-base font-bold text-[#0F4C36] tracking-tight">
-                Identitas Usaha
-              </h2>
-              <p className="text-xs text-stone-500 mt-0.5">
-                Lengkapi profil ini agar nota dan laporan PDF terlihat profesional.
-              </p>
-            </div>
+
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold tabular-nums ${
+                completedCount === completenessItems.length
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              {completedCount}/{completenessItems.length} Lengkap
+            </span>
           </div>
 
           {!isOwner && (
@@ -230,7 +269,7 @@ export default function StoreProfilePage() {
             {isOwner && (
               <div className="pt-3 border-t border-[#EFEAD8] flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[11px] text-stone-500">
-                  Perubahan langsung diterapkan ke sidebar & dokumen cetak.
+                  Perubahan langsung diterapkan ke sidebar &amp; dokumen cetak.
                 </p>
                 <Button type="submit" variant="primary" icon={Save} loading={saving}>
                   Simpan Profil Toko
@@ -240,10 +279,10 @@ export default function StoreProfilePage() {
           </form>
         </Card>
 
-        {/* Right: Live Branding & Letterhead Preview (5 cols) */}
-        <div className="lg:col-span-5 space-y-5">
-          {/* Lime Basketweave Store Identity Card */}
-          <div className="relative rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#B8EB46] via-[#A3D929] to-[#8EC41A] text-[#0F4C36] p-5 sm:p-6 shadow-[0_16px_38px_-14px_rgba(163,217,41,0.45)] overflow-hidden">
+        {/* Right: Unified Live Branding & Letterhead Preview (5 cols) */}
+        <div className="lg:col-span-5 rounded-2xl sm:rounded-3xl bg-white border border-[#E6DFCE] shadow-[0_14px_38px_-16px_rgba(15,76,54,0.12)] overflow-hidden">
+          {/* Top: Lime Store Identity Banner */}
+          <div className="relative bg-gradient-to-br from-[#B8EB46] via-[#A3D929] to-[#8EC41A] text-[#0F4C36] p-5 sm:p-6 overflow-hidden">
             <svg aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full opacity-30">
               <defs>
                 <pattern
@@ -277,9 +316,9 @@ export default function StoreProfilePage() {
             <div className="relative z-10 flex items-center justify-between gap-2 mb-4">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#0F4C36]/75">
                 <Eye className="w-3.5 h-3.5" />
-                Pratinjau Identitas Toko
+                Pratinjau Live
               </span>
-              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#0F4C36]/10 text-[#0F4C36]">
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#0F4C36] text-[#A3D929]">
                 {currency || 'IDR'}
               </span>
             </div>
@@ -311,23 +350,23 @@ export default function StoreProfilePage() {
             </div>
           </div>
 
-          {/* Live Letterhead Preview */}
-          <Card className="space-y-4" padding="p-5">
+          {/* Bottom: Seamless Official Letterhead Preview */}
+          <div className="p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-[#0F4C36]" />
-                <h3 className="text-sm font-bold text-[#0F4C36]">
-                  Pratinjau Kop Surat & Nota
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F4C36]">
+                  Tampilan Kop Surat Laporan
                 </h3>
               </div>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#A3D929]/30 text-[#0F4C36]">
-                Live
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#F06418]">
+                Siap Cetak A4
               </span>
             </div>
 
-            <div className="rounded-xl bg-[#FAF7E8]/60 border border-[#E6DFCE] p-4 space-y-3">
-              <div className="flex items-center gap-3 pb-3 border-b-2 border-[#0F4C36]">
-                <div className="w-11 h-11 rounded-lg bg-white border border-[#E6DFCE] flex items-center justify-center overflow-hidden shrink-0">
+            <div className="pt-2 border-t border-b border-[#EFEAD8] py-4 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-[#FAF7E8] border border-[#E6DFCE] flex items-center justify-center overflow-hidden shrink-0">
                   {previewLogo ? (
                     <img
                       src={previewLogo}
@@ -339,51 +378,42 @@ export default function StoreProfilePage() {
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-extrabold text-[#0F4C36] truncate">
+                  <p className="text-sm font-extrabold uppercase text-[#0F4C36] truncate">
                     {name || 'Nama Usaha Anda'}
                   </p>
                   <p className="text-[11px] text-stone-500 truncate">
                     {address || 'Alamat lengkap usaha belum diisi'}
                   </p>
-                  <p className="text-[11px] text-stone-500 tabular-nums">
+                  <p className="text-[11px] text-stone-400 tabular-nums">
                     {phone ? `Telp / WA: ${phone}` : 'Telp / WA: -'}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-stone-500">
-                <span>LAPORAN KEUANGAN RESMI</span>
+              <div className="flex items-center justify-between text-[11px] pt-2 border-t border-dashed border-[#E6DFCE] text-stone-500">
+                <span className="font-semibold text-[#0F4C36]">LAPORAN KEUANGAN RESMI</span>
                 <span className="tabular-nums">Mata Uang: {currency || 'IDR'}</span>
               </div>
             </div>
 
-            {/* Completeness Checklist */}
-            <div className="pt-1 space-y-2.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-[#0F4C36]">Kelengkapan Profil</span>
-                <span className="font-bold text-[#0F4C36] tabular-nums">
-                  {completedCount}/{completenessItems.length} Lengkap
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {completenessItems.map((item) => (
-                  <div
-                    key={item.label}
-                    className={`flex items-center gap-1.5 text-[11px] font-medium py-1 ${
-                      item.done ? 'text-[#0F4C36]' : 'text-stone-400'
-                    }`}
-                  >
-                    {item.done ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    ) : (
-                      <Circle className="w-3.5 h-3.5 text-stone-300 shrink-0" />
-                    )}
-                    <span className="truncate">{item.label}</span>
-                  </div>
-                ))}
-              </div>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              {completenessItems.map((item) => (
+                <div
+                  key={item.label}
+                  className={`flex items-center gap-1.5 text-[11px] font-medium py-0.5 ${
+                    item.done ? 'text-[#0F4C36]' : 'text-stone-400'
+                  }`}
+                >
+                  {item.done ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <Circle className="w-3.5 h-3.5 text-stone-300 shrink-0" />
+                  )}
+                  <span className="truncate">{item.label}</span>
+                </div>
+              ))}
             </div>
-          </Card>
+          </div>
         </div>
       </div>
     </AppShell>

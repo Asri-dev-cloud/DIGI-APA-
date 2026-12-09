@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -11,12 +11,17 @@ import { api, getApiErrorMessage } from '../../lib/klienApi';
 import { useAuth } from '../../context/KonteksAutentikasi';
 
 const signInSchema = z.object({
-  email: z.string().min(1, 'Email wajib diisi.').email('Masukkan alamat email yang valid.'),
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Email wajib diisi.')
+    .email('Masukkan alamat email yang valid.'),
   password: z.string().min(1, 'Kata sandi wajib diisi.'),
 });
 
 export default function SignInPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { saveSession } = useAuth();
   const { setIsPasswordFocused, showPassword, setShowPassword } = useOutletContext();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,21 +32,35 @@ export default function SignInPage() {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(signInSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
+    reValidateMode: 'onChange',
     defaultValues: { email: '', password: '' },
   });
 
   const passwordRegister = register('password');
 
   const onSubmit = async (values) => {
+    if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const { data } = await api.post('/auth/login', values);
+      const { data } = await api.post('/auth/login', {
+        email: values.email.trim().toLowerCase(),
+        password: values.password,
+      });
+      if (!data?.success || !data?.token || !data?.user) {
+        throw new Error(data?.message || 'Respons login tidak valid.');
+      }
       saveSession(data.token, data.user, data.store);
       toast.success(data.message || 'Selamat datang kembali!');
-      navigate('/dashboard', { replace: true });
+
+      const fromPath = location.state?.from?.pathname;
+      const isAuthPath =
+        fromPath &&
+        ['/login', '/register', '/forgot-password', '/', '/splash'].includes(fromPath);
+      const targetPath = fromPath && !isAuthPath ? fromPath : '/dashboard';
+      navigate(targetPath, { replace: true });
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Email atau kata sandi salah.'));
+      toast.error(getApiErrorMessage(error, error?.message || 'Email atau kata sandi salah.'));
     } finally {
       setIsSubmitting(false);
     }

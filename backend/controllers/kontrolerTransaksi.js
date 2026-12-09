@@ -56,6 +56,13 @@ export async function listTransactions(req, res) {
   }
 }
 
+function resolveIsoDate(input, fallback = null) {
+  if (typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.trim())) {
+    return input.trim();
+  }
+  return fallback || new Date().toISOString().slice(0, 10);
+}
+
 export async function createTransaction(req, res) {
   try {
     const { walletId, categoryId, type, amount, description, transactionDate } = req.body || {};
@@ -67,14 +74,14 @@ export async function createTransaction(req, res) {
         message: 'Tipe transaksi harus "in" (Masuk) atau "out" (Keluar).',
       });
     }
-    if (!walletId || !numAmount || numAmount <= 0) {
+    if (!walletId || !Number.isFinite(numAmount) || numAmount <= 0) {
       return res.status(400).json({
         success: false,
         message: 'Dompet dan nominal transaksi (> 0) wajib diisi.',
       });
     }
 
-    const txDate = transactionDate || new Date().toISOString().slice(0, 10);
+    const txDate = resolveIsoDate(transactionDate);
     const receiptUrl = req.file
       ? await saveUploadedFile(req.file, 'receipts', req.user.store_id)
       : null;
@@ -164,7 +171,7 @@ export async function updateTransaction(req, res) {
     const { walletId, categoryId, type, amount, description, transactionDate } = req.body || {};
     const numAmount = Number(amount);
 
-    if (!['in', 'out'].includes(type) || !walletId || !numAmount || numAmount <= 0) {
+    if (!['in', 'out'].includes(type) || !walletId || !Number.isFinite(numAmount) || numAmount <= 0) {
       return res.status(400).json({
         success: false,
         message: 'Data transaksi tidak valid.',
@@ -216,6 +223,18 @@ export async function updateTransaction(req, res) {
         throw err;
       }
 
+      if (categoryId) {
+        const [catRows] = await conn.query(
+          'SELECT id FROM kategori WHERE id = ? AND id_toko = ? LIMIT 1',
+          [categoryId, req.user.store_id]
+        );
+        if (!catRows.length) {
+          const err = new Error('Kategori tidak valid untuk toko Anda.');
+          err.statusCode = 400;
+          throw err;
+        }
+      }
+
       const nextDelta = type === 'in' ? numAmount : -numAmount;
       await conn.query(
         'UPDATE dompet SET saldo = saldo + ? WHERE id = ? AND id_toko = ?',
@@ -238,7 +257,7 @@ export async function updateTransaction(req, res) {
           numAmount,
           description ? String(description).trim() : null,
           nextReceipt,
-          transactionDate || oldTx.transaction_date,
+          resolveIsoDate(transactionDate, oldTx.transaction_date),
           id,
           req.user.store_id,
         ]
@@ -303,6 +322,15 @@ export async function deleteTransaction(req, res) {
           'UPDATE dompet SET saldo = saldo + ? WHERE id = ? AND id_toko = ?',
           [reverseDelta, tx.wallet_id, req.user.store_id]
         );
+      }
+
+      try {
+        await conn.query(
+          'UPDATE keuangan_pribadi SET id_transaksi_terkait = NULL WHERE id_transaksi_terkait = ? AND id_toko = ?',
+          [id, req.user.store_id]
+        );
+      } catch {
+        // Ignore if keuangan_pribadi table has not been initialized yet
       }
 
       await conn.query('DELETE FROM transaksi WHERE id = ? AND id_toko = ?', [

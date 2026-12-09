@@ -24,7 +24,6 @@ import {
 import { useAuth } from '../context/KonteksAutentikasi';
 import logoDigitech from '../assets/logo-digitech.png';
 import KolaseTokoUmkm from '../components/KolaseTokoUmkm';
-import IlustrasiVisiMisi from '../components/IlustrasiVisiMisi';
 import CaraKerjaInfografis from '../components/CaraKerjaInfografis';
 
 const NAV_LINKS = [
@@ -455,47 +454,40 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Visi & Misi Section (Box-Free Editorial Layout + B&W Illustration) */}
-      <section id="visi-misi" className="py-10 sm:py-24 bg-[#0F4C36] text-white">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-12 gap-4 sm:gap-12 lg:gap-14 items-start">
-            {/* Left Column: Headline, Visi Pull-Quote (no box) & B&W Illustration */}
-            <div className="col-span-5 space-y-3 sm:space-y-6">
-              <div className="inline-flex items-center gap-1.5 sm:gap-2 text-[#A3D929] text-[9px] sm:text-xs font-extrabold uppercase tracking-widest">
-                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#F06418]" />
+      {/* Visi & Misi Section (Box-Free Editorial Layout) */}
+      <section id="visi-misi" className="relative py-14 sm:py-24 bg-[#0F4C36] text-white overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+            {/* Left Column: Headline & Visi Pull-Quote (Tanpa Kotak) */}
+            <div className="lg:col-span-5 space-y-6">
+              <div className="inline-flex items-center gap-2 text-[#A3D929] text-xs font-extrabold uppercase tracking-widest">
+                <span className="w-2 h-2 rounded-full bg-[#F06418]" />
                 <span>Visi &amp; Misi Kami</span>
               </div>
 
-              <h2 className="font-display text-base sm:text-4xl font-extrabold leading-tight">
+              <h2 className="font-display text-2xl sm:text-4xl font-extrabold leading-tight tracking-tight">
                 Mendorong UMKM Indonesia{' '}
-                <span className="font-serifItalic italic font-normal text-[#F06418]">
+                <span className="font-serifItalic italic font-normal text-[#A3D929]">
                   Naik Kelas
                 </span>{' '}
                 Lewat Keuangan Sehat.
               </h2>
 
-              <div className="border-l-2 border-[#A3D929] pl-2.5 sm:pl-5 space-y-1 sm:space-y-2">
-                <div className="flex items-center gap-1.5 sm:gap-2 text-[#A3D929]">
-                  <Compass className="w-3 h-3 sm:w-4 sm:h-4" />
-                  <h3 className="font-display text-[10px] sm:text-sm font-extrabold uppercase tracking-wider">
-                    Visi KasUs
-                  </h3>
-                </div>
-                <p className="text-[9px] sm:text-base text-white/85 leading-snug sm:leading-relaxed text-justify">
+              <div className="space-y-2.5">
+                <h3 className="font-display text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#A3D929]">
+                  Visi KasUs
+                </h3>
+                <p className="text-sm sm:text-base text-white/85 leading-relaxed text-justify">
                   Menjadi platform tulang punggung digitalisasi keuangan UMKM Indonesia, sehingga
                   setiap pelaku usaha—dari skala mikro hingga berkembang—memiliki kendali penuh
                   atas arus kas, profitabilitas, dan keberlanjutan bisnisnya.
                 </p>
               </div>
-
-              <div className="pt-1 sm:pt-2">
-                <IlustrasiVisiMisi />
-              </div>
             </div>
 
             {/* Right Column: 4 Pilar Misi Kami (Editorial List, Tanpa Kotak) */}
-            <div className="col-span-7">
-              <p className="text-[9px] sm:text-xs font-extrabold uppercase tracking-widest text-[#A3D929] mb-1 sm:mb-2">
+            <div className="lg:col-span-7">
+              <p className="text-xs font-extrabold uppercase tracking-widest text-[#A3D929] mb-3">
                 4 Pilar Misi Kami
               </p>
 
@@ -505,20 +497,20 @@ export default function LandingPage() {
                   return (
                     <div
                       key={mission.number}
-                      className="py-2.5 sm:py-6 flex items-start gap-2.5 sm:gap-6 group"
+                      className="py-5 sm:py-6 flex items-start gap-4 sm:gap-6 group"
                     >
-                      <span className="font-display text-base sm:text-3xl font-extrabold text-[#A3D929]/85 group-hover:text-[#F06418] transition-colors shrink-0 w-6 sm:w-10 pt-0.5">
+                      <span className="font-display text-2xl sm:text-3xl font-extrabold text-[#A3D929]/85 group-hover:text-[#F06418] transition-colors shrink-0 w-9 sm:w-11 pt-0.5 tabular-nums">
                         {mission.number}
                       </span>
 
-                      <div className="flex-1 space-y-0.5 sm:space-y-1.5">
-                        <div className="flex items-center gap-1.5 sm:gap-2.5">
-                          <Icon className="w-3 h-3 sm:w-4 sm:h-4 text-[#F06418] shrink-0" />
-                          <h4 className="font-display text-xs sm:text-xl font-bold text-white leading-tight">
+                      <div className="flex-1 space-y-1.5">
+                        <div className="flex items-center gap-2">
+                          <Icon className="w-4 h-4 text-[#A3D929] shrink-0" />
+                          <h4 className="font-display text-base sm:text-xl font-bold text-white leading-snug">
                             {mission.title}
                           </h4>
                         </div>
-                        <p className="text-[9px] sm:text-base text-white/75 leading-snug sm:leading-relaxed text-justify">
+                        <p className="text-xs sm:text-[15px] text-white/75 leading-relaxed">
                           {mission.description}
                         </p>
                       </div>

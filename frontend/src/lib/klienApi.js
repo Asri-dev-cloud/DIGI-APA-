@@ -13,11 +13,42 @@ export const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('digi_karya_token');
-  if (token) {
+  if (token && token !== 'undefined' && token !== 'null') {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
+
+const PUBLIC_AUTH_PATHS = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password'];
+const MUTATION_METHODS = new Set(['post', 'put', 'patch', 'delete']);
+export const DATA_CHANGED_EVENT = 'kasus:data-changed';
+
+export function notifyDataChanged(detail = {}) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(DATA_CHANGED_EVENT, { detail }));
+  }
+}
+
+api.interceptors.response.use(
+  (response) => {
+    const method = String(response?.config?.method || '').toLowerCase();
+    const reqUrl = response?.config?.url || '';
+    const isAuth = reqUrl.includes('/auth/');
+    if (MUTATION_METHODS.has(method) && !isAuth) {
+      notifyDataChanged({ url: reqUrl, method });
+    }
+    return response;
+  },
+  (error) => {
+    const status = error?.response?.status;
+    const reqUrl = error?.config?.url || '';
+    const isPublicAuth = PUBLIC_AUTH_PATHS.some((path) => reqUrl.includes(path));
+    if (status === 401 && !isPublicAuth && error?.config?.headers?.Authorization) {
+      window.dispatchEvent(new Event('kasus:unauthorized'));
+    }
+    return Promise.reject(error);
+  }
+);
 
 export function getApiErrorMessage(error, fallback = 'Terjadi kesalahan. Silakan coba lagi.') {
   if (error?.response?.data?.message) {

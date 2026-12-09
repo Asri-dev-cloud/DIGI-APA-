@@ -20,6 +20,7 @@ import {
   Plus,
   ChevronDown,
   Settings2,
+  UserCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/KonteksAutentikasi';
 import { getAssetUrl } from '../lib/klienApi';
@@ -75,6 +76,7 @@ export default function AppShell({ title, subtitle, actions, hero, children }) {
         { to: '/transactions', label: 'Kas Masuk & Keluar', icon: ArrowLeftRight },
         { to: '/wallets', label: 'Dompet & Rekening', icon: Wallet },
         { to: '/debts', label: 'Hutang & Piutang', icon: HandCoins },
+        { to: '/personal', label: 'Uang Pribadi', icon: UserCheck },
       ],
     },
     {

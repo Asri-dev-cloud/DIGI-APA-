@@ -13,8 +13,17 @@ import { useAuth } from '../../context/KonteksAutentikasi';
 
 const signUpSchema = z
   .object({
-    storeName: z.string().min(2, 'Nama usaha minimal 2 karakter.'),
-    email: z.string().min(1, 'Email wajib diisi.').email('Format email belum valid.'),
+    storeName: z
+      .string()
+      .trim()
+      .min(2, 'Nama usaha minimal 2 karakter.')
+      .max(150, 'Nama usaha maksimal 150 karakter.'),
+    email: z
+      .string()
+      .trim()
+      .min(1, 'Email wajib diisi.')
+      .email('Format email belum valid.')
+      .max(160, 'Email maksimal 160 karakter.'),
     password: z
       .string()
       .min(8, 'Kata sandi minimal 8 karakter.')
@@ -41,7 +50,8 @@ export default function SignUpPage() {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(signUpSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
+    reValidateMode: 'onChange',
     defaultValues: {
       storeName: '',
       email: '',
@@ -55,18 +65,22 @@ export default function SignUpPage() {
   const confirmPasswordRegister = register('confirmPassword');
 
   const onSubmit = async (values) => {
+    if (isSubmitting) return;
     setIsSubmitting(true);
     try {
       const { data } = await api.post('/auth/register', {
-        storeName: values.storeName,
-        email: values.email,
+        storeName: values.storeName.trim(),
+        email: values.email.trim().toLowerCase(),
         password: values.password,
       });
+      if (!data?.success || !data?.token || !data?.user) {
+        throw new Error(data?.message || 'Respons pendaftaran tidak valid.');
+      }
       saveSession(data.token, data.user, data.store);
       toast.success(data.message || 'Akun & toko berhasil dibuat!');
       navigate('/dashboard', { replace: true });
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Pendaftaran gagal. Silakan coba lagi.'));
+      toast.error(getApiErrorMessage(error, error?.message || 'Pendaftaran gagal. Silakan coba lagi.'));
     } finally {
       setIsSubmitting(false);
     }

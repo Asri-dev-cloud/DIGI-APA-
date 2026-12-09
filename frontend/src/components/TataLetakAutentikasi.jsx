@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import DigiMascot from './MaskotDigi';
 import { useIsDesktop } from '../hooks/gunakanLayarDesktop';
-import g1Bg from '../../g1.png';
+import g1Bg from '../assets/g1.jpg';
 import logoDigitech from '../assets/logo-digitech.png';
 
 const SLIDES = [

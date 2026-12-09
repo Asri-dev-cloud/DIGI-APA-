@@ -37,9 +37,9 @@ export async function createWallet(req, res) {
       return res.status(400).json({ success: false, message: 'Tipe dompet tidak valid.' });
     }
 
-    const initialBalance = Number(balance) || 0;
-    if (initialBalance < 0) {
-      return res.status(400).json({ success: false, message: 'Saldo awal tidak boleh negatif.' });
+    const initialBalance = balance === '' || balance === undefined || balance === null ? 0 : Number(balance);
+    if (!Number.isFinite(initialBalance) || initialBalance < 0) {
+      return res.status(400).json({ success: false, message: 'Saldo awal tidak valid atau bernilai negatif.' });
     }
 
     const [insert] = await pool.query(
@@ -168,14 +168,17 @@ export async function transferBetweenWallets(req, res) {
         message: 'Pilih dompet asal dan dompet tujuan yang berbeda.',
       });
     }
-    if (!transferAmount || transferAmount <= 0) {
+    if (!Number.isFinite(transferAmount) || transferAmount <= 0) {
       return res.status(400).json({
         success: false,
         message: 'Nominal transfer harus lebih dari 0.',
       });
     }
 
-    const txDate = transactionDate || new Date().toISOString().slice(0, 10);
+    const txDate =
+      typeof transactionDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(transactionDate.trim())
+        ? transactionDate.trim()
+        : new Date().toISOString().slice(0, 10);
 
     const txId = await withTransaction(async (conn) => {
       const [sourceRows] = await conn.query(

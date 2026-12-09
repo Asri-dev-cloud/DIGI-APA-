@@ -23,7 +23,7 @@ import {
   ActionMenu,
   EmptyState,
 } from '../components/ui/indeks';
-import { api, formatIDR, getApiErrorMessage } from '../lib/klienApi';
+import { api, DATA_CHANGED_EVENT, formatIDR, getApiErrorMessage } from '../lib/klienApi';
 
 const TYPE_META = {
   customer: { label: 'Pelanggan', tone: 'blue' },
@@ -43,7 +43,6 @@ export default function ContactsPage() {
   const [contacts, setContacts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [seedingDemo, setSeedingDemo] = useState(false);
 
   const [typeFilter, setTypeFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -74,6 +73,19 @@ export default function ContactsPage() {
     loadContacts();
   }, [loadContacts]);
 
+  useEffect(() => {
+    const handleSync = () => loadContacts();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadContacts();
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, handleSync);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener(DATA_CHANGED_EVENT, handleSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [loadContacts]);
+
   const openCreate = () => {
     setEditing(null);
     setName('');
@@ -98,6 +110,7 @@ export default function ContactsPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     try {
       const payload = { name, type, phone, email, address, notes };
@@ -124,19 +137,6 @@ export default function ContactsPage() {
       loadContacts();
     } catch (error) {
       toast.error(getApiErrorMessage(error));
-    }
-  };
-
-  const handleSeedDemo = async () => {
-    setSeedingDemo(true);
-    try {
-      const { data } = await api.post('/store/seed-demo');
-      toast.success(data.message);
-      loadContacts();
-    } catch (error) {
-      toast.error(getApiErrorMessage(error));
-    } finally {
-      setSeedingDemo(false);
     }
   };
 
@@ -423,8 +423,6 @@ export default function ContactsPage() {
               actionLabel="Tambah Kontak Pertama"
               actionIcon={Plus}
               onAction={openCreate}
-              onSeedDemo={handleSeedDemo}
-              seedingDemo={seedingDemo}
             />
           }
         />
@@ -443,8 +441,6 @@ export default function ContactsPage() {
               actionLabel="Tambah Kontak"
               actionIcon={Plus}
               onAction={openCreate}
-              onSeedDemo={handleSeedDemo}
-              seedingDemo={seedingDemo}
             />
           </Card>
         ) : (

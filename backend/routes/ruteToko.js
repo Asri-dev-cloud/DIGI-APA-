@@ -8,6 +8,6 @@ const router = express.Router();
 router.use(authenticateToken);
 router.get('/', getStoreProfile);
 router.put('/', requireRole('owner'), uploadLogo.single('logo'), updateStoreProfile);
-router.post('/seed-demo', seedDemoData);
+router.post('/seed-demo', requireRole('owner'), seedDemoData);
 
 export default router;

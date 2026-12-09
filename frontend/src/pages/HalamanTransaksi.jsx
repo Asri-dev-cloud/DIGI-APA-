@@ -28,7 +28,7 @@ import {
   EmptyState,
   InfoTooltip,
 } from '../components/ui/indeks';
-import { api, formatIDR, getApiErrorMessage, getAssetUrl } from '../lib/klienApi';
+import { api, DATA_CHANGED_EVENT, formatIDR, getApiErrorMessage, getAssetUrl } from '../lib/klienApi';
 import { useAuth } from '../context/KonteksAutentikasi';
 
 const TYPE_TABS = [
@@ -47,7 +47,6 @@ export default function TransactionsPage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [seedingDemo, setSeedingDemo] = useState(false);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -92,18 +91,32 @@ export default function TransactionsPage() {
       const wList = wRes.data.wallets || [];
       setWallets(wList);
       setCategories(cRes.data.categories || []);
-      if (wList.length && !walletId) {
-        setWalletId(String(wList[0].id));
-      }
+      setWalletId((prev) => {
+        if (prev && wList.some((w) => String(w.id) === String(prev))) return prev;
+        return wList.length ? String(wList[0].id) : '';
+      });
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Gagal memuat transaksi.'));
     } finally {
       setLoading(false);
     }
-  }, [startDate, endDate, filterWalletId, filterCategoryId, filterType, walletId]);
+  }, [startDate, endDate, filterWalletId, filterCategoryId, filterType]);
 
   useEffect(() => {
     loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    const handleSync = () => loadData();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadData();
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, handleSync);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener(DATA_CHANGED_EVENT, handleSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [loadData]);
 
   useEffect(() => {
@@ -143,6 +156,7 @@ export default function TransactionsPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     try {
       const formData = new FormData();
@@ -185,19 +199,6 @@ export default function TransactionsPage() {
     }
   };
 
-  const handleSeedDemo = async () => {
-    setSeedingDemo(true);
-    try {
-      const { data } = await api.post('/store/seed-demo');
-      toast.success(data.message);
-      loadData();
-    } catch (error) {
-      toast.error(getApiErrorMessage(error));
-    } finally {
-      setSeedingDemo(false);
-    }
-  };
-
   const resetFilters = () => {
     setSearchQuery('');
     setStartDate('');
@@ -230,7 +231,7 @@ export default function TransactionsPage() {
   }, [visibleTransactions]);
 
   const flowSum = kpi.totalIn + kpi.totalOut;
-  const inPct = flowSum > 0 ? Math.round((kpi.totalIn / flowSum) * 100) : 50;
+  const inPct = flowSum > 0 ? Math.round((kpi.totalIn / flowSum) * 100) : 0;
 
   const hasAdvancedFilter = Boolean(startDate || endDate || filterWalletId || filterCategoryId);
   const hasActiveFilter = Boolean(searchQuery || filterType || hasAdvancedFilter);
@@ -440,9 +441,13 @@ export default function TransactionsPage() {
                 {flowSum > 0 ? `${inPct}% Masuk • ${100 - inPct}% Keluar` : 'Belum ada data'}
               </span>
             </div>
-            <div className="w-full h-2 rounded-full bg-[#0F4C36]/15 overflow-hidden flex">
-              <div className="h-full bg-[#0F4C36] transition-all duration-500" style={{ width: `${inPct}%` }} />
-              <div className="h-full bg-white/80 transition-all duration-500" style={{ width: `${100 - inPct}%` }} />
+            <div className="w-full h-2 rounded-full bg-white/50 overflow-hidden flex">
+              {flowSum > 0 && (
+                <>
+                  <div className="h-full bg-[#0F4C36] transition-all duration-500" style={{ width: `${inPct}%` }} />
+                  <div className="h-full bg-white/85 transition-all duration-500" style={{ width: `${100 - inPct}%` }} />
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -648,8 +653,6 @@ export default function TransactionsPage() {
               actionLabel={hasActiveFilter ? 'Reset Filter' : 'Catat Transaksi Pertama'}
               actionIcon={hasActiveFilter ? RotateCcw : Plus}
               onAction={hasActiveFilter ? resetFilters : () => openCreateDrawer('in')}
-              onSeedDemo={!hasActiveFilter ? handleSeedDemo : undefined}
-              seedingDemo={seedingDemo}
             />
           }
         />
@@ -678,8 +681,6 @@ export default function TransactionsPage() {
               actionLabel={hasActiveFilter ? 'Reset Filter' : 'Catat Transaksi'}
               actionIcon={hasActiveFilter ? RotateCcw : Plus}
               onAction={hasActiveFilter ? resetFilters : () => openCreateDrawer('in')}
-              onSeedDemo={!hasActiveFilter ? handleSeedDemo : undefined}
-              seedingDemo={seedingDemo}
             />
           </Card>
         ) : (

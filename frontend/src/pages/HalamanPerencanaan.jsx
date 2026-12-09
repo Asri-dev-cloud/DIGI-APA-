@@ -11,7 +11,7 @@ import {
   EmptyState,
   InfoTooltip,
 } from '../components/ui/indeks';
-import { api, formatIDR, getApiErrorMessage } from '../lib/klienApi';
+import { api, DATA_CHANGED_EVENT, formatIDR, getApiErrorMessage } from '../lib/klienApi';
 import { useAuth } from '../context/KonteksAutentikasi';
 
 const MONTH_NAMES = [
@@ -39,7 +39,6 @@ export default function PlanningPage() {
   const [bills, setBills] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [seedingDemo, setSeedingDemo] = useState(false);
 
   // Modals
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
@@ -61,22 +60,37 @@ export default function PlanningPage() {
       const budgetList = bRes.data.budgets || [];
       setBudgets(budgetList);
       setBills(billRes.data.bills || []);
-      if (budgetList.length && !budgetCategoryId) {
-        setBudgetCategoryId(String(budgetList[0].category_id));
-      }
+      setBudgetCategoryId((prev) => {
+        if (prev && budgetList.some((b) => String(b.category_id) === String(prev))) return prev;
+        return budgetList.length ? String(budgetList[0].category_id) : '';
+      });
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Gagal memuat perencanaan keuangan.'));
     } finally {
       setLoading(false);
     }
-  }, [month, year, budgetCategoryId]);
+  }, [month, year]);
 
   useEffect(() => {
     loadPlanning();
   }, [loadPlanning]);
 
+  useEffect(() => {
+    const handleSync = () => loadPlanning();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadPlanning();
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, handleSync);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener(DATA_CHANGED_EVENT, handleSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [loadPlanning]);
+
   const handleSaveBudget = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     try {
       const { data } = await api.post('/planning/budgets', {
@@ -98,6 +112,7 @@ export default function PlanningPage() {
 
   const handleCreateBill = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     try {
       const { data } = await api.post('/planning/bills', {
@@ -133,19 +148,6 @@ export default function PlanningPage() {
       loadPlanning();
     } catch (error) {
       toast.error(getApiErrorMessage(error));
-    }
-  };
-
-  const handleSeedDemo = async () => {
-    setSeedingDemo(true);
-    try {
-      const { data } = await api.post('/store/seed-demo');
-      toast.success(data.message);
-      loadPlanning();
-    } catch (error) {
-      toast.error(getApiErrorMessage(error));
-    } finally {
-      setSeedingDemo(false);
     }
   };
 
@@ -392,8 +394,6 @@ export default function PlanningPage() {
                   actionLabel={isOwner ? 'Tambah Tagihan Pertama' : undefined}
                   actionIcon={Plus}
                   onAction={isOwner ? () => setBillModalOpen(true) : undefined}
-                  onSeedDemo={handleSeedDemo}
-                  seedingDemo={seedingDemo}
                   className="py-8"
                 />
               ) : (

@@ -77,7 +77,7 @@ async function fetchReportData(storeId, month, year) {
             t.nominal AS amount,
             t.keterangan AS description,
             w.nama AS wallet_name,
-            COALESCE(c.nama, IF(t.tipe = 'transfer', 'Transfer Dompet', 'Tanpa Kategori')) AS category_name
+            COALESCE(c.nama, CASE WHEN t.tipe = 'transfer' THEN 'Transfer Dompet' ELSE 'Tanpa Kategori' END) AS category_name
      FROM transaksi t
      JOIN dompet w ON w.id = t.id_dompet
      LEFT JOIN kategori c ON c.id = t.id_kategori

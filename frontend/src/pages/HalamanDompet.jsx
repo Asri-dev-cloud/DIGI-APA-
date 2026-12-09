@@ -25,7 +25,7 @@ import {
   InfoTooltip,
   EmptyState,
 } from '../components/ui/indeks';
-import { api, formatIDR, getApiErrorMessage } from '../lib/klienApi';
+import { api, DATA_CHANGED_EVENT, formatIDR, getApiErrorMessage } from '../lib/klienApi';
 import { useAuth } from '../context/KonteksAutentikasi';
 
 const TYPE_META = {
@@ -73,8 +73,15 @@ export default function WalletsPage() {
       setWallets(list);
       setTotalBalance(data.totalBalance || 0);
       if (list.length >= 2) {
-        setFromId((prev) => prev || String(list[0].id));
-        setToId((prev) => prev || String(list[1].id));
+        setFromId((prev) =>
+          prev && list.some((w) => String(w.id) === String(prev)) ? prev : String(list[0].id)
+        );
+        setToId((prev) =>
+          prev && list.some((w) => String(w.id) === String(prev)) ? prev : String(list[1].id)
+        );
+      } else {
+        setFromId('');
+        setToId('');
       }
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Gagal memuat dompet.'));
@@ -85,6 +92,19 @@ export default function WalletsPage() {
 
   useEffect(() => {
     loadWallets();
+  }, [loadWallets]);
+
+  useEffect(() => {
+    const handleSync = () => loadWallets();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadWallets();
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, handleSync);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener(DATA_CHANGED_EVENT, handleSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [loadWallets]);
 
   const openCreateModal = () => {
@@ -105,6 +125,7 @@ export default function WalletsPage() {
 
   const handleSaveWallet = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     try {
       if (editingWallet) {
@@ -142,6 +163,7 @@ export default function WalletsPage() {
 
   const handleTransfer = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     try {
       const { data } = await api.post('/wallets/transfer', {

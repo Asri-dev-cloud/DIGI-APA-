@@ -14,6 +14,7 @@ import planningRoutes from './routes/rutePerencanaan.js';
 import reportRoutes from './routes/ruteLaporan.js';
 import teamRoutes from './routes/ruteTim.js';
 import contactRoutes from './routes/ruteKontak.js';
+import personalRoutes from './routes/rutePribadi.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -60,6 +61,7 @@ app.use('/api/planning', planningRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/team', teamRoutes);
 app.use('/api/contacts', contactRoutes);
+app.use('/api/personal', personalRoutes);
 
 app.use((err, _req, res, _next) => {
   if (err?.message?.includes('gambar') || err?.code === 'LIMIT_FILE_SIZE') {

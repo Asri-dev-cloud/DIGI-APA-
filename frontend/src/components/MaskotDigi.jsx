@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
-import g1Bg from '../../g1.png';
+import g1Bg from '../assets/g1.jpg';
 
 const SPRING_POISE = {
   type: 'spring',

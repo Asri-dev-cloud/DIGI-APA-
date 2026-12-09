@@ -198,3 +198,24 @@ CREATE TABLE IF NOT EXISTS log_audit (
   CONSTRAINT fk_log_audit_pengguna
     FOREIGN KEY (id_pengguna) REFERENCES pengguna(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+-- 12. Keuangan Pribadi (Terpisah dari Kas Usaha, opsional terhubung via Prive/Setor Modal)
+CREATE TABLE IF NOT EXISTS keuangan_pribadi (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_toko BIGINT UNSIGNED NOT NULL,
+  id_pengguna BIGINT UNSIGNED NOT NULL,
+  id_transaksi_terkait BIGINT UNSIGNED NULL,
+  tipe ENUM('in', 'out') NOT NULL,
+  kategori VARCHAR(100) NOT NULL,
+  sumber_dana VARCHAR(100) NOT NULL DEFAULT 'Dompet Pribadi',
+  nominal DECIMAL(15, 2) NOT NULL,
+  keterangan VARCHAR(255) NULL,
+  tanggal_transaksi DATE NOT NULL,
+  dibuat_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_keuangan_pribadi_user (id_toko, id_pengguna),
+  INDEX idx_keuangan_pribadi_tanggal (id_toko, id_pengguna, tanggal_transaksi),
+  CONSTRAINT fk_keuangan_pribadi_toko
+    FOREIGN KEY (id_toko) REFERENCES toko(id) ON DELETE CASCADE,
+  CONSTRAINT fk_keuangan_pribadi_pengguna
+    FOREIGN KEY (id_pengguna) REFERENCES pengguna(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

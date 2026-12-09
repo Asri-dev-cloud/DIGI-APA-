@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -12,7 +12,7 @@ import {
 import { toast } from 'sonner';
 import AppShell from '../components/KerangkaAplikasi';
 import { Card, Button, Badge, DataTable, EmptyState } from '../components/ui/indeks';
-import { api, formatIDR, getApiErrorMessage } from '../lib/klienApi';
+import { api, DATA_CHANGED_EVENT, formatIDR, getApiErrorMessage } from '../lib/klienApi';
 
 const TYPE_META = {
   customer: { label: 'Pelanggan', tone: 'blue' },
@@ -44,6 +44,19 @@ export default function ContactDetailPage() {
 
   useEffect(() => {
     loadDetail();
+  }, [loadDetail]);
+
+  useEffect(() => {
+    const handleSync = () => loadDetail();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadDetail();
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, handleSync);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener(DATA_CHANGED_EVENT, handleSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [loadDetail]);
 
   const waUrl = contact?.phone

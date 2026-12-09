@@ -20,6 +20,7 @@ const EMPTY_DB = {
     recurring_bills: 0,
     contacts: 0,
     audit_logs: 0,
+    personal_finances: 0,
   },
   stores: [],
   users: [],
@@ -32,6 +33,7 @@ const EMPTY_DB = {
   recurring_bills: [],
   contacts: [],
   audit_logs: [],
+  personal_finances: [],
 };
 
 function loadDb() {
@@ -328,6 +330,16 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     let list = db.categories.filter((c) => Number(c.store_id) === Number(params[0]));
     if (s.includes('AND tipe = ?') && params[1]) {
       list = list.filter((c) => c.type === params[1]);
+    } else {
+      const tipeMatch = s.match(/AND\s+tipe\s*=\s*['"](in|out)['"]/i);
+      if (tipeMatch) {
+        list = list.filter((c) => c.type === tipeMatch[1].toLowerCase());
+      }
+    }
+    const likeMatch = s.match(/AND\s+nama\s+LIKE\s+['"]%([^%'"]+)%['"]/i);
+    if (likeMatch) {
+      const kw = likeMatch[1].toLowerCase();
+      list = list.filter((c) => String(c.name || '').toLowerCase().includes(kw));
     }
     list.sort((a, b) => a.type.localeCompare(b.type) || b.is_default - a.is_default || a.name.localeCompare(b.name));
     return [list];
@@ -337,7 +349,8 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
     const c = db.categories.find((x) => {
       const matchBase = Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1]);
       if (!matchBase) return false;
-      if (s.includes('tipe = "out"')) return x.type === 'out';
+      if (/tipe\s*=\s*['"]out['"]/i.test(s)) return x.type === 'out';
+      if (/tipe\s*=\s*['"]in['"]/i.test(s)) return x.type === 'in';
       return true;
     });
     return [c ? [c] : []];
@@ -355,10 +368,22 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
   }
 
   if (/^DELETE FROM kategori WHERE id = \? AND id_toko = \?/i.test(s)) {
+    const catId = Number(params[0]);
+    const storeId = Number(params[1]);
     const before = db.categories.length;
     db.categories = db.categories.filter(
-      (x) => !(Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1]))
+      (x) => !(Number(x.id) === catId && Number(x.store_id) === storeId)
     );
+    if (db.categories.length < before) {
+      db.transactions.forEach((t) => {
+        if (Number(t.store_id) === storeId && Number(t.category_id) === catId) {
+          t.category_id = null;
+        }
+      });
+      db.budgets = db.budgets.filter(
+        (b) => !(Number(b.store_id) === storeId && Number(b.category_id) === catId)
+      );
+    }
     persist();
     return [{ affectedRows: before - db.categories.length }];
   }
@@ -591,10 +616,17 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
   }
 
   if (/^DELETE FROM hutang_piutang WHERE id = \? AND id_toko = \?/i.test(s)) {
+    const debtId = Number(params[0]);
+    const storeId = Number(params[1]);
     const before = db.debts.length;
     db.debts = db.debts.filter(
-      (x) => !(Number(x.id) === Number(params[0]) && Number(x.store_id) === Number(params[1]))
+      (x) => !(Number(x.id) === debtId && Number(x.store_id) === storeId)
     );
+    if (db.debts.length < before) {
+      db.debt_payments = db.debt_payments.filter(
+        (p) => !(Number(p.debt_id) === debtId && Number(p.store_id) === storeId)
+      );
+    }
     persist();
     return [{ affectedRows: before - db.debts.length }];
   }
@@ -873,6 +905,117 @@ export function runLocalQuery(sql, params = [], activeDb = null) {
         };
       });
     return [list];
+  }
+
+  if (/^CREATE TABLE IF NOT EXISTS keuangan_pribadi/i.test(s) || /^CREATE INDEX IF NOT EXISTS idx_keuangan_pribadi/i.test(s) || /^ALTER TABLE keuangan_pribadi/i.test(s)) {
+    return [{ affectedRows: 0 }];
+  }
+
+  // ===== KEUANGAN PRIBADI (personal_finances) =====
+  if (/^SELECT .* FROM keuangan_pribadi WHERE id_toko = \? AND id_pengguna = \?/i.test(s)) {
+    const storeId = Number(params[0]);
+    const userId = Number(params[1]);
+    let idx = 2;
+    let list = (db.personal_finances || []).filter(
+      (p) => Number(p.store_id) === storeId && Number(p.user_id) === userId
+    );
+
+    if (s.includes('tipe = ?')) {
+      const tp = params[idx++];
+      list = list.filter((p) => p.type === tp);
+    }
+    if (s.includes('tanggal_transaksi >= ?')) {
+      const sd = params[idx++];
+      list = list.filter((p) => p.transaction_date >= sd);
+    }
+    if (s.includes('tanggal_transaksi <= ?')) {
+      const ed = params[idx++];
+      list = list.filter((p) => p.transaction_date <= ed);
+    }
+
+    list = list.sort(
+      (a, b) => b.transaction_date.localeCompare(a.transaction_date) || b.id - a.id
+    );
+    return [list];
+  }
+
+  if (/^SELECT .* FROM keuangan_pribadi WHERE id = \? AND id_toko = \? AND id_pengguna = \?/i.test(s)) {
+    const row = (db.personal_finances || []).find(
+      (p) =>
+        Number(p.id) === Number(params[0]) &&
+        Number(p.store_id) === Number(params[1]) &&
+        Number(p.user_id) === Number(params[2])
+    );
+    return [row ? [row] : []];
+  }
+
+  if (/^INSERT INTO keuangan_pribadi/i.test(s)) {
+    if (!Array.isArray(db.personal_finances)) db.personal_finances = [];
+    const id = nextId(db, 'personal_finances');
+    const row = {
+      id,
+      store_id: Number(params[0]),
+      user_id: Number(params[1]),
+      linked_tx_id: params[2] ? Number(params[2]) : null,
+      type: params[3],
+      category: params[4],
+      source: params[5] || 'Dompet Pribadi',
+      amount: Number(params[6]),
+      description: params[7] || null,
+      transaction_date: params[8],
+      created_at: nowIso(),
+    };
+    db.personal_finances.push(row);
+    persist();
+    return [{ insertId: id, affectedRows: 1 }];
+  }
+
+  if (/^UPDATE keuangan_pribadi SET id_transaksi_terkait = NULL WHERE id_transaksi_terkait = \? AND id_toko = \?/i.test(s)) {
+    let affected = 0;
+    (db.personal_finances || []).forEach((p) => {
+      if (
+        Number(p.linked_tx_id) === Number(params[0]) &&
+        Number(p.store_id) === Number(params[1])
+      ) {
+        p.linked_tx_id = null;
+        affected += 1;
+      }
+    });
+    if (affected > 0) persist();
+    return [{ affectedRows: affected }];
+  }
+
+  if (/^UPDATE keuangan_pribadi SET/i.test(s)) {
+    const row = (db.personal_finances || []).find(
+      (p) =>
+        Number(p.id) === Number(params[6]) &&
+        Number(p.store_id) === Number(params[7]) &&
+        Number(p.user_id) === Number(params[8])
+    );
+    if (!row) return [{ affectedRows: 0 }];
+    row.type = params[0];
+    row.category = params[1];
+    row.source = params[2];
+    row.amount = Number(params[3]);
+    row.description = params[4];
+    row.transaction_date = params[5];
+    persist();
+    return [{ affectedRows: 1 }];
+  }
+
+  if (/^DELETE FROM keuangan_pribadi WHERE id = \? AND id_toko = \? AND id_pengguna = \?/i.test(s)) {
+    if (!Array.isArray(db.personal_finances)) db.personal_finances = [];
+    const before = db.personal_finances.length;
+    db.personal_finances = db.personal_finances.filter(
+      (p) =>
+        !(
+          Number(p.id) === Number(params[0]) &&
+          Number(p.store_id) === Number(params[1]) &&
+          Number(p.user_id) === Number(params[2])
+        )
+    );
+    persist();
+    return [{ affectedRows: before - db.personal_finances.length }];
   }
 
   throw new Error(`Query lokal belum didukung: ${s}`);

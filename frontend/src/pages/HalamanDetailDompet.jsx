@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -11,7 +11,7 @@ import {
 import { toast } from 'sonner';
 import AppShell from '../components/KerangkaAplikasi';
 import { Card, Button, Badge, DataTable, EmptyState } from '../components/ui/indeks';
-import { api, formatIDR, getApiErrorMessage } from '../lib/klienApi';
+import { api, DATA_CHANGED_EVENT, formatIDR, getApiErrorMessage } from '../lib/klienApi';
 
 export default function WalletDetailPage() {
   const { id } = useParams();
@@ -46,6 +46,19 @@ export default function WalletDetailPage() {
 
   useEffect(() => {
     loadMutations();
+  }, [loadMutations]);
+
+  useEffect(() => {
+    const handleSync = () => loadMutations();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadMutations();
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, handleSync);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener(DATA_CHANGED_EVENT, handleSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [loadMutations]);
 
   const columns = [
@@ -132,60 +145,122 @@ export default function WalletDetailPage() {
         </div>
       }
     >
-      {/* Summary KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-[#F8FAFC]">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Saldo Awal Periode
-          </span>
-          <p className="text-xl font-bold text-[#18191D] tabular-nums mt-2">
-            {formatIDR(summary.openingBalance)}
-          </p>
-        </Card>
+      {/* Asymmetric Hero Split: Lime Balance Card (7 cols) + Open Borderless Metrics (5 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+        <div className="lg:col-span-7 relative rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#B8EB46] via-[#A3D929] to-[#8EC41A] text-[#0F4C36] p-5 sm:p-7 shadow-[0_18px_40px_-14px_rgba(163,217,41,0.48)] overflow-hidden flex flex-col justify-between gap-5">
+          <svg aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full opacity-30">
+            <defs>
+              <pattern
+                id="walletDetailBasketweave"
+                width="32"
+                height="32"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
+                <rect x="2" y="2" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                <rect x="2" y="6.7" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                <rect x="2" y="11.4" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                <rect x="18" y="2" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                <rect x="22.7" y="2" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                <rect x="27.4" y="2" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                <rect x="2" y="18" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                <rect x="6.7" y="18" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                <rect x="11.4" y="18" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                <rect x="18" y="18" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                <rect x="18" y="22.7" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                <rect x="18" y="27.4" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#walletDetailBasketweave)" />
+          </svg>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#B8EB46]/55 via-transparent to-[#8EC41A]/35"
+          />
 
-        <Card className="bg-[#F8FAFC]">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Total Debit (Masuk)
-            </span>
-            <ArrowDownLeft className="w-4 h-4 text-emerald-600" />
+          <div className="relative z-10 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#0F4C36]/75 block">
+                Saldo Akhir Dompet
+              </span>
+              <p className="text-[28px] sm:text-[40px] font-extrabold text-[#0F4C36] tabular-nums tracking-tight mt-1 leading-tight truncate">
+                {formatIDR(summary.closingBalance)}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {wallet && (
+                <span className="rounded-full bg-[#0F4C36]/10 border border-[#0F4C36]/15 px-3 py-1 text-[11px] font-bold text-[#0F4C36] uppercase">
+                  {wallet.type}
+                </span>
+              )}
+              <span className="rounded-full bg-[#0F4C36] px-3 py-1 text-[11px] font-bold text-[#A3D929] tabular-nums">
+                {mutations.length} Mutasi
+              </span>
+            </div>
           </div>
-          <p className="text-xl font-bold text-emerald-600 tabular-nums mt-2">
-            + {formatIDR(summary.totalDebit)}
-          </p>
-        </Card>
 
-        <Card className="bg-[#F8FAFC]">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Total Kredit (Keluar)
-            </span>
-            <ArrowUpRight className="w-4 h-4 text-rose-600" />
+          <div className="relative z-10 flex items-center justify-between text-xs font-semibold text-[#0F4C36]/80 pt-3 border-t border-[#0F4C36]/15">
+            <span>{wallet ? wallet.name : 'Buku Kas Dompet'}</span>
+            <span>{startDate || endDate ? `${startDate || 'Awal'} s/d ${endDate || 'Sekarang'}` : 'Semua Periode'}</span>
           </div>
-          <p className="text-xl font-bold text-rose-600 tabular-nums mt-2">
-            - {formatIDR(summary.totalCredit)}
-          </p>
-        </Card>
+        </div>
 
-        <Card variant="dark">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#F06418]">
-              Saldo Akhir
-            </span>
-            <Wallet className="w-4 h-4 text-[#F06418]" />
+        {/* Open Borderless Summary List (No extra boxes!) */}
+        <div className="lg:col-span-5 flex flex-col justify-center px-1">
+          <div className="divide-y divide-[#E6DFCE]">
+            <div className="py-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-full bg-stone-100 text-[#0F4C36] flex items-center justify-center shrink-0">
+                  <Wallet className="w-4 h-4" />
+                </span>
+                <div>
+                  <span className="text-xs font-semibold text-[#0F4C36] block">Saldo Awal Periode</span>
+                  <span className="text-[11px] text-stone-500">Posisi sebelum rentang filter</span>
+                </div>
+              </div>
+              <span className="text-sm sm:text-base font-extrabold text-[#18191D] tabular-nums shrink-0">
+                {formatIDR(summary.openingBalance)}
+              </span>
+            </div>
+
+            <div className="py-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-full bg-emerald-100/80 text-emerald-700 flex items-center justify-center shrink-0">
+                  <ArrowDownLeft className="w-4 h-4" />
+                </span>
+                <div>
+                  <span className="text-xs font-semibold text-[#0F4C36] block">Total Debit (Masuk)</span>
+                  <span className="text-[11px] text-stone-500">Kas masuk &amp; transfer diterima</span>
+                </div>
+              </div>
+              <span className="text-sm sm:text-base font-extrabold text-emerald-700 tabular-nums shrink-0">
+                + {formatIDR(summary.totalDebit)}
+              </span>
+            </div>
+
+            <div className="py-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-full bg-rose-100/80 text-[#D21624] flex items-center justify-center shrink-0">
+                  <ArrowUpRight className="w-4 h-4" />
+                </span>
+                <div>
+                  <span className="text-xs font-semibold text-[#0F4C36] block">Total Kredit (Keluar)</span>
+                  <span className="text-[11px] text-stone-500">Kas keluar &amp; transfer terkirim</span>
+                </div>
+              </div>
+              <span className="text-sm sm:text-base font-extrabold text-[#D21624] tabular-nums shrink-0">
+                - {formatIDR(summary.totalCredit)}
+              </span>
+            </div>
           </div>
-          <p className="text-xl font-bold text-white tabular-nums mt-2">
-            {formatIDR(summary.closingBalance)}
-          </p>
-        </Card>
+        </div>
       </div>
 
       <Card padding="p-0" className="overflow-hidden">
         <div className="p-4 border-b border-[#E5E7EB] bg-[#F8FAFC]/70 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-[#D21624]" />
+            <BookOpen className="w-4 h-4 text-[#0F4C36]" />
             <h2 className="text-sm font-bold text-[#18191D]">Riwayat Mutasi Rekening Koran</h2>
-            {wallet && <Badge tone="orange">{wallet.type}</Badge>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

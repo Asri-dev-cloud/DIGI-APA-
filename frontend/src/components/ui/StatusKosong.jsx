@@ -1,4 +1,3 @@
-﻿import { Sparkles } from 'lucide-react';
 import { Button } from './Tombol';
 
 export function EmptyState({
@@ -8,9 +7,6 @@ export function EmptyState({
   actionLabel,
   onAction,
   actionIcon,
-  onSeedDemo,
-  seedingDemo = false,
-  demoLabel = 'Muat Data Sampel',
   className = '',
 }) {
   return (
@@ -26,24 +22,11 @@ export function EmptyState({
       {description && (
         <p className="text-sm text-[#64748B] max-w-md mt-1.5 leading-relaxed">{description}</p>
       )}
-      {(actionLabel || onSeedDemo) && (
+      {actionLabel && onAction && (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-          {actionLabel && onAction && (
-            <Button variant="primary" size="md" icon={actionIcon} onClick={onAction}>
-              {actionLabel}
-            </Button>
-          )}
-          {onSeedDemo && (
-            <Button
-              variant="secondary"
-              size="md"
-              icon={Sparkles}
-              loading={seedingDemo}
-              onClick={onSeedDemo}
-            >
-              {demoLabel}
-            </Button>
-          )}
+          <Button variant="primary" size="md" icon={actionIcon} onClick={onAction}>
+            {actionLabel}
+          </Button>
         </div>
       )}
     </div>

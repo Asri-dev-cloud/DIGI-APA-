@@ -8,7 +8,7 @@ export async function listTeamMembers(req, res) {
       `SELECT id, nama AS name, email, peran AS role, aktif AS is_active, dibuat_pada AS created_at
        FROM pengguna
        WHERE id_toko = ?
-       ORDER BY FIELD(peran, 'owner', 'staff'), dibuat_pada ASC`,
+       ORDER BY CASE peran WHEN 'owner' THEN 1 ELSE 2 END, dibuat_pada ASC`,
       [req.user.store_id]
     );
     return res.json({ success: true, members });
@@ -21,17 +21,24 @@ export async function listTeamMembers(req, res) {
 export async function addTeamMember(req, res) {
   try {
     const { name, email, password, role = 'staff' } = req.body || {};
-    if (!name || !email || !password || String(password).length < 8) {
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const pwd = typeof password === 'string' ? password : '';
+    if (!name || !String(name).trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       return res.status(400).json({
         success: false,
-        message: 'Nama, email, dan password minimal 8 karakter wajib diisi.',
+        message: 'Nama lengkap dan alamat email yang valid wajib diisi.',
+      });
+    }
+    if (pwd.length < 8 || !/[A-Za-z]/.test(pwd) || !/\d/.test(pwd)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Kata sandi minimal 8 karakter dan mengandung minimal 1 huruf serta 1 angka.',
       });
     }
     if (!['owner', 'staff'].includes(role)) {
       return res.status(400).json({ success: false, message: 'Role tidak valid.' });
     }
 
-    const normalizedEmail = String(email).trim().toLowerCase();
     const [existing] = await pool.query('SELECT id FROM pengguna WHERE email = ? LIMIT 1', [
       normalizedEmail,
     ]);
@@ -63,6 +70,12 @@ export async function addTeamMember(req, res) {
       message: 'Anggota tim berhasil ditambahkan.',
     });
   } catch (error) {
+    if (error?.code === 'ER_DUP_ENTRY' || error?.code === '23505') {
+      return res.status(409).json({
+        success: false,
+        message: 'Email sudah digunakan oleh akun lain.',
+      });
+    }
     console.error('addTeamMember error:', error);
     return res.status(500).json({ success: false, message: 'Gagal menambahkan anggota tim.' });
   }

@@ -8,6 +8,24 @@ import { logAudit } from '../utils/audit.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function getJwtSecret() {
+  return process.env.JWT_SECRET || 'kasus_dev_jwt_secret_fallback';
+}
+
+function validatePasswordStrength(password) {
+  const pwd = typeof password === 'string' ? password : '';
+  if (pwd.length < 8) {
+    return 'Kata sandi minimal 8 karakter.';
+  }
+  if (!/[A-Za-z]/.test(pwd)) {
+    return 'Kata sandi harus mengandung minimal 1 huruf.';
+  }
+  if (!/\d/.test(pwd)) {
+    return 'Kata sandi harus mengandung minimal 1 angka.';
+  }
+  return null;
+}
+
 function signToken(user) {
   return jwt.sign(
     {
@@ -17,7 +35,7 @@ function signToken(user) {
       name: user.name,
       role: user.role,
     },
-    process.env.JWT_SECRET,
+    getJwtSecret(),
     { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
   );
 }
@@ -26,14 +44,26 @@ export async function register(req, res) {
   try {
     const { email, password, name, storeName } = req.body || {};
 
-    if (!email || !EMAIL_REGEX.test(String(email).trim())) {
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    if (!normalizedEmail || normalizedEmail.length > 160 || !EMAIL_REGEX.test(normalizedEmail)) {
       return res.status(400).json({ success: false, message: 'Format email tidak valid.' });
     }
-    if (!password || String(password).length < 8) {
-      return res.status(400).json({ success: false, message: 'Password minimal 8 karakter.' });
+
+    const passwordError = validatePasswordStrength(password);
+    if (passwordError) {
+      return res.status(400).json({ success: false, message: passwordError });
     }
 
-    const normalizedEmail = String(email).trim().toLowerCase();
+    if (storeName !== undefined) {
+      const trimmedStore = typeof storeName === 'string' ? storeName.trim() : '';
+      if (trimmedStore.length < 2 || trimmedStore.length > 150) {
+        return res.status(400).json({
+          success: false,
+          message: 'Nama usaha minimal 2 karakter dan maksimal 150 karakter.',
+        });
+      }
+    }
+
     const [existing] = await pool.query('SELECT id FROM pengguna WHERE email = ? LIMIT 1', [
       normalizedEmail,
     ]);
@@ -44,12 +74,12 @@ export async function register(req, res) {
       });
     }
 
-    const passwordHash = await bcrypt.hash(String(password), 10);
+    const passwordHash = await bcrypt.hash(password, 10);
     const ownerName =
-      name && String(name).trim() ? String(name).trim() : normalizedEmail.split('@')[0];
+      typeof name === 'string' && name.trim() ? name.trim().slice(0, 120) : normalizedEmail.split('@')[0];
     const resolvedStoreName =
-      storeName && String(storeName).trim()
-        ? String(storeName).trim()
+      typeof storeName === 'string' && storeName.trim()
+        ? storeName.trim()
         : `Toko ${ownerName}`;
 
     const result = await withTransaction(async (conn) => {
@@ -102,6 +132,12 @@ export async function register(req, res) {
       store: result.store,
     });
   } catch (error) {
+    if (error?.code === 'ER_DUP_ENTRY' || error?.code === '23505') {
+      return res.status(409).json({
+        success: false,
+        message: 'Email sudah terdaftar. Silakan masuk ke akun Anda.',
+      });
+    }
     console.error('Register error:', error);
     return res.status(500).json({
       success: false,
@@ -114,14 +150,13 @@ export async function login(req, res) {
   try {
     const { email, password } = req.body || {};
 
-    if (!email || !EMAIL_REGEX.test(String(email).trim())) {
-      return res.status(400).json({ success: false, message: 'Masukkan email yang valid.' });
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    if (!normalizedEmail || !EMAIL_REGEX.test(normalizedEmail)) {
+      return res.status(400).json({ success: false, message: 'Masukkan alamat email yang valid.' });
     }
-    if (!password) {
-      return res.status(400).json({ success: false, message: 'Password wajib diisi.' });
+    if (typeof password !== 'string' || !password) {
+      return res.status(400).json({ success: false, message: 'Kata sandi wajib diisi.' });
     }
-
-    const normalizedEmail = String(email).trim().toLowerCase();
     const [rows] = await pool.query(
       `SELECT u.id, u.id_toko AS store_id, u.nama AS name, u.email, u.kata_sandi_hash AS password_hash,
               u.peran AS role, u.aktif AS is_active,
@@ -233,11 +268,13 @@ export async function forgotPassword(req, res) {
       resetCode,
     });
 
+    const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+
     return res.json({
       success: true,
       message: 'Kode pemulihan password telah dikirim ke email Anda.',
       previewUrl: mailResult.previewUrl || undefined,
-      devResetCode: process.env.NODE_ENV !== 'production' ? resetCode : undefined,
+      devResetCode: !isProd ? resetCode : undefined,
     });
   } catch (error) {
     console.error('Forgot password error:', error);
@@ -251,14 +288,23 @@ export async function forgotPassword(req, res) {
 export async function resetPassword(req, res) {
   try {
     const { email, code, newPassword } = req.body || {};
-    if (!email || !code || !newPassword || String(newPassword).length < 8) {
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const trimmedCode = typeof code === 'string' ? code.trim() : String(code || '').trim();
+
+    if (!normalizedEmail || !EMAIL_REGEX.test(normalizedEmail) || !/^\d{6}$/.test(trimmedCode)) {
       return res.status(400).json({
         success: false,
-        message: 'Email, kode 6 digit, dan password baru (min. 8 karakter) wajib diisi.',
+        message: 'Email dan kode verifikasi 6 digit wajib diisi.',
       });
     }
 
-    const normalizedEmail = String(email).trim().toLowerCase();
+    const passwordError = validatePasswordStrength(newPassword);
+    if (passwordError) {
+      return res.status(400).json({
+        success: false,
+        message: passwordError,
+      });
+    }
     const [users] = await pool.query(
       'SELECT id, kode_reset AS reset_code, kedaluwarsa_reset AS reset_expires_at FROM pengguna WHERE email = ? LIMIT 1',
       [normalizedEmail]

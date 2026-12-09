@@ -1,31 +1,53 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './context/KonteksAutentikasi';
 import AuthRoutesShell from './components/RuteAutentikasi';
 import ProtectedRoute from './components/RuteTerlindungi';
 
-import SignUpPage from './pages/auth/HalamanDaftar';
-import SignInPage from './pages/auth/HalamanMasuk';
-import ForgotPasswordPage from './pages/auth/HalamanLupaSandi';
-import LandingPage from './pages/HalamanUtama';
-import SplashScreenPage from './pages/HalamanPembuka';
+const SignUpPage = lazy(() => import('./pages/auth/HalamanDaftar'));
+const SignInPage = lazy(() => import('./pages/auth/HalamanMasuk'));
+const ForgotPasswordPage = lazy(() => import('./pages/auth/HalamanLupaSandi'));
+const LandingPage = lazy(() => import('./pages/HalamanUtama'));
+const SplashScreenPage = lazy(() => import('./pages/HalamanPembuka'));
 
-import DashboardPage from './pages/HalamanBeranda';
-import WalletsPage from './pages/HalamanDompet';
-import WalletDetailPage from './pages/HalamanDetailDompet';
-import TransactionsPage from './pages/HalamanTransaksi';
-import DebtsPage from './pages/HalamanKasbon';
-import PlanningPage from './pages/HalamanPerencanaan';
-import ContactsPage from './pages/HalamanKontak';
-import ContactDetailPage from './pages/HalamanDetailKontak';
-import ReportsPage from './pages/HalamanLaporan';
-import MasterDataPage from './pages/HalamanDataMaster';
-import StoreProfilePage from './pages/HalamanProfilToko';
-import TeamAuditPage from './pages/HalamanTimAudit';
+const DashboardPage = lazy(() => import('./pages/HalamanBeranda'));
+const WalletsPage = lazy(() => import('./pages/HalamanDompet'));
+const WalletDetailPage = lazy(() => import('./pages/HalamanDetailDompet'));
+const TransactionsPage = lazy(() => import('./pages/HalamanTransaksi'));
+const DebtsPage = lazy(() => import('./pages/HalamanKasbon'));
+const PlanningPage = lazy(() => import('./pages/HalamanPerencanaan'));
+const ContactsPage = lazy(() => import('./pages/HalamanKontak'));
+const ContactDetailPage = lazy(() => import('./pages/HalamanDetailKontak'));
+const ReportsPage = lazy(() => import('./pages/HalamanLaporan'));
+const MasterDataPage = lazy(() => import('./pages/HalamanDataMaster'));
+const StoreProfilePage = lazy(() => import('./pages/HalamanProfilToko'));
+const TeamAuditPage = lazy(() => import('./pages/HalamanTimAudit'));
+const PersonalFinancePage = lazy(() => import('./pages/HalamanUangPribadi'));
+
+function RouteLoader() {
+  return (
+    <div className="min-h-screen w-full bg-[#FAF7E8] flex items-center justify-center p-6">
+      <div className="flex items-center gap-3 bg-white border border-[#D6DFC8] rounded-2xl px-6 py-4 shadow-sm">
+        <span className="w-3 h-3 rounded-full bg-[#F06418] animate-pulse" />
+        <p className="text-sm font-semibold text-[#0F4C36]">Memuat halaman...</p>
+      </div>
+    </div>
+  );
+}
 
 function GuestOnlyRoute({ children }) {
   const { isAuthenticated, isCheckingAuth } = useAuth();
-  if (!isCheckingAuth && isAuthenticated) {
+  if (isCheckingAuth) {
+    return (
+      <div className="min-h-screen w-full bg-[#FAF7E8] flex items-center justify-center p-6">
+        <div className="bg-white border border-[#D6DFC8] rounded-2xl px-8 py-6 shadow-sm">
+          <p className="text-sm font-semibold text-[#0F4C36]">Memeriksa sesi KasUs...</p>
+        </div>
+      </div>
+    );
+  }
+  if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
   }
   return children;
@@ -58,6 +80,7 @@ export default function App() {
             },
           }}
         />
+        <Suspense fallback={<RouteLoader />}>
         <Routes>
           {/* Splash Screen & Public Landing Page */}
           <Route path="/" element={<SplashScreenPage />} />
@@ -176,9 +199,18 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/personal"
+            element={
+              <ProtectedRoute>
+                <PersonalFinancePage />
+              </ProtectedRoute>
+            }
+          />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   );

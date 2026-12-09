@@ -58,15 +58,25 @@ export async function upsertBudget(req, res) {
     const m = Number(month);
     const y = Number(year);
 
-    if (!categoryId || !limit || limit <= 0 || !m || !y) {
+    if (
+      !categoryId ||
+      !Number.isFinite(limit) ||
+      limit <= 0 ||
+      !Number.isInteger(m) ||
+      m < 1 ||
+      m > 12 ||
+      !Number.isInteger(y) ||
+      y < 2000 ||
+      y > 2100
+    ) {
       return res.status(400).json({
         success: false,
-        message: 'Kategori, batas nominal (> 0), bulan, dan tahun wajib diisi.',
+        message: 'Kategori, batas nominal (> 0), bulan (1-12), dan tahun wajib diisi.',
       });
     }
 
     const [catRows] = await pool.query(
-      'SELECT id, nama AS name FROM kategori WHERE id = ? AND id_toko = ? AND tipe = "out" LIMIT 1',
+      "SELECT id, nama AS name FROM kategori WHERE id = ? AND id_toko = ? AND tipe = 'out' LIMIT 1",
       [categoryId, req.user.store_id]
     );
     if (!catRows.length) {
@@ -135,7 +145,15 @@ export async function createRecurringBill(req, res) {
     const numAmount = Number(amount);
     const day = Number(dueDay);
 
-    if (!title || !String(title).trim() || !numAmount || numAmount <= 0 || day < 1 || day > 31) {
+    if (
+      !title ||
+      !String(title).trim() ||
+      !Number.isFinite(numAmount) ||
+      numAmount <= 0 ||
+      !Number.isInteger(day) ||
+      day < 1 ||
+      day > 31
+    ) {
       return res.status(400).json({
         success: false,
         message: 'Nama tagihan, nominal (> 0), dan tanggal jatuh tempo (1-31) wajib diisi.',

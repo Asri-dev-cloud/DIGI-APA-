@@ -25,7 +25,8 @@ export async function listDebts(req, res) {
       params.push(status);
     }
 
-    sql += ' ORDER BY FIELD(status, "unpaid", "partial", "paid"), jatuh_tempo ASC, id DESC';
+    sql +=
+      " ORDER BY CASE status WHEN 'unpaid' THEN 1 WHEN 'partial' THEN 2 ELSE 3 END, jatuh_tempo ASC, id DESC";
 
     const [debts] = await pool.query(sql, params);
 
@@ -66,7 +67,7 @@ export async function createDebt(req, res) {
     if (!['receivable', 'payable'].includes(type)) {
       return res.status(400).json({ success: false, message: 'Tipe kasbon tidak valid.' });
     }
-    if (!contactName || !String(contactName).trim() || !numTotal || numTotal <= 0) {
+    if (!contactName || !String(contactName).trim() || !Number.isFinite(numTotal) || numTotal <= 0) {
       return res.status(400).json({
         success: false,
         message: 'Nama kontak dan nominal (> 0) wajib diisi.',
@@ -120,14 +121,17 @@ export async function payDebt(req, res) {
     const { walletId, amount, paymentDate, note } = req.body || {};
     const payAmount = Number(amount);
 
-    if (!walletId || !payAmount || payAmount <= 0) {
+    if (!walletId || !Number.isFinite(payAmount) || payAmount <= 0) {
       return res.status(400).json({
         success: false,
         message: 'Dompet dan nominal pembayaran (> 0) wajib diisi.',
       });
     }
 
-    const pDate = paymentDate || new Date().toISOString().slice(0, 10);
+    const pDate =
+      typeof paymentDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(paymentDate.trim())
+        ? paymentDate.trim()
+        : new Date().toISOString().slice(0, 10);
 
     const outcome = await withTransaction(async (conn) => {
       const [debtRows] = await conn.query(

@@ -22,7 +22,7 @@ import {
   DataTable,
   EmptyState,
 } from '../components/ui/indeks';
-import { api, getApiErrorMessage } from '../lib/klienApi';
+import { api, DATA_CHANGED_EVENT, getApiErrorMessage } from '../lib/klienApi';
 import { useAuth } from '../context/KonteksAutentikasi';
 
 export default function MasterDataPage() {
@@ -55,6 +55,19 @@ export default function MasterDataPage() {
     loadCategories();
   }, [loadCategories]);
 
+  useEffect(() => {
+    const handleSync = () => loadCategories();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadCategories();
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, handleSync);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener(DATA_CHANGED_EVENT, handleSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [loadCategories]);
+
   const openCreate = () => {
     setEditing(null);
     setName('');
@@ -71,6 +84,7 @@ export default function MasterDataPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     try {
       if (editing) {

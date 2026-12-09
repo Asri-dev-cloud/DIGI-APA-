@@ -19,7 +19,6 @@ import {
   Calendar,
   PieChart as PieChartIcon,
   BarChart3,
-  Sparkles,
   ChevronRight,
 } from 'lucide-react';
 import {
@@ -38,7 +37,7 @@ import {
 } from 'recharts';
 import AppShell from '../components/KerangkaAplikasi';
 import { Card, CardHeader, Button, Badge, InfoTooltip, EmptyState, Drawer } from '../components/ui/indeks';
-import { api, formatIDR, getApiErrorMessage } from '../lib/klienApi';
+import { api, DATA_CHANGED_EVENT, formatIDR, getApiErrorMessage } from '../lib/klienApi';
 import { useAuth } from '../context/KonteksAutentikasi';
 import { toast } from 'sonner';
 
@@ -69,7 +68,6 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState('trend');
   const [activeDrawer, setActiveDrawer] = useState(null); // 'wallets' | 'debts' | 'bills' | 'onboarding' | null
   const [loading, setLoading] = useState(true);
-  const [seedingDemo, setSeedingDemo] = useState(false);
 
   const [walletsData, setWalletsData] = useState({ wallets: [], totalBalance: 0 });
   const [analytics, setAnalytics] = useState({
@@ -96,64 +94,78 @@ export default function DashboardPage() {
     () => localStorage.getItem(dismissKey) === '1'
   );
 
-  const loadDashboard = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [wRes, aRes, bRes, dRes, tRes] = await Promise.all([
-        api.get('/wallets'),
-        api.get(`/reports/dashboard-analytics?range=${range}`),
-        api.get('/planning/bills'),
-        api.get('/debts'),
-        api.get('/transactions'),
-      ]);
+  useEffect(() => {
+    setOnboardingDismissed(localStorage.getItem(dismissKey) === '1');
+  }, [dismissKey]);
 
-      setWalletsData({
-        wallets: wRes.data.wallets || [],
-        totalBalance: wRes.data.totalBalance || 0,
-      });
-      if (aRes.data?.success) {
-        setAnalytics({
-          periodLabel: aRes.data.periodLabel || 'Bulan Ini',
-          summary: aRes.data.summary || { totalIncome: 0, totalExpense: 0, netProfit: 0 },
-          monthlyTrend: aRes.data.monthlyTrend || [],
-          dailyTrend: aRes.data.dailyTrend || [],
-          expenseByCategory: aRes.data.expenseByCategory || [],
-          onboarding: aRes.data.onboarding || {
-            hasProfile: false,
-            hasWallets: false,
-            hasTransactions: false,
-            hasPlanning: false,
-            completedCount: 0,
-            totalSteps: 4,
-          },
+  const loadDashboard = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setLoading(true);
+      try {
+        const [wRes, aRes, bRes, dRes, tRes] = await Promise.all([
+          api.get('/wallets'),
+          api.get(`/reports/dashboard-analytics?range=${range}`),
+          api.get('/planning/bills'),
+          api.get('/debts'),
+          api.get('/transactions'),
+        ]);
+
+        setWalletsData({
+          wallets: wRes.data.wallets || [],
+          totalBalance: wRes.data.totalBalance || 0,
         });
+        if (aRes.data?.success) {
+          setAnalytics({
+            periodLabel: aRes.data.periodLabel || 'Bulan Ini',
+            summary: aRes.data.summary || { totalIncome: 0, totalExpense: 0, netProfit: 0 },
+            monthlyTrend: aRes.data.monthlyTrend || [],
+            dailyTrend: aRes.data.dailyTrend || [],
+            expenseByCategory: aRes.data.expenseByCategory || [],
+            onboarding: aRes.data.onboarding || {
+              hasProfile: false,
+              hasWallets: false,
+              hasTransactions: false,
+              hasPlanning: false,
+              completedCount: 0,
+              totalSteps: 4,
+            },
+          });
+        }
+        setBills((bRes.data.bills || []).filter((b) => b.is_active));
+        setDebts((dRes.data.debts || []).filter((d) => d.status !== 'paid'));
+        setRecentTx((tRes.data.transactions || []).slice(0, 6));
+      } catch (error) {
+        if (!silent) {
+          toast.error(getApiErrorMessage(error, 'Gagal memuat ringkasan dashboard.'));
+        }
+      } finally {
+        if (!silent) setLoading(false);
       }
-      setBills((bRes.data.bills || []).filter((b) => b.is_active));
-      setDebts((dRes.data.debts || []).filter((d) => d.status !== 'paid'));
-      setRecentTx((tRes.data.transactions || []).slice(0, 6));
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Gagal memuat ringkasan dashboard.'));
-    } finally {
-      setLoading(false);
-    }
-  }, [range]);
+    },
+    [range]
+  );
 
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
 
-  const handleSeedDemo = async () => {
-    setSeedingDemo(true);
-    try {
-      const { data } = await api.post('/store/seed-demo');
-      toast.success(data.message);
-      await loadDashboard();
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Gagal mengisi data contoh.'));
-    } finally {
-      setSeedingDemo(false);
-    }
-  };
+  useEffect(() => {
+    const handleDataChanged = () => {
+      loadDashboard({ silent: true });
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        loadDashboard({ silent: true });
+      }
+    };
+
+    window.addEventListener(DATA_CHANGED_EVENT, handleDataChanged);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener(DATA_CHANGED_EVENT, handleDataChanged);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [loadDashboard]);
 
   const handleDismissOnboarding = () => {
     localStorage.setItem(dismissKey, '1');
@@ -214,7 +226,7 @@ export default function DashboardPage() {
   const expenseVal = Number(analytics.summary.totalExpense || 0);
   const netPositive = Number(analytics.summary.netProfit || 0) >= 0;
   const flowTotal = incomeVal + expenseVal;
-  const incomePct = flowTotal > 0 ? Math.round((incomeVal / flowTotal) * 100) : 50;
+  const incomePct = flowTotal > 0 ? Math.round((incomeVal / flowTotal) * 100) : 0;
 
   const canvasTabs = [
     { key: 'trend', label: 'Arus Kas', icon: BarChart3 },
@@ -234,7 +246,6 @@ export default function DashboardPage() {
               onClick={() => setActiveDrawer('onboarding')}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#F06418]/25 bg-[#FFF2EA] hover:bg-[#FFE3D1] px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-[#D9540E] transition-colors cursor-pointer shrink-0"
             >
-              <Sparkles className="w-3.5 h-3.5" />
               <span>Panduan</span>
               <span className="rounded-full bg-white px-1.5 py-0.2 text-[10px] tabular-nums">
                 {ob.completedCount}/{ob.totalSteps}
@@ -380,15 +391,19 @@ export default function DashboardPage() {
                       {flowTotal > 0 ? `${incomePct}% Masuk • ${100 - incomePct}% Keluar` : 'Belum ada arus kas'}
                     </span>
                   </div>
-                  <div className="w-full h-2 rounded-full bg-[#0F4C36]/15 overflow-hidden flex">
-                    <div
-                      className="h-full bg-[#0F4C36] transition-all duration-500"
-                      style={{ width: `${incomePct}%` }}
-                    />
-                    <div
-                      className="h-full bg-white/80 transition-all duration-500"
-                      style={{ width: `${100 - incomePct}%` }}
-                    />
+                  <div className="w-full h-2 rounded-full bg-white/50 overflow-hidden flex">
+                    {flowTotal > 0 && (
+                      <>
+                        <div
+                          className="h-full bg-[#0F4C36] transition-all duration-500"
+                          style={{ width: `${incomePct}%` }}
+                        />
+                        <div
+                          className="h-full bg-white/85 transition-all duration-500"
+                          style={{ width: `${100 - incomePct}%` }}
+                        />
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -669,8 +684,6 @@ export default function DashboardPage() {
                         actionLabel="Catat Transaksi"
                         actionIcon={Plus}
                         onAction={() => navigate('/transactions?action=new')}
-                        onSeedDemo={handleSeedDemo}
-                        seedingDemo={seedingDemo}
                       />
                     ) : (
                       <>
@@ -1132,24 +1145,13 @@ export default function DashboardPage() {
         title="Panduan Memulai di KasUs"
         subtitle={`${ob.completedCount} dari ${ob.totalSteps} langkah selesai (${obProgressPct}%)`}
         footer={
-          <div className="w-full flex items-center justify-between gap-2">
-            {!ob.hasTransactions && (
-              <Button
-                variant="soft"
-                size="sm"
-                icon={Plus}
-                loading={seedingDemo}
-                onClick={handleSeedDemo}
-              >
-                Muat Data Sampel
-              </Button>
-            )}
-            {ob.completedCount === ob.totalSteps && (
+          ob.completedCount === ob.totalSteps ? (
+            <div className="w-full flex items-center justify-end">
               <Button variant="secondary" size="sm" onClick={handleDismissOnboarding}>
                 Tutup Permanen
               </Button>
-            )}
-          </div>
+            </div>
+          ) : null
         }
       >
         <div className="space-y-4">

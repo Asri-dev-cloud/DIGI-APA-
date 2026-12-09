@@ -17,7 +17,7 @@ import {
 import { toast } from 'sonner';
 import AppShell from '../components/KerangkaAplikasi';
 import { Card, Button, Badge, Modal, DataTable, EmptyState } from '../components/ui/indeks';
-import { api, getApiErrorMessage } from '../lib/klienApi';
+import { api, DATA_CHANGED_EVENT, getApiErrorMessage } from '../lib/klienApi';
 import { useAuth } from '../context/KonteksAutentikasi';
 
 const AUDIT_ACTION_META = {
@@ -171,8 +171,22 @@ export default function TeamAuditPage() {
     loadAll();
   }, [loadAll]);
 
+  useEffect(() => {
+    const handleSync = () => loadAll({ silent: true });
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadAll({ silent: true });
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, handleSync);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener(DATA_CHANGED_EVENT, handleSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [loadAll]);
+
   const handleAddMember = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     try {
       const { data } = await api.post('/team', { name, email, password, role });

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { api } from '../lib/klienApi';
 
 const AuthContext = createContext(null);
@@ -7,27 +7,47 @@ const TOKEN_KEY = 'digi_karya_token';
 const USER_KEY = 'digi_karya_user';
 const STORE_KEY = 'digi_karya_store';
 
+function readStoredToken() {
+  const raw = localStorage.getItem(TOKEN_KEY);
+  if (!raw || raw === 'undefined' || raw === 'null') {
+    localStorage.removeItem(TOKEN_KEY);
+    return null;
+  }
+  return raw;
+}
+
+function readStoredJson(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw || raw === 'undefined' || raw === 'null') return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
-  const [user, setUser] = useState(() => {
-    try {
-      const raw = localStorage.getItem(USER_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [store, setStoreState] = useState(() => {
-    try {
-      const raw = localStorage.getItem(STORE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [isCheckingAuth, setIsCheckingAuth] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)));
+  const [token, setToken] = useState(() => readStoredToken());
+  const [user, setUser] = useState(() => readStoredJson(USER_KEY));
+  const [store, setStoreState] = useState(() => readStoredJson(STORE_KEY));
+  const [isCheckingAuth, setIsCheckingAuth] = useState(() => Boolean(readStoredToken()));
+  const hasVerifiedOnMount = useRef(false);
+
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(STORE_KEY);
+    setToken(null);
+    setUser(null);
+    setStoreState(null);
+    setIsCheckingAuth(false);
+  }, []);
 
   const saveSession = useCallback((nextToken, nextUser, nextStore) => {
+    if (!nextToken || !nextUser) {
+      throw new Error('Data sesi dari server tidak lengkap.');
+    }
     localStorage.setItem(TOKEN_KEY, nextToken);
     localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
     if (nextStore) {
@@ -36,6 +56,7 @@ export function AuthProvider({ children }) {
     }
     setToken(nextToken);
     setUser(nextUser);
+    setIsCheckingAuth(false);
   }, []);
 
   const updateStore = useCallback((nextStore) => {
@@ -45,17 +66,8 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-    localStorage.removeItem(STORE_KEY);
-    setToken(null);
-    setUser(null);
-    setStoreState(null);
-  }, []);
-
   const verifySession = useCallback(async () => {
-    const activeToken = localStorage.getItem(TOKEN_KEY);
+    const activeToken = readStoredToken();
     if (!activeToken) {
       setIsCheckingAuth(false);
       return false;
@@ -75,8 +87,11 @@ export function AuthProvider({ children }) {
       }
       logout();
       return false;
-    } catch {
-      logout();
+    } catch (error) {
+      const status = error?.response?.status;
+      if (status === 401 || status === 403 || status === 404 || !readStoredJson(USER_KEY)) {
+        logout();
+      }
       return false;
     } finally {
       setIsCheckingAuth(false);
@@ -84,12 +99,43 @@ export function AuthProvider({ children }) {
   }, [logout]);
 
   useEffect(() => {
-    if (token) {
+    if (hasVerifiedOnMount.current) return;
+    hasVerifiedOnMount.current = true;
+
+    if (readStoredToken()) {
       verifySession();
     } else {
       setIsCheckingAuth(false);
     }
-  }, [token, verifySession]);
+  }, [verifySession]);
+
+  useEffect(() => {
+    const handleUnauthorized = () => logout();
+    const handleStorage = (e) => {
+      if (e.key === null || (e.key === TOKEN_KEY && !e.newValue)) {
+        logout();
+        return;
+      }
+      if (e.key === TOKEN_KEY && e.newValue) {
+        setToken(e.newValue);
+        verifySession();
+        return;
+      }
+      if (e.key === USER_KEY) {
+        setUser(readStoredJson(USER_KEY));
+      }
+      if (e.key === STORE_KEY) {
+        setStoreState(readStoredJson(STORE_KEY));
+      }
+    };
+
+    window.addEventListener('kasus:unauthorized', handleUnauthorized);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('kasus:unauthorized', handleUnauthorized);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [logout, verifySession]);
 
   return (
     <AuthContext.Provider
