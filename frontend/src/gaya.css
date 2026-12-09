@@ -5,8 +5,8 @@
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #EFE8DE;
-    color: #111111;
+    background-color: #FAF7E8;
+    color: #0F4C36;
     -webkit-font-smoothing: antialiased;
   }
 }
@@ -16,13 +16,74 @@
 }
 
 .bg-digi-canvas {
-  background-color: #EFE8DE;
-  background-image: radial-gradient(#11111118 1.2px, transparent 1.2px);
+  background-color: #FAF7E8;
+  background-image: radial-gradient(#0F4C3618 1.2px, transparent 1.2px);
   background-size: 22px 22px;
 }
 
 .bg-saas-canvas {
-  background-color: #EFE8DE;
+  background-color: #FAF7E8;
+}
+
+/* Glossy / Shimmering Lime Button (no outer shadow) */
+.btn-lime-glossy {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #B8EB46 0%, #A3D929 52%, #92C71E 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.btn-lime-glossy:hover {
+  background: linear-gradient(180deg, #C2F059 0%, #AAE030 52%, #98CE22 100%);
+}
+
+.btn-lime-glossy::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -75%;
+  width: 55%;
+  height: 140%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.15) 35%,
+    rgba(255, 255, 255, 0.7) 50%,
+    rgba(255, 255, 255, 0.15) 65%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  animation: limeBtnShine 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes limeBtnShine {
+  0% {
+    left: -75%;
+  }
+  45%, 100% {
+    left: 135%;
+  }
+}
+
+/* Infinite Horizontal Marquee Ribbon */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: kasUsMarquee 24s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes kasUsMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
 }
 
 /* Subtle Clean SaaS Scrollbar */
