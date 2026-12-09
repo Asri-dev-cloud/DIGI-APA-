@@ -15,6 +15,7 @@ import reportRoutes from './routes/ruteLaporan.js';
 import teamRoutes from './routes/ruteTim.js';
 import contactRoutes from './routes/ruteKontak.js';
 import personalRoutes from './routes/rutePribadi.js';
+import pool from './config/basisData.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -43,12 +44,24 @@ if (!process.env.VERCEL) {
   app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 }
 
-app.get('/api/health', (_req, res) => {
-  res.json({
-    success: true,
-    service: 'KasUs Finance API (Phase 2)',
-    timestamp: new Date().toISOString(),
-  });
+app.get('/api/health', async (_req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    return res.json({
+      success: true,
+      service: 'KasUs Finance API (Phase 2)',
+      database: 'connected',
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error('Health check DB error:', error);
+    return res.status(500).json({
+      success: false,
+      service: 'KasUs Finance API (Phase 2)',
+      database: 'error',
+      timestamp: new Date().toISOString(),
+    });
+  }
 });
 
 app.use('/api/auth', authRoutes);
