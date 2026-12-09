@@ -88,7 +88,8 @@
 .marquee-track {
   display: flex;
   width: max-content;
-  animation: kasUsMarquee 24s linear infinite;
+  will-change: transform;
+  animation: kasUsMarquee 28s linear infinite;
 }
 
 .marquee-track:hover {
@@ -97,10 +98,10 @@
 
 @keyframes kasUsMarquee {
   0% {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 

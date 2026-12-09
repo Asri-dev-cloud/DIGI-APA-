@@ -383,12 +383,16 @@ export default function LandingPage() {
       {/* Feature Strip Marquee */}
       <div className="bg-[#A3D929] text-[#0F4C36] py-3.5 sm:py-4 border-y-2 border-[#0F4C36] overflow-hidden">
         <div className="marquee-track text-xs sm:text-sm font-extrabold whitespace-nowrap">
-          {[0, 1].map((loopIdx) => (
-            <div key={loopIdx} className="flex items-center gap-6 pr-6 shrink-0">
-              {FEATURE_STRIP.map((item) => (
-                <div key={`${loopIdx}-${item}`} className="flex items-center gap-6">
-                  <span className="text-[#0F4C36]">{item}</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#F06418] inline-block shrink-0" />
+          {[0, 1].map((halfIdx) => (
+            <div key={halfIdx} className="flex items-center shrink-0">
+              {[0, 1].map((repIdx) => (
+                <div key={`${halfIdx}-${repIdx}`} className="flex items-center gap-6 pr-6 shrink-0">
+                  {FEATURE_STRIP.map((item) => (
+                    <div key={`${halfIdx}-${repIdx}-${item}`} className="flex items-center gap-6 shrink-0">
+                      <span className="text-[#0F4C36]">{item}</span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#F06418] inline-block shrink-0" />
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
