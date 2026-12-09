@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import {
   FileDown,
   FileSpreadsheet,
@@ -133,7 +134,7 @@ export default function ReportsPage() {
               <select
                 value={month}
                 onChange={(e) => setMonth(Number(e.target.value))}
-                className="rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1664B0]"
+                className="rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#F06418]"
               >
                 {MONTH_OPTIONS.map((mName, idx) => (
                   <option key={idx + 1} value={idx + 1}>
@@ -145,7 +146,7 @@ export default function ReportsPage() {
                 type="number"
                 value={year}
                 onChange={(e) => setYear(Number(e.target.value))}
-                className="w-20 rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 tabular-nums focus:outline-none focus:border-[#1664B0]"
+                className="w-20 rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 tabular-nums focus:outline-none focus:border-[#F06418]"
               />
             </>
           )}
@@ -175,28 +176,36 @@ export default function ReportsPage() {
     >
       {/* Report Type Tabs */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap rounded-full bg-[#EFE8DE] border border-[#D7CEC0] p-1 shadow-sm gap-1">
-          {REPORT_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTab(t.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                activeTab === t.id
-                  ? 'bg-[#111111] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-[#111111] hover:bg-white/70'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden">
+          {REPORT_TABS.map((t) => {
+            const isSelected = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setActiveTab(t.id)}
+                className={`relative px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  isSelected ? 'text-[#0F4C36] font-bold' : 'text-stone-600 hover:text-[#0F4C36]'
+                }`}
+              >
+                {isSelected && (
+                  <motion.span
+                    layoutId="reportTypeTab"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-[#A3D929] shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">{t.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {activeTab === 'ledger' && ledgerData?.categories && (
           <select
             value={ledgerCategoryId}
             onChange={(e) => setLedgerCategoryId(e.target.value)}
-            className="rounded-full border border-[#D7CEC0] bg-white px-3.5 py-2 text-xs font-semibold text-[#111111] focus:outline-none focus:border-[#D21624]"
+            className="rounded-full border border-[#E6DFCE] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
           >
             <option value="">Semua Kategori</option>
             {ledgerData.categories.map((c) => (
@@ -210,67 +219,67 @@ export default function ReportsPage() {
 
       {loading ? (
         <Card className="py-16 flex items-center justify-center gap-2.5">
-          <Loader2 className="w-5 h-5 animate-spin text-[#1664B0]" />
-          <span className="text-sm font-medium text-slate-600">Menyusun dokumen laporan...</span>
+          <Loader2 className="w-5 h-5 animate-spin text-[#0F4C36]" />
+          <span className="text-sm font-medium text-stone-600">Menyusun dokumen laporan...</span>
         </Card>
       ) : (
         /* Official A4 Paper Preview */
-        <div className="print-only-sheet max-w-[840px] mx-auto bg-white border border-[#D7CEC0] rounded-2xl shadow-sm p-4 sm:p-8 space-y-6 sm:space-y-7">
+        <div className="print-only-sheet max-w-[840px] mx-auto bg-white border border-[#E6DFCE] rounded-2xl shadow-sm p-4 sm:p-8 space-y-6 sm:space-y-7">
           {/* Kop Surat Resmi */}
-          <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b-2 border-[#111111]">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b-2 border-[#0F4C36]">
             <div className="flex items-center gap-4">
               {logoSrc ? (
                 <img
                   src={logoSrc}
                   alt={activeStore?.name}
-                  className="w-14 h-14 rounded-xl object-cover border border-slate-200"
+                  className="w-14 h-14 rounded-xl object-cover border border-[#E6DFCE]"
                 />
               ) : (
-                <div className="w-12 h-12 rounded-xl bg-[#1664B0] text-white font-bold text-lg flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-[#A3D929] text-[#0F4C36] font-extrabold text-lg flex items-center justify-center shrink-0">
                   {(activeStore?.name || 'K').charAt(0).toUpperCase()}
                 </div>
               )}
               <div>
-                <h2 className="text-xl font-bold uppercase text-slate-900 tracking-tight">
+                <h2 className="text-xl font-bold uppercase text-[#0F4C36] tracking-tight">
                   {activeStore?.name || 'KasUs'}
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-stone-500 mt-0.5">
                   {activeStore?.address || 'Alamat belum diatur'} • Telp: {activeStore?.phone || '-'}
                 </p>
               </div>
             </div>
 
             <div className="text-left sm:text-right">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#1664B0]">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#0F4C36] bg-[#A3D929]/30 px-2.5 py-1 rounded-full inline-block">
                 {reportDocTitle}
               </p>
-              <p className="text-xs font-medium text-slate-500 mt-1">{periodSubtitle}</p>
+              <p className="text-xs font-medium text-stone-500 mt-1.5">{periodSubtitle}</p>
             </div>
           </div>
 
           {/* TAB 1: PROFIT & LOSS */}
           {activeTab === 'profit-loss' && plData && (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="rounded-xl bg-[#EFE8DE] border border-[#D7CEC0] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-b border-[#EFEAD8] pb-5">
+                <div className="py-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
                     Total Pendapatan
                   </p>
-                  <p className="text-xl font-bold text-emerald-600 tabular-nums mt-1.5">
+                  <p className="text-xl font-extrabold text-emerald-600 tabular-nums mt-1">
                     {formatIDR(plData.summary.totalIncome)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#EFE8DE] border border-[#D7CEC0] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <div className="py-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
                     Total Pengeluaran
                   </p>
-                  <p className="text-xl font-bold text-rose-600 tabular-nums mt-1.5">
+                  <p className="text-xl font-extrabold text-[#D21624] tabular-nums mt-1">
                     {formatIDR(plData.summary.totalExpense)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#111111] text-white p-4">
+                <div className="rounded-2xl bg-[#A3D929]/25 border border-[#A3D929]/60 p-4">
                   <div className="flex items-center gap-1.5">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#1664B0]">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F4C36]">
                       Laba / Rugi Bersih
                     </p>
                     <InfoTooltip
@@ -279,8 +288,8 @@ export default function ReportsPage() {
                     />
                   </div>
                   <p
-                    className={`text-xl font-bold tabular-nums mt-1.5 ${
-                      plData.summary.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                    className={`text-xl font-extrabold tabular-nums mt-1 ${
+                      plData.summary.netProfit >= 0 ? 'text-[#0F4C36]' : 'text-[#D21624]'
                     }`}
                   >
                     {formatIDR(plData.summary.netProfit)}
@@ -363,9 +372,9 @@ export default function ReportsPage() {
                     {formatIDR(cfData.operating.netOperating)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#E4EEF8]/70 border border-[#1664B0]/25 p-4">
+                <div className="rounded-xl bg-[#FFF0E6]/70 border border-[#F06418]/25 p-4">
                   <p className="text-xs font-semibold text-slate-800">Saldo Kas Akhir Periode</p>
-                  <p className="text-xl font-bold text-[#1664B0] tabular-nums mt-1">
+                  <p className="text-xl font-bold text-[#F06418] tabular-nums mt-1">
                     {formatIDR(cfData.cashPosition.endingCash)}
                   </p>
                 </div>

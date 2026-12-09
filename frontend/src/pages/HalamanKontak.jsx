@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   Contact2,
   Plus,
@@ -172,7 +173,7 @@ export default function ContactsPage() {
           <button
             type="button"
             onClick={() => navigate(`/contacts/${c.id}`)}
-            className="font-semibold text-sm text-slate-900 hover:text-[#1664B0] text-left cursor-pointer"
+            className="font-semibold text-sm text-slate-900 hover:text-[#F06418] text-left cursor-pointer"
           >
             {c.name}
           </button>
@@ -218,7 +219,7 @@ export default function ContactsPage() {
       render: (c) => (
         <span
           className={`text-sm font-semibold tabular-nums ${
-            Number(c.total_receivable) > 0 ? 'text-[#1664B0]' : 'text-slate-400'
+            Number(c.total_receivable) > 0 ? 'text-[#F06418]' : 'text-slate-400'
           }`}
         >
           {formatIDR(c.total_receivable || 0)}
@@ -271,91 +272,143 @@ export default function ContactsPage() {
   return (
     <AppShell
       title="Data Kontak (Pelanggan & Supplier)"
-      subtitle="Simpan daftar pelanggan dan supplier agar pencatatan kasbon dan penagihan WhatsApp jauh lebih cepat."
+      subtitle="Simpan daftar pelanggan dan supplier agar pencatatan kasbon dan penagihan WhatsApp lebih cepat."
       actions={
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5 text-[#1664B0]" />
-          <span>Tambah Kontak</span>
-        </button>
+        <Button variant="primary" size="sm" icon={Plus} onClick={openCreate}>
+          Tambah Kontak
+        </Button>
       }
     >
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card variant="dark">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#1664B0]">
-              Pelanggan Terdaftar
-            </span>
-            <Users className="w-4 h-4 text-[#1664B0]" />
-          </div>
-          <p className="text-2xl font-bold text-white tabular-nums mt-2">{kpi.customers}</p>
-        </Card>
-        <Card className="bg-[#EFE8DE]">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Supplier Terdaftar
-            </span>
-            <Truck className="w-4 h-4 text-[#D21624]" />
-          </div>
-          <p className="text-2xl font-bold text-[#111111] tabular-nums mt-2">{kpi.suppliers}</p>
-        </Card>
-        <Card className="bg-[#EFE8DE]">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Piutang dari Kontak
-          </span>
-          <p className="text-2xl font-bold text-emerald-600 tabular-nums mt-2">
-            {formatIDR(kpi.totalRec)}
-          </p>
-        </Card>
-        <Card className="bg-[#EFE8DE]">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Hutang ke Kontak
-          </span>
-          <p className="text-2xl font-bold text-rose-600 tabular-nums mt-2">
-            {formatIDR(kpi.totalPay)}
-          </p>
-        </Card>
-      </div>
-
-      {/* Table */}
-      <Card padding="p-0" className="overflow-hidden">
-        <div className="p-4 border-b border-[#D7CEC0] bg-[#EFE8DE]/70 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-full bg-white border border-[#D7CEC0] p-1 text-xs font-semibold">
-            {[
-              { val: '', label: 'Semua' },
-              { val: 'customer', label: 'Pelanggan' },
-              { val: 'supplier', label: 'Supplier' },
-            ].map((tab) => (
-              <button
-                key={tab.val}
-                type="button"
-                onClick={() => setTypeFilter(tab.val)}
-                className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
-                  typeFilter === tab.val
-                    ? 'bg-[#111111] text-white shadow-sm'
-                    : 'text-slate-600 hover:text-[#111111]'
-                }`}
+      {/* Hero Summary: Lime Pattern Card (6 cols) + Open Borderless Totals (6 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-6 relative rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#B8EB46] via-[#A3D929] to-[#8EC41A] text-[#0F4C36] p-5 sm:p-6 shadow-[0_16px_38px_-14px_rgba(163,217,41,0.45)] overflow-hidden flex flex-col justify-between gap-4">
+          <svg aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full opacity-30">
+            <defs>
+              <pattern
+                id="contactBasketweave"
+                width="32"
+                height="32"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
               >
-                {tab.label}
-              </button>
-            ))}
+                <rect x="2" y="2" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                <rect x="2" y="6.7" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                <rect x="2" y="11.4" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                <rect x="18" y="2" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                <rect x="22.7" y="2" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                <rect x="27.4" y="2" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                <rect x="2" y="18" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                <rect x="6.7" y="18" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                <rect x="11.4" y="18" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                <rect x="18" y="18" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                <rect x="18" y="22.7" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                <rect x="18" y="27.4" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#contactBasketweave)" />
+          </svg>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#B8EB46]/55 via-transparent to-[#8EC41A]/35"
+          />
+
+          <div className="relative z-10 flex items-start justify-between gap-2">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0F4C36]/75 block">
+                Direktori Relasi Usaha
+              </span>
+              <p className="text-3xl sm:text-4xl font-extrabold text-[#0F4C36] tabular-nums tracking-tight mt-1">
+                {contacts.length} Kontak
+              </p>
+            </div>
+            <span className="w-10 h-10 rounded-2xl bg-[#0F4C36]/10 border border-[#0F4C36]/15 flex items-center justify-center shrink-0">
+              <Contact2 className="w-5 h-5 text-[#0F4C36]" />
+            </span>
           </div>
 
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari nama, nomor WA, atau alamat..."
-              className="w-full rounded-full border border-[#D7CEC0] bg-white pl-9 pr-3.5 py-2 text-xs text-[#111111] placeholder:text-slate-400 focus:outline-none focus:border-[#D21624]"
-            />
+          <div className="relative z-10 flex items-center gap-4 pt-2 border-t border-[#0F4C36]/15 text-xs font-bold text-[#0F4C36]">
+            <span className="inline-flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5" /> {kpi.customers} Pelanggan
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Truck className="w-3.5 h-3.5" /> {kpi.suppliers} Supplier
+            </span>
           </div>
         </div>
 
+        <div className="lg:col-span-6 flex flex-col justify-center px-1">
+          <div className="divide-y divide-[#E6DFCE]">
+            <div className="py-3.5 flex items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold text-[#0F4C36] block">
+                  Piutang dari Kontak
+                </span>
+                <span className="text-[11px] text-stone-500">Total tagihan pelanggan aktif</span>
+              </div>
+              <span className="text-base sm:text-lg font-extrabold text-emerald-700 tabular-nums">
+                {formatIDR(kpi.totalRec)}
+              </span>
+            </div>
+
+            <div className="py-3.5 flex items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold text-[#0F4C36] block">
+                  Hutang ke Kontak
+                </span>
+                <span className="text-[11px] text-stone-500">Total kewajiban ke supplier</span>
+              </div>
+              <span className="text-base sm:text-lg font-extrabold text-[#D21624] tabular-nums">
+                {formatIDR(kpi.totalPay)}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Open Type Tabs & Search */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1">
+          {[
+            { val: '', label: 'Semua' },
+            { val: 'customer', label: 'Pelanggan' },
+            { val: 'supplier', label: 'Supplier' },
+          ].map((tab) => {
+            const isSelected = typeFilter === tab.val;
+            return (
+              <button
+                key={tab.val || 'all'}
+                type="button"
+                onClick={() => setTypeFilter(tab.val)}
+                className={`relative px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                  isSelected ? 'text-[#0F4C36] font-bold' : 'text-stone-600 hover:text-[#0F4C36]'
+                }`}
+              >
+                {isSelected && (
+                  <motion.span
+                    layoutId="contactTypeTab"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-[#A3D929] shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative flex-1 min-w-[200px] sm:max-w-xs">
+          <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Cari nama, WA, atau alamat..."
+            className="w-full rounded-full border border-[#E6DFCE] bg-white pl-9 pr-3.5 py-1.5 text-xs text-[#0F4C36] placeholder:text-stone-400 focus:outline-none focus:border-[#0F4C36]"
+          />
+        </div>
+      </div>
+
+      {/* Desktop DataTable */}
+      <Card padding="p-0" className="hidden md:block overflow-hidden">
         <DataTable
           columns={columns}
           data={visibleContacts}
@@ -377,6 +430,83 @@ export default function ContactsPage() {
         />
       </Card>
 
+      {/* Mobile Clean Feed List */}
+      <div className="md:hidden">
+        {loading ? (
+          <Card className="py-12 text-center text-xs text-stone-500">Memuat data kontak...</Card>
+        ) : !visibleContacts.length ? (
+          <Card padding="p-2">
+            <EmptyState
+              icon={Contact2}
+              title="Belum ada kontak"
+              description="Simpan nama dan nomor WhatsApp pelanggan maupun supplier."
+              actionLabel="Tambah Kontak"
+              actionIcon={Plus}
+              onAction={openCreate}
+              onSeedDemo={handleSeedDemo}
+              seedingDemo={seedingDemo}
+            />
+          </Card>
+        ) : (
+          <div className="rounded-2xl bg-white border border-[#E6DFCE] divide-y divide-[#EFEAD8] overflow-hidden">
+            {visibleContacts.map((c) => {
+              const meta = TYPE_META[c.type] || TYPE_META.customer;
+              const wa = waDirectUrl(c.phone);
+              return (
+                <div
+                  key={c.id}
+                  onClick={() => navigate(`/contacts/${c.id}`)}
+                  className="p-4 flex items-center justify-between gap-3 active:bg-[#FAF7E8]"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="font-bold text-sm text-[#0F4C36] truncate">{c.name}</p>
+                      <Badge tone={meta.tone}>{meta.label}</Badge>
+                    </div>
+                    <p className="text-[11px] text-stone-500 truncate mt-0.5">
+                      {c.phone || c.address || 'Tidak ada catatan'}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                    {wa && (
+                      <a
+                        href={wa}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                    <ActionMenu
+                      items={[
+                        {
+                          label: 'Lihat Detail & Riwayat',
+                          icon: Eye,
+                          onClick: () => navigate(`/contacts/${c.id}`),
+                        },
+                        {
+                          label: 'Ubah Kontak',
+                          icon: Pencil,
+                          onClick: () => openEdit(c),
+                        },
+                        {
+                          label: 'Hapus Kontak',
+                          icon: Trash2,
+                          danger: true,
+                          onClick: () => handleDelete(c.id),
+                        },
+                      ]}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* Drawer Create / Edit Contact */}
       <Drawer
         open={drawerOpen}
@@ -394,7 +524,7 @@ export default function ContactsPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Contoh: Ibu Sari / CV Tepung Nusantara"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#F06418]"
             />
           </div>
 
@@ -405,7 +535,7 @@ export default function ContactsPage() {
             <select
               value={type}
               onChange={(e) => setType(e.target.value)}
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#1664B0]"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#F06418]"
             >
               <option value="customer">Pelanggan</option>
               <option value="supplier">Supplier / Pemasok</option>
@@ -422,7 +552,7 @@ export default function ContactsPage() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="081234567890"
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#F06418]"
               />
             </div>
             <div>
@@ -434,7 +564,7 @@ export default function ContactsPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="kontak@usaha.id"
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#F06418]"
               />
             </div>
           </div>
@@ -448,7 +578,7 @@ export default function ContactsPage() {
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Alamat pengiriman atau lokasi toko"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#F06418]"
             />
           </div>
 
@@ -460,7 +590,7 @@ export default function ContactsPage() {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Misal: Pesanan rutin setiap Jumat"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#F06418]"
             />
           </div>
         </form>

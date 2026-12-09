@@ -23,7 +23,7 @@ const FormInput = forwardRef(function FormInput(
   return (
     <div className="w-full">
       {label && (
-        <label htmlFor={id} className="block text-[13px] font-semibold text-[#111111] mb-1.5">
+        <label htmlFor={id} className="block text-[13px] font-semibold text-[#0F4C36] mb-1.5">
           {label}
         </label>
       )}
@@ -36,13 +36,11 @@ const FormInput = forwardRef(function FormInput(
           onFocus={onFocus}
           onBlur={onBlur}
           aria-invalid={Boolean(error)}
-          className={`w-full rounded-[14px] bg-white px-4 py-3 text-[15px] text-[#111111] placeholder:text-[#9C968E] border-[1.5px] transition-all duration-150 focus:outline-none ${
-            isPassword ? 'pr-11' : ''
-          } ${
-            error
+          className={`w-full rounded-[14px] bg-white px-4 py-3 text-[15px] text-[#0F4C36] placeholder:text-[#6F877A] border-[1.5px] transition-all duration-150 focus:outline-none ${isPassword ? 'pr-11' : ''
+            } ${error
               ? 'border-[#D21624] ring-2 ring-[#D21624]/15'
-              : 'border-[#111111]/75 focus:border-[#1664B0] focus:ring-4 focus:ring-[#1664B0]/15'
-          }`}
+              : 'border-[#0F4C36]/35 focus:border-[#F06418] focus:ring-4 focus:ring-[#F06418]/15'
+            }`}
           {...rest}
         />
         {isPassword && (
@@ -50,7 +48,7 @@ const FormInput = forwardRef(function FormInput(
             type="button"
             onClick={onTogglePassword}
             aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-            className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#5E5A54] hover:text-[#111111] hover:bg-[#EFE8DE] transition-colors"
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#436152] hover:text-[#0F4C36] hover:bg-[#FAF7E8] transition-colors"
           >
             {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
           </button>

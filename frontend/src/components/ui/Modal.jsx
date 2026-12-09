@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+﻿import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 
@@ -42,15 +42,15 @@ export function Modal({ open, onClose, title, subtitle, size = 'md', children, f
             onClick={(e) => e.stopPropagation()}
             className={`relative z-10 w-full ${
               MAX_WIDTHS[size] || MAX_WIDTHS.md
-            } bg-white border border-slate-200 rounded-2xl shadow-elevated overflow-hidden flex flex-col max-h-[90vh]`}
+            } bg-white border border-[#E5E7EB] rounded-2xl shadow-elevated overflow-hidden flex flex-col max-h-[90vh]`}
           >
             {(title || onClose) && (
-              <div className="px-6 py-4 border-b border-slate-100 flex items-start justify-between gap-4 shrink-0">
+              <div className="px-6 py-4 border-b border-[#F1F5F9] flex items-start justify-between gap-4 shrink-0">
                 <div>
                   {title && (
-                    <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+                    <h2 className="text-base font-bold text-[#18191D]">{title}</h2>
                   )}
-                  {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+                  {subtitle && <p className="text-xs text-[#64748B] mt-0.5">{subtitle}</p>}
                 </div>
                 {onClose && (
                   <button

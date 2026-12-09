@@ -1,5 +1,6 @@
-import { useEffect, useState, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   Wallet,
   Plus,
@@ -33,6 +34,13 @@ const TYPE_META = {
   ewallet: { label: 'E-Wallet / QRIS', icon: Smartphone, tone: 'orange' },
 };
 
+const FILTER_TABS = [
+  { key: '', label: 'Semua' },
+  { key: 'cash', label: 'Kas Tunai' },
+  { key: 'bank', label: 'Bank' },
+  { key: 'ewallet', label: 'E-Wallet' },
+];
+
 export default function WalletsPage() {
   const { isOwner } = useAuth();
   const navigate = useNavigate();
@@ -41,6 +49,7 @@ export default function WalletsPage() {
   const [totalBalance, setTotalBalance] = useState(0);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [filterType, setFilterType] = useState('');
 
   // Create / Edit Wallet Modal
   const [walletModalOpen, setWalletModalOpen] = useState(false);
@@ -153,83 +162,150 @@ export default function WalletsPage() {
     }
   };
 
+  const visibleWallets = useMemo(() => {
+    if (!filterType) return wallets;
+    return wallets.filter((w) => w.type === filterType);
+  }, [wallets, filterType]);
+
   return (
     <AppShell
       title="Dompet & Rekening Kas"
-      subtitle="Kelola saldo laci kasir, rekening bank, dan e-wallet. Klik dompet untuk melihat buku kas & mutasi."
+      subtitle="Kelola saldo laci kasir, rekening bank, dan e-wallet. Klik dompet untuk melihat buku kas."
       actions={
         isOwner && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={ArrowLeftRight}
               disabled={wallets.length < 2}
               onClick={() => setTransferModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/95 hover:bg-white text-[#111111] text-xs font-bold px-3.5 py-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <ArrowLeftRight className="w-3.5 h-3.5 text-[#D21624]" />
-              <span>Transfer Antar Dompet</span>
-            </button>
-            <button
-              type="button"
+              <span className="hidden sm:inline">Transfer</span>
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={Plus}
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 text-[#1664B0]" />
-              <span>Tambah Dompet</span>
-            </button>
+              Tambah Dompet
+            </Button>
           </div>
         )
       }
     >
-      {/* Total Summary Banner */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card variant="dark" padding="p-5">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#1664B0]">
-                Total Saldo Gabungan
-              </span>
-              <p className="text-2xl font-bold text-white tabular-nums mt-1.5">
-                {formatIDR(totalBalance)}
-              </p>
-              <p className="text-xs text-slate-300 mt-1">Akumulasi seluruh dompet toko</p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-[#1664B0] text-[#EFE8DE] flex items-center justify-center shrink-0">
-              <Wallet className="w-5 h-5" />
-            </div>
-          </div>
-        </Card>
+      {/* Unified Lime Hero Card (Replaces 3 separate KPI boxes) */}
+      <div className="relative rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#B8EB46] via-[#A3D929] to-[#8EC41A] text-[#0F4C36] p-5 sm:p-7 shadow-[0_18px_40px_-14px_rgba(163,217,41,0.48)] overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <svg aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full opacity-30">
+          <defs>
+            <pattern
+              id="walletBasketweave"
+              width="32"
+              height="32"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
+              <rect x="2" y="2" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+              <rect x="2" y="6.7" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+              <rect x="2" y="11.4" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+              <rect x="18" y="2" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+              <rect x="22.7" y="2" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+              <rect x="27.4" y="2" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+              <rect x="2" y="18" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+              <rect x="6.7" y="18" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+              <rect x="11.4" y="18" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+              <rect x="18" y="18" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+              <rect x="18" y="22.7" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+              <rect x="18" y="27.4" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#walletBasketweave)" />
+        </svg>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#B8EB46]/55 via-transparent to-[#8EC41A]/35"
+        />
 
-        <Card padding="p-5" className="bg-[#EFE8DE]">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Jumlah Akun Kas
-          </span>
-          <p className="text-2xl font-bold text-[#111111] tabular-nums mt-1.5">
-            {wallets.length} Dompet
-          </p>
-          <p className="text-xs text-slate-500 mt-1">Tunai, Bank, dan QRIS / E-Wallet</p>
-        </Card>
-
-        <Card padding="p-5" className="bg-[#EFE8DE]">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#D21624]">
-              Info Transfer Antar Dompet
+        <div className="relative z-10 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#0F4C36]/75">
+              Total Saldo Gabungan
             </span>
+            <span className="rounded-full bg-[#0F4C36]/10 border border-[#0F4C36]/15 px-2.5 py-0.5 text-[10.5px] font-bold text-[#0F4C36] tabular-nums">
+              {wallets.length} Akun
+            </span>
+          </div>
+          <p className="text-[28px] sm:text-[40px] font-extrabold text-[#0F4C36] tabular-nums tracking-tight mt-1 leading-tight">
+            {formatIDR(totalBalance)}
+          </p>
+          <div className="flex items-center gap-1.5 mt-2 text-xs font-medium text-[#0F4C36]/80">
+            <span>Transfer antar dompet tidak memengaruhi Laba Rugi usaha</span>
             <InfoTooltip
               title="Transfer Antar Dompet"
-              text="Transfer antar dompet hanya memindahkan uang dari laci kasir ke rekening bank, jadi tidak dihitung sebagai pengeluaran toko."
+              text="Memindahkan uang dari laci kasir ke rekening bank hanya mengubah posisi kas, jadi tidak dihitung sebagai pengeluaran."
             />
           </div>
-          <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-            Memindahkan uang antar dompet sendiri tidak memengaruhi perhitungan Laba Rugi usaha.
-          </p>
-        </Card>
+        </div>
+
+        {isOwner && (
+          <div className="relative z-10 flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              disabled={wallets.length < 2}
+              onClick={() => setTransferModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/75 hover:bg-white text-[#0F4C36] text-xs font-bold px-4 py-2.5 shadow-xs transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <span>Transfer Saldo</span>
+            </button>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F4C36] hover:bg-[#146346] text-[#A3D929] text-xs font-bold px-4 py-2.5 shadow-sm transition-colors cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Dompet Baru</span>
+            </button>
+          </div>
+        )}
       </div>
 
+      {/* Type Filter Pill Bar */}
+      {wallets.length > 0 && (
+        <div className="flex items-center justify-between gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden">
+          <div className="inline-flex items-center gap-1">
+            {FILTER_TABS.map((tab) => {
+              const isSelected = filterType === tab.key;
+              return (
+                <button
+                  key={tab.key || 'all'}
+                  type="button"
+                  onClick={() => setFilterType(tab.key)}
+                  className={`relative px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    isSelected ? 'text-[#0F4C36] font-bold' : 'text-stone-600 hover:text-[#0F4C36]'
+                  }`}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="walletTypeTab"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-[#A3D929] shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Clean Unified Wallet List (No grid of heavy bordered boxes!) */}
       {loading ? (
         <Card className="py-14 flex items-center justify-center gap-2.5">
-          <Loader2 className="w-5 h-5 animate-spin text-[#1664B0]" />
-          <span className="text-sm font-medium text-slate-600">Memuat daftar dompet...</span>
+          <Loader2 className="w-5 h-5 animate-spin text-[#0F4C36]" />
+          <span className="text-sm font-medium text-stone-600">Memuat daftar dompet...</span>
         </Card>
       ) : !wallets.length ? (
         <Card>
@@ -242,9 +318,19 @@ export default function WalletsPage() {
             onAction={isOwner ? openCreateModal : undefined}
           />
         </Card>
+      ) : !visibleWallets.length ? (
+        <Card>
+          <EmptyState
+            icon={Wallet}
+            title="Tidak ada dompet pada kategori ini"
+            description="Pilih tab Semua atau tambahkan dompet baru untuk kategori ini."
+            actionLabel="Tampilkan Semua"
+            onAction={() => setFilterType('')}
+          />
+        </Card>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {wallets.map((w) => {
+        <div className="rounded-2xl bg-white border border-[#E6DFCE] divide-y divide-[#EFEAD8] overflow-hidden shadow-[0_1px_3px_rgba(28,25,23,0.03)]">
+          {visibleWallets.map((w) => {
             const meta = TYPE_META[w.type] || {
               label: w.type,
               icon: Wallet,
@@ -253,82 +339,82 @@ export default function WalletsPage() {
             const Icon = meta.icon;
             const iconBoxClass =
               w.type === 'cash'
-                ? 'bg-emerald-50 border-emerald-200/80 text-emerald-600'
+                ? 'bg-emerald-50 text-emerald-700'
                 : w.type === 'bank'
-                ? 'bg-blue-50 border-blue-200/80 text-blue-600'
-                : 'bg-[#E4EEF8] border-[#1664B0]/25/80 text-[#D21624]';
+                  ? 'bg-sky-50 text-sky-700'
+                  : 'bg-[#FFF2EA] text-[#D9540E]';
             const sharePct =
               totalBalance > 0
                 ? Math.max(0, Math.min(100, Math.round((Number(w.balance || 0) / totalBalance) * 100)))
                 : 0;
 
             return (
-              <Card
+              <div
                 key={w.id}
-                hover
-                className="flex flex-col justify-between gap-4 cursor-pointer group bg-white hover:bg-[#EFE8DE]/60"
                 onClick={() => navigate(`/wallets/${w.id}`)}
+                className="group px-4 sm:px-6 py-4 flex items-center justify-between gap-3 sm:gap-4 hover:bg-[#FAF7E8]/65 transition-colors cursor-pointer"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${iconBoxClass}`}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="font-bold text-base text-[#111111] truncate group-hover:text-[#D21624] transition-colors">
+                <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                  <div
+                    className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 ${iconBoxClass}`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-bold text-sm sm:text-base text-[#0F4C36] truncate group-hover:underline">
                         {w.name}
                       </h3>
-                      <Badge tone={meta.tone} className="mt-1">
-                        {meta.label}
-                      </Badge>
+                      <Badge tone={meta.tone}>{meta.label}</Badge>
+                    </div>
+                    <div className="flex items-center gap-2.5 mt-1.5">
+                      <div className="w-20 sm:w-28 h-1.5 rounded-full bg-[#EFEAD8] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#0F4C36]"
+                          style={{ width: `${sharePct}%` }}
+                        />
+                      </div>
+                      <span className="text-[11px] font-medium text-stone-500 tabular-nums">
+                        {sharePct}% porsi
+                      </span>
                     </div>
                   </div>
-
-                  <ActionMenu
-                    items={[
-                      {
-                        label: 'Lihat Buku Kas / Mutasi',
-                        icon: BookOpen,
-                        onClick: () => navigate(`/wallets/${w.id}`),
-                      },
-                      isOwner && {
-                        label: 'Ubah Nama / Tipe',
-                        icon: Pencil,
-                        onClick: () => openEditModal(w),
-                      },
-                      isOwner && {
-                        label: 'Hapus Dompet',
-                        icon: Trash2,
-                        danger: true,
-                        onClick: () => handleDeleteWallet(w.id),
-                      },
-                    ]}
-                  />
                 </div>
 
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>Saldo Saat Ini</span>
-                    <span className="font-semibold text-[#111111] tabular-nums">{sharePct}% porsi</span>
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                  <div className="text-right">
+                    <p className="text-sm sm:text-lg font-extrabold text-[#0F4C36] tabular-nums">
+                      {formatIDR(w.balance)}
+                    </p>
+                    <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-stone-400 group-hover:text-[#0F4C36] transition-colors">
+                      Buku Kas <ArrowRight className="w-3 h-3" />
+                    </span>
                   </div>
-                  <p className="text-2xl font-bold text-[#111111] tabular-nums">
-                    {formatIDR(w.balance)}
-                  </p>
-                  <div className="h-1.5 rounded-full bg-[#EFE8DE] overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[#D21624]"
-                      style={{ width: `${sharePct}%` }}
+
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <ActionMenu
+                      items={[
+                        {
+                          label: 'Lihat Buku Kas / Mutasi',
+                          icon: BookOpen,
+                          onClick: () => navigate(`/wallets/${w.id}`),
+                        },
+                        isOwner && {
+                          label: 'Ubah Nama / Tipe',
+                          icon: Pencil,
+                          onClick: () => openEditModal(w),
+                        },
+                        isOwner && {
+                          label: 'Hapus Dompet',
+                          icon: Trash2,
+                          danger: true,
+                          onClick: () => handleDeleteWallet(w.id),
+                        },
+                      ]}
                     />
                   </div>
                 </div>
-
-                <div className="pt-3 border-t border-[#EFE8DE] flex items-center justify-between text-xs font-bold text-[#D21624]">
-                  <span>Lihat Mutasi & Rekonsiliasi</span>
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </Card>
+              </div>
             );
           })}
         </div>
@@ -343,7 +429,7 @@ export default function WalletsPage() {
       >
         <form id="wallet-form" onSubmit={handleSaveWallet} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-semibold text-[#0F4C36] mb-1.5">
               Nama Dompet / Rekening
             </label>
             <input
@@ -351,19 +437,19 @@ export default function WalletsPage() {
               value={walletName}
               onChange={(e) => setWalletName(e.target.value)}
               placeholder="Contoh: Rekening BCA Bisnis / QRIS Toko"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0] focus:ring-2 focus:ring-[#1664B0]/15"
+              className="w-full rounded-xl border border-[#E6DFCE] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0F4C36]"
             />
           </div>
 
           <div className={editingWallet ? '' : 'grid grid-cols-2 gap-3'}>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-semibold text-[#0F4C36] mb-1.5">
                 Tipe Akun
               </label>
               <select
                 value={walletType}
                 onChange={(e) => setWalletType(e.target.value)}
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#1664B0]"
+                className="w-full rounded-xl border border-[#E6DFCE] px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#0F4C36]"
               >
                 <option value="cash">Kas Tunai</option>
                 <option value="bank">Rekening Bank</option>
@@ -373,7 +459,7 @@ export default function WalletsPage() {
 
             {!editingWallet && (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-[#0F4C36] mb-1.5">
                   Saldo Awal (Rp)
                 </label>
                 <input
@@ -381,7 +467,7 @@ export default function WalletsPage() {
                   min="0"
                   value={walletBalance}
                   onChange={(e) => setWalletBalance(e.target.value)}
-                  className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#1664B0]"
+                  className="w-full rounded-xl border border-[#E6DFCE] px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#0F4C36]"
                 />
               </div>
             )}
@@ -408,14 +494,14 @@ export default function WalletsPage() {
         <form onSubmit={handleTransfer} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-semibold text-[#0F4C36] mb-1.5">
                 Dari Dompet
               </label>
               <select
                 required
                 value={fromId}
                 onChange={(e) => setFromId(e.target.value)}
-                className="w-full rounded-[10px] border border-slate-200 px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-[#1664B0]"
+                className="w-full rounded-xl border border-[#E6DFCE] px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-[#0F4C36]"
               >
                 <option value="">Pilih asal</option>
                 {wallets.map((w) => (
@@ -426,14 +512,14 @@ export default function WalletsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-semibold text-[#0F4C36] mb-1.5">
                 Ke Dompet
               </label>
               <select
                 required
                 value={toId}
                 onChange={(e) => setToId(e.target.value)}
-                className="w-full rounded-[10px] border border-slate-200 px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-[#1664B0]"
+                className="w-full rounded-xl border border-[#E6DFCE] px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-[#0F4C36]"
               >
                 <option value="">Pilih tujuan</option>
                 {wallets.map((w) => (
@@ -447,7 +533,7 @@ export default function WalletsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-semibold text-[#0F4C36] mb-1.5">
                 Nominal (Rp)
               </label>
               <input
@@ -457,16 +543,16 @@ export default function WalletsPage() {
                 value={transferAmount}
                 onChange={(e) => setTransferAmount(e.target.value)}
                 placeholder="100000"
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#1664B0]"
+                className="w-full rounded-xl border border-[#E6DFCE] px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#0F4C36]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Catatan</label>
+              <label className="block text-xs font-semibold text-[#0F4C36] mb-1.5">Catatan</label>
               <input
                 value={transferDesc}
                 onChange={(e) => setTransferDesc(e.target.value)}
                 placeholder="Setor tunai ke bank"
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
+                className="w-full rounded-xl border border-[#E6DFCE] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0F4C36]"
               />
             </div>
           </div>

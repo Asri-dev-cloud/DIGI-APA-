@@ -25,7 +25,7 @@ export function InfoTooltip({ text, title, position = 'top' }) {
         }}
         onBlur={() => setOpen(false)}
         aria-label={title || 'Penjelasan istilah'}
-        className="inline-flex items-center justify-center w-4 h-4 rounded-full text-[#111111]/50 hover:text-[#1664B0] hover:bg-[#E4EEF8] transition-colors cursor-help focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1664B0]/40"
+        className="inline-flex items-center justify-center w-4 h-4 rounded-full text-[#0F4C36]/50 hover:text-[#F06418] hover:bg-[#FFF0E6] transition-colors cursor-help focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F06418]/40"
       >
         <HelpCircle className="w-3.5 h-3.5" />
       </button>
@@ -33,10 +33,10 @@ export function InfoTooltip({ text, title, position = 'top' }) {
       {open && (
         <div
           role="tooltip"
-          className={`absolute z-50 w-64 sm:w-72 rounded-xl bg-[#111111] text-[#EFE8DE] text-xs leading-relaxed p-3 shadow-lg pointer-events-none ${posClass}`}
+          className={`absolute z-50 w-64 sm:w-72 rounded-xl bg-[#0F4C36] text-[#FAF7E8] text-xs leading-relaxed p-3 shadow-lg pointer-events-none ${posClass}`}
         >
-          {title && <p className="font-semibold text-[#EFE8DE] mb-1">{title}</p>}
-          <p className="text-[#EFE8DE]/85 font-normal">{text}</p>
+          {title && <p className="font-semibold text-[#FAF7E8] mb-1">{title}</p>}
+          <p className="text-[#FAF7E8]/85 font-normal">{text}</p>
         </div>
       )}
     </span>

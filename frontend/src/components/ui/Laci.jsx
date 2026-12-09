@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+﻿import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 
@@ -32,12 +32,12 @@ export function Drawer({ open, onClose, title, subtitle, width = 'max-w-lg', chi
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className={`relative z-10 w-full ${width} bg-white border-l border-slate-200 shadow-2xl h-full flex flex-col`}
+            className={`relative z-10 w-full ${width} bg-white border-l border-[#E5E7EB] shadow-2xl h-full flex flex-col`}
           >
-            <div className="px-6 py-4 border-b border-slate-100 flex items-start justify-between gap-4 shrink-0">
+            <div className="px-6 py-4 border-b border-[#F1F5F9] flex items-start justify-between gap-4 shrink-0">
               <div>
-                {title && <h2 className="text-base font-semibold text-slate-900">{title}</h2>}
-                {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+                {title && <h2 className="text-base font-bold text-[#18191D]">{title}</h2>}
+                {subtitle && <p className="text-xs text-[#64748B] mt-0.5">{subtitle}</p>}
               </div>
               <button
                 type="button"

@@ -441,7 +441,7 @@ export default function DigiMascot({
         </defs>
 
         {/* Clean plain light cream canvas matching the auth form */}
-        <rect x="0" y="0" width="420" height="314" fill="#EFE8DE" />
+        <rect x="0" y="0" width="420" height="314" fill="#FAF7E8" />
 
         {/* Warm Textured Curved Header Backdrop with g1.png */}
         {showCurvedHeader && (
@@ -454,19 +454,19 @@ export default function DigiMascot({
               height="205"
               preserveAspectRatio="xMidYMid slice"
             />
-            <rect x="0" y="0" width="420" height="205" fill="#111111" opacity="0.58" />
+            <rect x="0" y="0" width="420" height="205" fill="#0F4C36" opacity="0.65" />
 
             {/* Subtle warm marigold ribbon band above the bottom curve */}
             <path
               d="M 0 144 Q 210 192 420 144 L 420 156 Q 210 204 0 156 Z"
-              fill="#1664B0"
-              opacity="0.28"
+              fill="#F06418"
+              opacity="0.32"
             />
 
             {/* Tasteful monochrome UMKM finance line-art motifs on flanks */}
             <g
               fill="none"
-              stroke="#E4EEF8"
+              stroke="#FAF7E8"
               strokeWidth="1.65"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -524,7 +524,7 @@ export default function DigiMascot({
           <path
             d="M 0 154 Q 210 202 420 154"
             fill="none"
-            stroke="#1664B0"
+            stroke="#F06418"
             strokeWidth="3"
             strokeLinecap="round"
           />
@@ -535,7 +535,7 @@ export default function DigiMascot({
           x="210"
           y="48"
           textAnchor="middle"
-          fill={showCurvedHeader ? '#EFE8DE' : '#111111'}
+          fill={showCurvedHeader ? '#FAF7E8' : '#0F4C36'}
           style={{
             fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
             fontSize: '36px',
@@ -545,12 +545,12 @@ export default function DigiMascot({
         >
           KasUs
         </text>
-        <rect x="197" y="56" width="26" height="3" rx="1.5" fill="#1664B0" />
+        <rect x="197" y="56" width="26" height="3" rx="1.5" fill="#F06418" />
         <text
           x="210"
           y="75"
           textAnchor="middle"
-          fill={showCurvedHeader ? '#E4EEF8' : '#5C5750'}
+          fill={showCurvedHeader ? '#FAF7E8' : '#436152'}
           style={{
             fontFamily: '"Plus Jakarta Sans", sans-serif',
             fontSize: '12px',
@@ -563,7 +563,7 @@ export default function DigiMascot({
           x="210"
           y="91"
           textAnchor="middle"
-          fill={showCurvedHeader ? '#E4EEF8' : '#7A746B'}
+          fill={showCurvedHeader ? '#FAF7E8' : '#577364'}
           opacity={showCurvedHeader ? '0.85' : '1'}
           style={{
             fontFamily: '"Plus Jakarta Sans", sans-serif',
@@ -610,7 +610,7 @@ export default function DigiMascot({
             >
               <circle cx="290" cy="142" r="3" fill="#EFE8DE" stroke="#111111" strokeWidth="2" />
               <circle cx="299" cy="132" r="4.5" fill="#EFE8DE" stroke="#111111" strokeWidth="2" />
-              <circle cx="314" cy="116" r="13" fill="#1664B0" stroke="#111111" strokeWidth="2.4" />
+              <circle cx="314" cy="116" r="13" fill="#F06418" stroke="#0F4C36" strokeWidth="2.4" />
               <text
                 x="314"
                 y="121.5"

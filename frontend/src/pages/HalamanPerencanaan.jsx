@@ -152,17 +152,19 @@ export default function PlanningPage() {
   const configuredBudgets = budgets.filter((b) => b.amount_limit > 0);
   const totalLimit = configuredBudgets.reduce((a, b) => a + Number(b.amount_limit || 0), 0);
   const totalSpent = configuredBudgets.reduce((a, b) => a + Number(b.spent_amount || 0), 0);
+  const overallPct = totalLimit > 0 ? Math.min(100, Math.round((totalSpent / totalLimit) * 100)) : 0;
+  const activeBillsCount = bills.filter((b) => b.is_active).length;
 
   return (
     <AppShell
       title="Anggaran & Tagihan Rutin"
-      subtitle="Batasi pengeluaran bulanan tiap kategori dan pasang pengingat tagihan rutin seperti listrik atau sewa."
+      subtitle="Batasi pengeluaran bulanan tiap kategori dan pasang pengingat tagihan rutin."
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={month}
             onChange={(e) => setMonth(Number(e.target.value))}
-            className="rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+            className="rounded-xl border border-[#E6DFCE] bg-white px-3 py-2 text-xs font-semibold text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
           >
             {MONTH_NAMES.map((mName, idx) => (
               <option key={idx + 1} value={idx + 1}>
@@ -174,26 +176,16 @@ export default function PlanningPage() {
             type="number"
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
-            className="w-20 rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 tabular-nums"
+            className="w-20 rounded-xl border border-[#E6DFCE] bg-white px-3 py-2 text-xs font-semibold text-[#0F4C36] tabular-nums focus:outline-none focus:border-[#0F4C36]"
           />
           {isOwner && (
             <>
-              <button
-                type="button"
-                onClick={() => setBillModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/95 hover:bg-white text-[#111111] text-xs font-bold px-3.5 py-2 shadow-sm transition-colors cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5 text-[#D21624]" />
-                <span>Tambah Tagihan</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setBudgetModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] hover:bg-black text-white text-xs font-bold px-4 py-2 shadow-sm transition-colors cursor-pointer"
-              >
-                <PiggyBank className="w-3.5 h-3.5 text-[#1664B0]" />
-                <span>Atur Anggaran</span>
-              </button>
+              <Button variant="secondary" size="sm" icon={Plus} onClick={() => setBillModalOpen(true)}>
+                <span className="hidden sm:inline">Tagihan</span>
+              </Button>
+              <Button variant="primary" size="sm" icon={PiggyBank} onClick={() => setBudgetModalOpen(true)}>
+                Atur Anggaran
+              </Button>
             </>
           )}
         </div>
@@ -201,188 +193,259 @@ export default function PlanningPage() {
     >
       {loading ? (
         <Card className="py-14 flex items-center justify-center gap-2.5">
-          <Loader2 className="w-5 h-5 animate-spin text-[#1664B0]" />
-          <span className="text-sm font-medium text-slate-600">
+          <Loader2 className="w-5 h-5 animate-spin text-[#0F4C36]" />
+          <span className="text-sm font-medium text-stone-600">
             Memuat anggaran & tagihan rutin...
           </span>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Budgets Section (7 cols) */}
-          <Card className="lg:col-span-7 space-y-5">
-            <CardHeader
-              title={`Realisasi Anggaran — ${MONTH_NAMES[month - 1]} ${year}`}
-              subtitle={
-                configuredBudgets.length
-                  ? `Terpakai ${formatIDR(totalSpent)} dari total batas ${formatIDR(totalLimit)}`
-                  : 'Atur batas pengeluaran agar biaya usaha tidak membengkak.'
-              }
-              tooltip={
-                <InfoTooltip
-                  title="Fungsi Batas Anggaran"
-                  text="Jika pengeluaran kategori mendekati 75%, bar berubah kuning. Jika melewati 100%, bar berubah merah sebagai peringatan."
-                />
-              }
-              action={
-                isOwner && (
-                  <Button variant="soft" size="xs" icon={Plus} onClick={() => setBudgetModalOpen(true)}>
-                    Atur Batas
-                  </Button>
-                )
-              }
+        <div className="space-y-6">
+          {/* Unified Lime Hero Summary */}
+          <div className="relative rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#B8EB46] via-[#A3D929] to-[#8EC41A] text-[#0F4C36] p-5 sm:p-7 shadow-[0_18px_40px_-14px_rgba(163,217,41,0.45)] overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <svg aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full opacity-30">
+              <defs>
+                <pattern
+                  id="planBasketweave"
+                  width="32"
+                  height="32"
+                  patternUnits="userSpaceOnUse"
+                  patternTransform="rotate(45)"
+                >
+                  <rect x="2" y="2" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                  <rect x="2" y="6.7" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                  <rect x="2" y="11.4" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                  <rect x="18" y="2" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                  <rect x="22.7" y="2" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                  <rect x="27.4" y="2" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                  <rect x="2" y="18" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                  <rect x="6.7" y="18" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                  <rect x="11.4" y="18" width="2.6" height="12" rx="1" fill="#FFFFFF" />
+                  <rect x="18" y="18" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                  <rect x="18" y="22.7" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                  <rect x="18" y="27.4" width="12" height="2.6" rx="1" fill="#FFFFFF" />
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#planBasketweave)" />
+            </svg>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#B8EB46]/55 via-transparent to-[#8EC41A]/35"
             />
 
-            {!budgets.length ? (
-              <EmptyState
-                icon={PiggyBank}
-                title="Belum ada kategori pengeluaran"
-                description="Tambahkan kategori pengeluaran terlebih dahulu di menu Kategori Kas."
-              />
-            ) : (
-              <div className="space-y-4">
-                {budgets.map((b) => {
-                  const barColor =
-                    b.health === 'red'
-                      ? 'bg-rose-500'
-                      : b.health === 'yellow'
-                      ? 'bg-[#D21624]'
-                      : b.health === 'green'
-                      ? 'bg-emerald-500'
-                      : 'bg-slate-200';
+            <div className="relative z-10 min-w-0 flex-1 space-y-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0F4C36]/75">
+                  Realisasi Anggaran • {MONTH_NAMES[month - 1]} {year}
+                </span>
+                <span className="rounded-full bg-[#0F4C36]/10 border border-[#0F4C36]/15 px-2.5 py-0.5 text-[10.5px] font-bold text-[#0F4C36]">
+                  {activeBillsCount} Tagihan Rutin Aktif
+                </span>
+              </div>
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <p className="text-[26px] sm:text-4xl font-extrabold text-[#0F4C36] tabular-nums tracking-tight leading-tight">
+                  {formatIDR(totalSpent)}
+                </p>
+                <span className="text-xs sm:text-sm font-semibold text-[#0F4C36]/75 tabular-nums">
+                  / {totalLimit > 0 ? formatIDR(totalLimit) : 'Belum ada batas'}
+                </span>
+              </div>
+              <div className="w-full max-w-md h-2 rounded-full bg-[#0F4C36]/15 overflow-hidden">
+                <div
+                  className="h-full bg-[#0F4C36] transition-all duration-500"
+                  style={{ width: `${overallPct}%` }}
+                />
+              </div>
+            </div>
 
-                  return (
-                    <div
-                      key={b.category_id}
-                      className="rounded-xl border border-[#D7CEC0] bg-[#EFE8DE] p-3.5 space-y-2"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-slate-900">{b.category_name}</span>
-                          {b.amount_limit > 0 && (
-                            <Badge
-                              tone={
-                                b.health === 'red'
-                                  ? 'rose'
-                                  : b.health === 'yellow'
-                                  ? 'amber'
-                                  : 'emerald'
-                              }
-                            >
-                              {b.percentage}%
-                            </Badge>
-                          )}
+            {isOwner && (
+              <div className="relative z-10 flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setBillModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white/75 hover:bg-white text-[#0F4C36] text-xs font-bold px-4 py-2.5 shadow-xs transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Tambah Tagihan</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBudgetModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F4C36] hover:bg-[#146346] text-[#A3D929] text-xs font-bold px-4 py-2.5 shadow-sm transition-colors cursor-pointer"
+                >
+                  <PiggyBank className="w-3.5 h-3.5" />
+                  <span>Atur Batas</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Clean 2-Column Open Lists (No nested boxes!) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Budgets Section (7 cols) */}
+            <Card padding="p-0" className="lg:col-span-7 overflow-hidden">
+              <div className="p-5 pb-3.5 border-b border-[#EFEAD8]">
+                <CardHeader
+                  title="Batas Anggaran per Kategori"
+                  subtitle="Kontrol pengeluaran agar biaya usaha tetap sehat."
+                  tooltip={
+                    <InfoTooltip
+                      title="Fungsi Batas Anggaran"
+                      text="Jika pengeluaran kategori mendekati 75%, bar berubah kuning. Jika melewati 100%, bar berubah merah sebagai peringatan."
+                    />
+                  }
+                />
+              </div>
+
+              {!budgets.length ? (
+                <EmptyState
+                  icon={PiggyBank}
+                  title="Belum ada kategori pengeluaran"
+                  description="Tambahkan kategori pengeluaran terlebih dahulu di menu Kategori Kas."
+                />
+              ) : (
+                <div className="divide-y divide-[#EFEAD8]">
+                  {budgets.map((b) => {
+                    const barColor =
+                      b.health === 'red'
+                        ? 'bg-[#D21624]'
+                        : b.health === 'yellow'
+                          ? 'bg-amber-500'
+                          : b.health === 'green'
+                            ? 'bg-emerald-500'
+                            : 'bg-stone-200';
+
+                    return (
+                      <div key={b.category_id} className="px-5 py-4 space-y-2 hover:bg-[#FAF7E8]/50 transition-colors">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-sm text-[#0F4C36]">{b.category_name}</span>
+                            {b.amount_limit > 0 && (
+                              <Badge
+                                tone={
+                                  b.health === 'red'
+                                    ? 'rose'
+                                    : b.health === 'yellow'
+                                      ? 'amber'
+                                      : 'emerald'
+                                }
+                              >
+                                {b.percentage}%
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2.5 tabular-nums">
+                            <span className="text-stone-500">
+                              <strong className="text-[#0F4C36]">{formatIDR(b.spent_amount)}</strong>{' '}
+                              / {b.amount_limit > 0 ? formatIDR(b.amount_limit) : 'Belum diatur'}
+                            </span>
+                            {isOwner && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setBudgetCategoryId(String(b.category_id));
+                                  setAmountLimit(b.amount_limit > 0 ? String(b.amount_limit) : '');
+                                  setBudgetModalOpen(true);
+                                }}
+                                className="text-[11px] font-bold text-[#0F4C36] bg-[#A3D929]/30 hover:bg-[#A3D929]/55 px-2 py-0.5 rounded-md cursor-pointer transition-colors"
+                              >
+                                Ubah
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 tabular-nums">
-                          <span className="text-slate-600">
-                            <strong className="text-slate-900">{formatIDR(b.spent_amount)}</strong>{' '}
-                            /{' '}
-                            {b.amount_limit > 0 ? formatIDR(b.amount_limit) : 'Belum diatur'}
-                          </span>
-                          {isOwner && (
+                        <div className="w-full h-2 rounded-full bg-[#EFEAD8] overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                            style={{
+                              width: `${b.amount_limit > 0 ? Math.min(100, b.percentage) : 0}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </Card>
+
+            {/* Recurring Bills Section (5 cols) */}
+            <Card padding="p-0" className="lg:col-span-5 overflow-hidden">
+              <div className="p-5 pb-3.5 border-b border-[#EFEAD8]">
+                <CardHeader
+                  title="Daftar Tagihan Bulanan"
+                  subtitle="Pengingat otomatis muncul di Dashboard."
+                  action={
+                    isOwner && (
+                      <Button variant="soft" size="xs" icon={Plus} onClick={() => setBillModalOpen(true)}>
+                        Tambah
+                      </Button>
+                    )
+                  }
+                />
+              </div>
+
+              {!bills.length ? (
+                <EmptyState
+                  icon={CalendarClock}
+                  title="Belum ada tagihan rutin"
+                  description="Catat tagihan tetap bulanan seperti listrik PLN, internet WiFi, atau sewa kios agar tidak telat bayar."
+                  actionLabel={isOwner ? 'Tambah Tagihan Pertama' : undefined}
+                  actionIcon={Plus}
+                  onAction={isOwner ? () => setBillModalOpen(true) : undefined}
+                  onSeedDemo={handleSeedDemo}
+                  seedingDemo={seedingDemo}
+                  className="py-8"
+                />
+              ) : (
+                <div className="divide-y divide-[#EFEAD8]">
+                  {bills.map((bill) => (
+                    <div
+                      key={bill.id}
+                      className="px-5 py-3.5 flex items-center justify-between gap-2 hover:bg-[#FAF7E8]/50 transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <BellRing className="w-3.5 h-3.5 text-[#0F4C36] shrink-0" />
+                          <p className="text-sm font-bold text-[#0F4C36] truncate">{bill.title}</p>
+                        </div>
+                        <p className="text-xs text-stone-500 mt-0.5 tabular-nums">
+                          {formatIDR(bill.amount)} • Setiap tgl {bill.due_day}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {isOwner ? (
+                          <>
                             <button
                               type="button"
-                              onClick={() => {
-                                setBudgetCategoryId(String(b.category_id));
-                                setAmountLimit(b.amount_limit > 0 ? String(b.amount_limit) : '');
-                                setBudgetModalOpen(true);
-                              }}
-                              className="text-[11px] font-semibold text-[#1664B0] hover:underline cursor-pointer"
+                              onClick={() => handleToggleBill(bill)}
+                              className={`text-[11px] font-semibold px-2.5 py-1 rounded-full cursor-pointer transition-colors ${
+                                bill.is_active
+                                  ? 'bg-[#A3D929]/30 text-[#0F4C36] border border-[#A3D929]/60'
+                                  : 'bg-stone-100 text-stone-500 border border-stone-200'
+                              }`}
                             >
-                              Ubah
+                              {bill.is_active ? 'Aktif' : 'Nonaktif'}
                             </button>
-                          )}
-                        </div>
-                      </div>
-                      <div className="w-full h-2.5 rounded-full bg-[#EFE8DE] overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${barColor}`}
-                          style={{
-                            width: `${b.amount_limit > 0 ? Math.min(100, b.percentage) : 0}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </Card>
-
-          {/* Recurring Bills Section (5 cols) */}
-          <Card className="lg:col-span-5 space-y-4">
-            <CardHeader
-              title="Daftar Tagihan Bulanan"
-              subtitle="Pengingat otomatis muncul di Dashboard menjelang jatuh tempo."
-              action={
-                isOwner && (
-                  <Button variant="soft" size="xs" icon={Plus} onClick={() => setBillModalOpen(true)}>
-                    Tambah
-                  </Button>
-                )
-              }
-            />
-
-            {!bills.length ? (
-              <EmptyState
-                icon={CalendarClock}
-                title="Belum ada tagihan rutin"
-                description="Catat tagihan tetap bulanan seperti listrik PLN, internet WiFi, atau sewa kios agar tidak telat bayar."
-                actionLabel={isOwner ? 'Tambah Tagihan Pertama' : undefined}
-                actionIcon={Plus}
-                onAction={isOwner ? () => setBillModalOpen(true) : undefined}
-                onSeedDemo={handleSeedDemo}
-                seedingDemo={seedingDemo}
-                className="py-8"
-              />
-            ) : (
-              <div className="space-y-2.5">
-                {bills.map((bill) => (
-                  <div
-                    key={bill.id}
-                    className="rounded-xl bg-slate-50/70 border border-slate-200/70 p-3.5 flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <BellRing className="w-3.5 h-3.5 text-[#1664B0] shrink-0" />
-                        <p className="text-sm font-semibold text-slate-900 truncate">{bill.title}</p>
-                      </div>
-                      <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                        {formatIDR(bill.amount)} • Setiap tgl {bill.due_day}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {isOwner ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleBill(bill)}
-                            className={`text-[11px] font-semibold px-2.5 py-1 rounded-full cursor-pointer transition-colors ${
-                              bill.is_active
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-slate-100 text-slate-500 border border-slate-200'
-                            }`}
-                          >
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteBill(bill.id)}
+                              className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
+                        ) : (
+                          <Badge tone={bill.is_active ? 'emerald' : 'slate'}>
                             {bill.is_active ? 'Aktif' : 'Nonaktif'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteBill(bill.id)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </>
-                      ) : (
-                        <Badge tone={bill.is_active ? 'emerald' : 'slate'}>
-                          {bill.is_active ? 'Aktif' : 'Nonaktif'}
-                        </Badge>
-                      )}
+                          </Badge>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
         </div>
       )}
 
@@ -401,7 +464,7 @@ export default function PlanningPage() {
             <select
               value={budgetCategoryId}
               onChange={(e) => setBudgetCategoryId(e.target.value)}
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#1664B0]"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#F06418]"
             >
               {budgets.map((b) => (
                 <option key={b.category_id} value={b.category_id}>
@@ -421,7 +484,7 @@ export default function PlanningPage() {
               value={amountLimit}
               onChange={(e) => setAmountLimit(e.target.value)}
               placeholder="2000000"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#1664B0]"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#F06418]"
             />
           </div>
           <div className="pt-2 flex justify-end gap-2">
@@ -452,7 +515,7 @@ export default function PlanningPage() {
               value={billTitle}
               onChange={(e) => setBillTitle(e.target.value)}
               placeholder="Contoh: Listrik PLN / Sewa Kios / WiFi"
-              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#1664B0]"
+              className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#F06418]"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -467,7 +530,7 @@ export default function PlanningPage() {
                 value={billAmount}
                 onChange={(e) => setBillAmount(e.target.value)}
                 placeholder="450000"
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#1664B0]"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#F06418]"
               />
             </div>
             <div>
@@ -481,7 +544,7 @@ export default function PlanningPage() {
                 required
                 value={billDueDay}
                 onChange={(e) => setBillDueDay(e.target.value)}
-                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#1664B0]"
+                className="w-full rounded-[10px] border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:outline-none focus:border-[#F06418]"
               />
             </div>
           </div>

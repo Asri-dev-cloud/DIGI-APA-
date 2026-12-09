@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+﻿import { useEffect, useState, useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -169,20 +169,20 @@ export default function ContactDetailPage() {
     >
       {loading || !contact ? (
         <Card className="py-14 flex items-center justify-center gap-2.5">
-          <Loader2 className="w-5 h-5 animate-spin text-[#1664B0]" />
+          <Loader2 className="w-5 h-5 animate-spin text-[#F06418]" />
           <span className="text-sm font-medium text-slate-600">Memuat profil kontak...</span>
         </Card>
       ) : (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <Card className="lg:col-span-5 space-y-3 bg-[#EFE8DE]">
+            <Card className="lg:col-span-5 space-y-3 bg-[#F8FAFC]">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-bold text-[#111111]">{contact.name}</h2>
+                <h2 className="text-base font-bold text-[#18191D]">{contact.name}</h2>
                 <Badge tone={(TYPE_META[contact.type] || TYPE_META.customer).tone}>
                   {(TYPE_META[contact.type] || TYPE_META.customer).label}
                 </Badge>
               </div>
-              <div className="space-y-2 text-xs text-slate-600 pt-2 border-t border-[#D7CEC0]">
+              <div className="space-y-2 text-xs text-slate-600 pt-2 border-t border-[#E5E7EB]">
                 <div className="flex items-center gap-2">
                   <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{contact.phone || 'Nomor WhatsApp belum diisi'}</span>
@@ -197,14 +197,14 @@ export default function ContactDetailPage() {
                 </div>
               </div>
               {contact.notes && (
-                <div className="rounded-lg bg-white border border-[#D7CEC0] p-2.5 text-xs text-slate-600">
+                <div className="rounded-lg bg-white border border-[#E5E7EB] p-2.5 text-xs text-slate-600">
                   Catatan: {contact.notes}
                 </div>
               )}
             </Card>
 
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Card className="bg-[#EFE8DE]">
+              <Card className="bg-[#F8FAFC]">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   Total Sisa Piutang
                 </span>
@@ -213,7 +213,7 @@ export default function ContactDetailPage() {
                 </p>
                 <p className="text-xs text-slate-500 mt-1">Tagihan yang belum dibayar ke toko</p>
               </Card>
-              <Card className="bg-[#EFE8DE]">
+              <Card className="bg-[#F8FAFC]">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   Total Sisa Hutang
                 </span>

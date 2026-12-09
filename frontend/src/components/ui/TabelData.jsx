@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Loader2, MoreVertical } from 'lucide-react';
 
 export function ActionMenu({ items = [] }) {
@@ -114,7 +114,7 @@ export function DataTable({
   if (loading) {
     return (
       <div className="py-16 flex flex-col items-center justify-center gap-2.5 text-slate-500">
-        <Loader2 className="w-6 h-6 animate-spin text-[#1664B0]" />
+        <Loader2 className="w-6 h-6 animate-spin text-[#F06418]" />
         <span className="text-sm font-medium">{loadingText}</span>
       </div>
     );
@@ -132,11 +132,11 @@ export function DataTable({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-[#EFE8DE] border-y border-[#D7CEC0]">
+            <tr className="bg-[#F8FAFC] border-y border-[#E5E7EB]">
               {columns.map((col, idx) => (
                 <th
                   key={col.key || idx}
-                  className={`py-3 px-4 text-[11px] font-bold uppercase tracking-wider text-[#5C5952] whitespace-nowrap ${
+                  className={`py-3 px-4 text-[11px] font-bold uppercase tracking-wider text-[#64748B] whitespace-nowrap ${
                     col.align === 'right'
                       ? 'text-right'
                       : col.align === 'center'
@@ -149,13 +149,13 @@ export function DataTable({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EFE8DE] text-sm">
+          <tbody className="divide-y divide-[#F1F5F9] text-sm">
             {paginatedRows.map((row, rIdx) => (
               <tr
                 key={rowKey(row, rIdx)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={`transition-colors ${
-                  onRowClick ? 'cursor-pointer hover:bg-[#E4EEF8]/50' : 'hover:bg-[#EFE8DE]/75'
+                  onRowClick ? 'cursor-pointer hover:bg-[#FFF2EA]/45' : 'hover:bg-[#F8FAFC]/80'
                 }`}
               >
                 {columns.map((col, cIdx) => (
@@ -180,17 +180,17 @@ export function DataTable({
 
       {/* Pagination Footer */}
       {totalItems > 0 && (
-        <div className="px-4 py-3 border-t border-[#D7CEC0] bg-[#EFE8DE]/50 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+        <div className="px-4 py-3 border-t border-[#E5E7EB] bg-[#F8FAFC]/70 flex flex-wrap items-center justify-between gap-3 text-xs text-[#64748B]">
           <div className="flex items-center gap-2">
             <span>
-              Menampilkan <strong className="text-[#111111]">{startIdx}–{endIdx}</strong> dari{' '}
-              <strong className="text-[#111111]">{totalItems}</strong> data
+              Menampilkan <strong className="text-[#18191D]">{startIdx}–{endIdx}</strong> dari{' '}
+              <strong className="text-[#18191D]">{totalItems}</strong> data
             </span>
             <select
               value={pageSize}
               onChange={(e) => setPageSize(Number(e.target.value))}
               aria-label="Jumlah baris per halaman"
-              className="rounded-lg border border-[#D7CEC0] bg-white px-2 py-1 text-xs font-medium text-[#111111] focus:outline-none focus:border-[#D21624]"
+              className="rounded-lg border border-[#E5E7EB] bg-white px-2 py-1 text-xs font-medium text-[#18191D] focus:outline-none focus:border-[#F06418]"
             >
               <option value={10}>10 / hal</option>
               <option value={25}>25 / hal</option>
@@ -203,19 +203,19 @@ export function DataTable({
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D7CEC0] bg-white text-[#111111] font-medium hover:bg-[#E4DACB] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] bg-white text-[#18191D] font-medium hover:bg-[#F1F5F9] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Prev</span>
             </button>
-            <span className="px-2 font-semibold text-[#111111] tabular-nums">
+            <span className="px-2 font-semibold text-[#18191D] tabular-nums">
               Hal {safePage} / {totalPages}
             </span>
             <button
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D7CEC0] bg-white text-[#111111] font-medium hover:bg-[#E4DACB] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] bg-white text-[#18191D] font-medium hover:bg-[#F1F5F9] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               <span>Next</span>
               <ChevronRight className="w-3.5 h-3.5" />

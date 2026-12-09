@@ -3,25 +3,25 @@ import { Loader2 } from 'lucide-react';
 
 const VARIANTS = {
   primary:
-    'bg-[#1664B0] hover:bg-[#114F8C] text-white border border-[#111111] shadow-sm focus-visible:ring-[#1664B0]/30',
+    'bg-[#A3D929] hover:bg-[#93C91E] text-[#0F4C36] border border-[#0F4C36]/10 shadow-[0_2px_10px_-2px_rgba(163,217,41,0.45)] focus-visible:ring-[#A3D929]/40',
   secondary:
-    'bg-white hover:bg-[#EFE8DE] text-[#111111] border border-[#D7CEC0] hover:border-[#111111] shadow-sm focus-visible:ring-[#111111]/20',
+    'bg-white hover:bg-[#FAF7E8] text-[#0F4C36] border border-[#E6DFCE] hover:border-[#0F4C36]/40 shadow-xs focus-visible:ring-[#0F4C36]/20',
   soft:
-    'bg-[#E4EEF8] hover:bg-[#D0E2F5] text-[#1664B0] border border-[#1664B0]/25 focus-visible:ring-[#1664B0]/20',
+    'bg-[#A3D929]/25 hover:bg-[#A3D929]/40 text-[#0F4C36] border border-[#A3D929]/50 focus-visible:ring-[#A3D929]/30',
   emerald:
-    'bg-[#1664B0] hover:bg-[#114F8C] text-white border border-[#111111] shadow-sm focus-visible:ring-[#1664B0]/30',
+    'bg-[#0F4C36] hover:bg-[#146346] text-white border border-transparent shadow-[0_2px_10px_-2px_rgba(15,76,54,0.35)] focus-visible:ring-[#0F4C36]/30',
   danger:
-    'bg-[#D21624] hover:bg-[#B0111D] text-white border border-[#111111] shadow-sm focus-visible:ring-[#D21624]/30',
+    'bg-[#D21624] hover:bg-[#B0111D] text-white border border-transparent shadow-sm focus-visible:ring-[#D21624]/30',
   dangerSoft:
-    'bg-[#FCE8EA] hover:bg-[#F9D5D9] text-[#D21624] border border-[#D21624]/25 focus-visible:ring-[#D21624]/20',
+    'bg-[#FCE8EA] hover:bg-[#F9D5D9] text-[#D21624] border border-[#D21624]/20 focus-visible:ring-[#D21624]/20',
   ghost:
-    'bg-transparent hover:bg-[#EFE8DE] text-[#111111]/75 hover:text-[#111111] border border-transparent focus-visible:ring-[#111111]/20',
+    'bg-transparent hover:bg-[#F1F5F9] text-[#18191D]/75 hover:text-[#18191D] border border-transparent focus-visible:ring-[#18191D]/20',
 };
 
 const SIZES = {
   xs: 'text-xs px-2.5 py-1.5 rounded-lg gap-1.5',
-  sm: 'text-xs px-3 py-2 rounded-lg gap-1.5',
-  md: 'text-sm px-4 py-2.5 rounded-[10px] gap-2',
+  sm: 'text-xs px-3 py-2 rounded-xl gap-1.5',
+  md: 'text-sm px-4 py-2.5 rounded-xl gap-2',
   lg: 'text-sm px-5 py-3 rounded-xl gap-2',
 };
 

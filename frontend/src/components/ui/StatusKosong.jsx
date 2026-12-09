@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+﻿import { Sparkles } from 'lucide-react';
 import { Button } from './Tombol';
 
 export function EmptyState({
@@ -18,13 +18,13 @@ export function EmptyState({
       className={`flex flex-col items-center justify-center text-center py-12 px-6 ${className}`}
     >
       {Icon && (
-        <div className="w-14 h-14 rounded-2xl bg-[#E4EEF8] border border-[#1664B0]/25 text-[#1664B0] flex items-center justify-center mb-4">
+        <div className="w-14 h-14 rounded-2xl bg-[#FFF2EA] border border-[#F06418]/20 text-[#F06418] flex items-center justify-center mb-4">
           <Icon className="w-7 h-7 stroke-[1.75]" />
         </div>
       )}
-      <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+      <h3 className="text-base font-bold text-[#18191D]">{title}</h3>
       {description && (
-        <p className="text-sm text-slate-500 max-w-md mt-1.5 leading-relaxed">{description}</p>
+        <p className="text-sm text-[#64748B] max-w-md mt-1.5 leading-relaxed">{description}</p>
       )}
       {(actionLabel || onSeedDemo) && (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">

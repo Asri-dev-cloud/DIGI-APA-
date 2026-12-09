@@ -135,7 +135,7 @@ export default function SignUpPage() {
           disabled={isSubmitting}
           whileHover={{ scale: isSubmitting ? 1 : 1.015 }}
           whileTap={{ scale: isSubmitting ? 1 : 0.975 }}
-          className="w-full mt-2 rounded-[14px] bg-[#1664B0] hover:bg-[#114F8C] disabled:opacity-70 text-white font-display font-semibold text-[18px] py-3.5 shadow-[0_6px_18px_-4px_rgba(255,107,0,0.55)] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full mt-2 rounded-[14px] bg-[#F06418] hover:bg-[#D9540E] disabled:opacity-70 text-white font-display font-semibold text-[18px] py-3.5 shadow-[0_6px_18px_-4px_rgba(240,100,24,0.45)] transition-colors flex items-center justify-center gap-2 cursor-pointer"
         >
           {isSubmitting ? (
             <>
@@ -149,14 +149,14 @@ export default function SignUpPage() {
       </form>
 
       <div className="mt-4 text-center space-y-2.5">
-        <p className="text-[11px] leading-relaxed text-[#6F6A63] px-3">
+        <p className="text-[11px] leading-relaxed text-[#577364] px-3">
           Dengan mengklik &ldquo;Daftar&rdquo;, Anda menyetujui{' '}
           <button
             type="button"
             onClick={() =>
               toast.info('Syarat & Ketentuan KasUs: Gunakan platform secara positif & legal.')
             }
-            className="underline text-[#111111] font-medium hover:text-[#1664B0]"
+            className="underline text-[#0F4C36] font-medium hover:text-[#F06418]"
           >
             Syarat &amp; Ketentuan
           </button>{' '}
@@ -166,17 +166,17 @@ export default function SignUpPage() {
             onClick={() =>
               toast.info('Kebijakan Privasi KasUs: Data akun Anda dienkripsi dengan aman.')
             }
-            className="underline text-[#111111] font-medium hover:text-[#1664B0]"
+            className="underline text-[#0F4C36] font-medium hover:text-[#F06418]"
           >
             Kebijakan Privasi
           </button>
           .
         </p>
-        <p className="text-[13px] text-[#5C5750]">
+        <p className="text-[13px] text-[#436152]">
           Sudah punya akun?{' '}
           <Link
             to="/login"
-            className="font-bold text-[#1664B0] underline underline-offset-4 hover:text-[#111111]"
+            className="font-bold text-[#F06418] underline underline-offset-4 hover:text-[#0F4C36]"
           >
             Masuk
           </Link>
