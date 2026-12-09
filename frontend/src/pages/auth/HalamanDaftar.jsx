@@ -135,7 +135,7 @@ export default function SignUpPage() {
           disabled={isSubmitting}
           whileHover={{ scale: isSubmitting ? 1 : 1.015 }}
           whileTap={{ scale: isSubmitting ? 1 : 0.975 }}
-          className="w-full mt-2 rounded-[14px] bg-[#F06418] hover:bg-[#D9540E] disabled:opacity-70 text-white font-display font-semibold text-[18px] py-3.5 shadow-[0_6px_18px_-4px_rgba(240,100,24,0.45)] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full mt-2 rounded-[14px] bg-[#A3D929] hover:bg-[#93C91E] disabled:opacity-70 text-[#0F4C36] font-display font-bold text-[18px] py-3.5 shadow-[0_6px_18px_-4px_rgba(163,217,41,0.5)] transition-colors flex items-center justify-center gap-2 cursor-pointer"
         >
           {isSubmitting ? (
             <>
