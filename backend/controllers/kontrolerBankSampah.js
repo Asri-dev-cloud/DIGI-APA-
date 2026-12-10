@@ -1,0 +1,526 @@
+import { withRead, withTransaction } from '../config/basisData.js';
+import {
+  generateDocNo,
+  handleControllerError,
+  HttpError,
+  recordKasTransaction,
+  todayDate,
+  toNum,
+} from '../utils/helpers.js';
+
+const KATEGORI_UTAMA = ['Plastik', 'Kertas', 'Logam', 'Kaca', 'Lain-lain'];
+
+// ============================================================================
+// 1. MASTER KATEGORI & HARGA SAMPAH (bs_kategori_sampah)
+// ============================================================================
+export async function listKategoriSampah(req, res) {
+  try {
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const kategori = req.query.kategori_utama || '';
+    const hanyaAktif = req.query.aktif === 'true';
+
+    let rows = await withRead((tx) => tx.getAll('bs_kategori_sampah', {}, { orderBy: 'id', orderDir: 'ASC' }));
+    if (hanyaAktif) rows = rows.filter((r) => r.status_aktif);
+    if (kategori) rows = rows.filter((r) => r.kategori_utama === kategori);
+    if (q) {
+      rows = rows.filter(
+        (r) =>
+          String(r.kode || '').toLowerCase().includes(q) ||
+          String(r.nama_item || '').toLowerCase().includes(q)
+      );
+    }
+    return res.json({ success: true, data: rows });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal memuat daftar harga sampah.');
+  }
+}
+
+export async function createKategoriSampah(req, res) {
+  try {
+    const {
+      kode,
+      nama_item,
+      kategori_utama = 'Plastik',
+      satuan = 'kg',
+      harga_warga = 0,
+      harga_pengepul = 0,
+      panduan_pilah = '',
+      status_aktif = true,
+    } = req.body;
+
+    if (!kode || !nama_item) {
+      throw new HttpError(400, 'Kode dan nama item sampah wajib diisi.');
+    }
+    if (!KATEGORI_UTAMA.includes(kategori_utama)) {
+      throw new HttpError(400, 'Kategori utama sampah tidak valid.');
+    }
+    if (!['kg', 'liter'].includes(satuan)) {
+      throw new HttpError(400, 'Satuan harus kg atau liter.');
+    }
+
+    const cleanKode = String(kode).trim().toUpperCase();
+    const isB3 = cleanKode === 'B3-ELEKTRONIK';
+
+    const created = await withTransaction(async (tx) => {
+      const existing = await tx.getAll('bs_kategori_sampah');
+      if (existing.some((k) => String(k.kode).toUpperCase() === cleanKode)) {
+        throw new HttpError(400, `Kode sampah ${cleanKode} sudah terdaftar.`);
+      }
+
+      return tx.insert('bs_kategori_sampah', {
+        kode: cleanKode,
+        nama_item: String(nama_item).trim(),
+        kategori_utama,
+        satuan,
+        harga_warga: isB3 ? 0 : Math.max(0, Math.round(toNum(harga_warga))),
+        harga_pengepul: isB3 ? 0 : Math.max(0, Math.round(toNum(harga_pengepul))),
+        panduan_pilah: String(panduan_pilah || '').trim(),
+        status_aktif: Boolean(status_aktif),
+      });
+    });
+
+    return res.status(201).json({ success: true, data: created, message: 'Item sampah berhasil ditambahkan.' });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal menambah item sampah.');
+  }
+}
+
+export async function updateKategoriSampah(req, res) {
+  try {
+    const id = Number(req.params.id);
+    const { nama_item, kategori_utama, satuan, harga_warga, harga_pengepul, panduan_pilah, status_aktif } = req.body;
+
+    const updated = await withTransaction(async (tx) => {
+      const target = await tx.getById('bs_kategori_sampah', id);
+      if (!target) throw new HttpError(404, 'Kategori sampah tidak ditemukan.');
+
+      const isB3 = String(target.kode).toUpperCase() === 'B3-ELEKTRONIK';
+      return tx.updateById('bs_kategori_sampah', id, {
+        nama_item: nama_item !== undefined ? String(nama_item).trim() : target.nama_item,
+        kategori_utama: kategori_utama && KATEGORI_UTAMA.includes(kategori_utama) ? kategori_utama : target.kategori_utama,
+        satuan: satuan && ['kg', 'liter'].includes(satuan) ? satuan : target.satuan,
+        harga_warga: isB3 ? 0 : (harga_warga !== undefined ? Math.max(0, Math.round(toNum(harga_warga))) : target.harga_warga),
+        harga_pengepul: isB3 ? 0 : (harga_pengepul !== undefined ? Math.max(0, Math.round(toNum(harga_pengepul))) : target.harga_pengepul),
+        panduan_pilah: panduan_pilah !== undefined ? String(panduan_pilah).trim() : target.panduan_pilah,
+        status_aktif: status_aktif !== undefined ? Boolean(status_aktif) : Boolean(target.status_aktif),
+      });
+    });
+
+    return res.json({ success: true, data: updated, message: 'Harga/item sampah berhasil diperbarui.' });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal memperbarui item sampah.');
+  }
+}
+
+// ============================================================================
+// 2. SETORAN SAMPAH WARGA (bs_setoran & bs_setoran_detail)
+// ============================================================================
+export async function listSetoran(req, res) {
+  try {
+    const { warga_id, start, end } = req.query;
+    const data = await withRead(async (tx) => {
+      const [setoran, details, warga] = await Promise.all([
+        tx.getAll('bs_setoran', {}, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('bs_setoran_detail'),
+        tx.getAll('warga'),
+      ]);
+      const wargaMap = new Map(warga.map((w) => [w.id, w]));
+      const detailMap = new Map();
+      for (const d of details) {
+        if (!detailMap.has(d.setoran_id)) detailMap.set(d.setoran_id, []);
+        detailMap.get(d.setoran_id).push(d);
+      }
+
+      let rows = setoran.map((s) => ({
+        ...s,
+        kode_warga: wargaMap.get(s.warga_id)?.kode_warga || '-',
+        nama_warga: wargaMap.get(s.warga_id)?.nama_warga || '-',
+        alamat_blok: wargaMap.get(s.warga_id)?.alamat_blok || '-',
+        items: detailMap.get(s.id) || [],
+      }));
+
+      if (warga_id) rows = rows.filter((r) => r.warga_id === Number(warga_id));
+      if (start) rows = rows.filter((r) => String(r.tanggal).slice(0, 10) >= start);
+      if (end) rows = rows.filter((r) => String(r.tanggal).slice(0, 10) <= end);
+      return rows;
+    });
+    return res.json({ success: true, data });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal memuat riwayat setoran sampah.');
+  }
+}
+
+export async function createSetoran(req, res) {
+  try {
+    const { warga_id, tanggal = todayDate(), catatan = '', items = [] } = req.body;
+    if (!warga_id) throw new HttpError(400, 'Pilih warga penyetor.');
+    if (!Array.isArray(items) || items.length === 0) {
+      throw new HttpError(400, 'Minimal harus ada 1 item sampah yang disetor.');
+    }
+
+    const result = await withTransaction(async (tx) => {
+      const warga = await tx.getById('warga', Number(warga_id));
+      if (!warga) throw new HttpError(404, 'Data warga tidak ditemukan.');
+
+      let totalBerat = 0;
+      let totalNominalWarga = 0;
+      const preparedDetails = [];
+
+      for (const it of items) {
+        const kategoriId = Number(it.kategori_id);
+        const beratQty = toNum(it.berat_qty);
+        if (!kategoriId || beratQty <= 0) {
+          throw new HttpError(400, 'Item setoran tidak valid (berat/qty harus > 0).');
+        }
+        const kat = await tx.getById('bs_kategori_sampah', kategoriId);
+        if (!kat) throw new HttpError(404, `Kategori sampah ID ${kategoriId} tidak ditemukan.`);
+
+        // Logika Khusus B3-ELEKTRONIK: wajib Rp 0 (Donasi)
+        const isB3 = String(kat.kode).toUpperCase() === 'B3-ELEKTRONIK';
+        const hargaWarga = isB3 ? 0 : Math.round(toNum(kat.harga_warga));
+        const hargaPengepul = isB3 ? 0 : Math.round(toNum(kat.harga_pengepul));
+        const subtotalWarga = isB3 ? 0 : Math.round(beratQty * hargaWarga);
+
+        totalBerat = Number((totalBerat + beratQty).toFixed(3));
+        totalNominalWarga += subtotalWarga;
+
+        preparedDetails.push({
+          kategori_id: kat.id,
+          kode_snapshot: kat.kode,
+          nama_item_snapshot: kat.nama_item,
+          satuan_snapshot: kat.satuan,
+          berat_qty: beratQty,
+          harga_warga_snapshot: hargaWarga,
+          harga_pengepul_snapshot: hargaPengepul,
+          subtotal_warga: subtotalWarga,
+        });
+      }
+
+      const tglStr = String(tanggal).slice(0, 10) || todayDate();
+      const no_nota = await generateDocNo(tx, 'bs_setoran', 'no_nota', 'STR', tglStr);
+
+      const setoran = await tx.insert('bs_setoran', {
+        no_nota,
+        warga_id: warga.id,
+        tanggal: tglStr,
+        total_berat: totalBerat,
+        total_nominal_warga: totalNominalWarga,
+        catatan: String(catatan || ''),
+        user_id: req.user.id,
+      });
+
+      const savedDetails = [];
+      for (const det of preparedDetails) {
+        const d = await tx.insert('bs_setoran_detail', {
+          setoran_id: setoran.id,
+          ...det,
+        });
+        savedDetails.push(d);
+      }
+
+      const saldoSebelum = toNum(warga.saldo_bank_sampah);
+      const saldoSesudah = saldoSebelum + totalNominalWarga;
+
+      await tx.updateById('warga', warga.id, { saldo_bank_sampah: saldoSesudah });
+
+      await tx.insert('bs_mutasi_saldo', {
+        warga_id: warga.id,
+        jenis: 'KREDIT',
+        nominal: totalNominalWarga,
+        saldo_sebelum: saldoSebelum,
+        saldo_sesudah: saldoSesudah,
+        referensi_tipe: 'SETORAN',
+        referensi_id: setoran.id,
+        keterangan: `Setoran Sampah ${no_nota} (${totalBerat} kg/L)`,
+        user_id: req.user.id,
+      });
+
+      return {
+        ...setoran,
+        kode_warga: warga.kode_warga,
+        nama_warga: warga.nama_warga,
+        saldo_warga_terbaru: saldoSesudah,
+        items: savedDetails,
+      };
+    });
+
+    return res.status(201).json({ success: true, data: result, message: 'Setoran sampah berhasil dicatat ke tabungan warga.' });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal mencatat setoran sampah.');
+  }
+}
+
+// ============================================================================
+// 3. PENARIKAN TABUNGAN WARGA (bs_penarikan)
+// ============================================================================
+export async function listPenarikan(req, res) {
+  try {
+    const { warga_id } = req.query;
+    const data = await withRead(async (tx) => {
+      const [rows, warga, akun] = await Promise.all([
+        tx.getAll('bs_penarikan', {}, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('warga'),
+        tx.getAll('kas_akun'),
+      ]);
+      const wargaMap = new Map(warga.map((w) => [w.id, w]));
+      const akunMap = new Map(akun.map((a) => [a.id, a.nama_akun]));
+
+      let result = rows.map((r) => ({
+        ...r,
+        kode_warga: wargaMap.get(r.warga_id)?.kode_warga || '-',
+        nama_warga: wargaMap.get(r.warga_id)?.nama_warga || '-',
+        nama_akun: akunMap.get(r.akun_kas_id) || '-',
+      }));
+      if (warga_id) result = result.filter((r) => r.warga_id === Number(warga_id));
+      return result;
+    });
+    return res.json({ success: true, data });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal memuat riwayat penarikan tabungan.');
+  }
+}
+
+export async function createPenarikan(req, res) {
+  try {
+    const {
+      warga_id,
+      tanggal = todayDate(),
+      metode = 'Tunai',
+      nominal_tarik,
+      akun_kas_id,
+      keterangan = '',
+    } = req.body;
+
+    if (!warga_id || !akun_kas_id) {
+      throw new HttpError(400, 'Warga dan dompet/rekening sumber pencairan wajib dipilih.');
+    }
+    if (!['Tunai', 'Transfer', 'Pencairan Tahunan'].includes(metode)) {
+      throw new HttpError(400, 'Metode penarikan harus Tunai, Transfer, atau Pencairan Tahunan.');
+    }
+    const nominal = toNum(nominal_tarik);
+    if (nominal <= 0) {
+      throw new HttpError(400, 'Nominal penarikan harus lebih dari 0.');
+    }
+
+    const result = await withTransaction(async (tx) => {
+      const warga = await tx.getById('warga', Number(warga_id));
+      if (!warga) throw new HttpError(404, 'Data warga tidak ditemukan.');
+
+      const saldoSebelum = toNum(warga.saldo_bank_sampah);
+      if (nominal > saldoSebelum) {
+        throw new HttpError(
+          400,
+          `Saldo tabungan ${warga.nama_warga} tidak mencukupi (tersedia Rp ${saldoSebelum.toLocaleString('id-ID')}).`
+        );
+      }
+
+      const tglStr = String(tanggal).slice(0, 10) || todayDate();
+      const no_penarikan = await generateDocNo(tx, 'bs_penarikan', 'no_penarikan', 'TRK', tglStr);
+
+      const penarikan = await tx.insert('bs_penarikan', {
+        no_penarikan,
+        warga_id: warga.id,
+        tanggal: tglStr,
+        metode,
+        nominal_tarik: nominal,
+        akun_kas_id: Number(akun_kas_id),
+        keterangan: String(keterangan || ''),
+        user_id: req.user.id,
+      });
+
+      const saldoSesudah = saldoSebelum - nominal;
+      await tx.updateById('warga', warga.id, { saldo_bank_sampah: saldoSesudah });
+
+      await tx.insert('bs_mutasi_saldo', {
+        warga_id: warga.id,
+        jenis: 'DEBIT',
+        nominal,
+        saldo_sebelum: saldoSebelum,
+        saldo_sesudah: saldoSesudah,
+        referensi_tipe: 'PENARIKAN',
+        referensi_id: penarikan.id,
+        keterangan: `Penarikan Tabungan (${metode}) ${no_penarikan}`,
+        user_id: req.user.id,
+      });
+
+      // Catat sebagai KAS KELUAR di kas_transaksi
+      await recordKasTransaction(tx, {
+        tanggal: tglStr,
+        jenis: 'KELUAR',
+        akun_id: akun_kas_id,
+        kategori_kas: 'Pencairan Tabungan Warga',
+        sumber_modul: 'BANK_SAMPAH',
+        referensi_id: penarikan.id,
+        nominal,
+        keterangan: `Pencairan Tabungan ${warga.kode_warga} (${warga.nama_warga}) - ${no_penarikan}`,
+        user_id: req.user.id,
+      });
+
+      return { ...penarikan, saldo_warga_terbaru: saldoSesudah };
+    });
+
+    return res.status(201).json({ success: true, data: result, message: 'Penarikan tabungan warga berhasil diproses.' });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal memproses penarikan tabungan.');
+  }
+}
+
+// ============================================================================
+// 4. PENJUALAN SAMPAH KE PENGEPUL (bs_jual_pengepul)
+// ============================================================================
+export async function listJualPengepul(_req, res) {
+  try {
+    const data = await withRead(async (tx) => {
+      const [rows, akun] = await Promise.all([
+        tx.getAll('bs_jual_pengepul', {}, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('kas_akun'),
+      ]);
+      const akunMap = new Map(akun.map((a) => [a.id, a.nama_akun]));
+      return rows.map((r) => ({ ...r, nama_akun: akunMap.get(r.akun_kas_id) || '-' }));
+    });
+    return res.json({ success: true, data });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal memuat riwayat penjualan ke pengepul.');
+  }
+}
+
+export async function createJualPengepul(req, res) {
+  try {
+    const {
+      tanggal = todayDate(),
+      kontak_id = null,
+      nama_pengepul = '',
+      total_berat = 0,
+      total_nominal,
+      akun_kas_id,
+      rincian_item = [],
+      keterangan = '',
+    } = req.body;
+
+    const nominal = toNum(total_nominal);
+    if (!akun_kas_id || nominal <= 0) {
+      throw new HttpError(400, 'Dompet/rekening penerima dan total nominal (> 0) wajib diisi.');
+    }
+
+    const created = await withTransaction(async (tx) => {
+      let resolvedNama = String(nama_pengepul || '').trim();
+      let resolvedKontakId = kontak_id ? Number(kontak_id) : null;
+      if (resolvedKontakId) {
+        const k = await tx.getById('kontak', resolvedKontakId);
+        if (!k) throw new HttpError(404, 'Kontak pengepul tidak ditemukan.');
+        if (!resolvedNama) resolvedNama = k.nama;
+      }
+      if (!resolvedNama) {
+        throw new HttpError(400, 'Nama pengepul atau kontak pengepul wajib diisi.');
+      }
+
+      const tglStr = String(tanggal).slice(0, 10) || todayDate();
+      const no_transaksi = await generateDocNo(tx, 'bs_jual_pengepul', 'no_transaksi', 'JLP', tglStr);
+
+      const jual = await tx.insert('bs_jual_pengepul', {
+        no_transaksi,
+        tanggal: tglStr,
+        kontak_id: resolvedKontakId,
+        nama_pengepul: resolvedNama,
+        total_berat: toNum(total_berat),
+        total_nominal: nominal,
+        akun_kas_id: Number(akun_kas_id),
+        rincian_item: Array.isArray(rincian_item) ? rincian_item : [],
+        keterangan: String(keterangan || ''),
+        user_id: req.user.id,
+      });
+
+      await recordKasTransaction(tx, {
+        tanggal: tglStr,
+        jenis: 'MASUK',
+        akun_id: akun_kas_id,
+        kategori_kas: 'Penjualan Sampah ke Pengepul',
+        sumber_modul: 'BANK_SAMPAH',
+        referensi_id: jual.id,
+        nominal,
+        keterangan: `Penjualan Sampah ke ${resolvedNama} (${no_transaksi})`,
+        user_id: req.user.id,
+      });
+
+      return jual;
+    });
+
+    return res.status(201).json({ success: true, data: created, message: 'Penjualan sampah ke pengepul berhasil dicatat.' });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal mencatat penjualan ke pengepul.');
+  }
+}
+
+// ============================================================================
+// 5. PORTAL CEK TABUNGAN WARGA (PUBLIK)
+// ============================================================================
+export async function cekTabunganPublik(req, res) {
+  try {
+    const { kode_warga, last4_hp } = req.body;
+    const kode = String(kode_warga || '').trim().toUpperCase();
+    const hp4 = String(last4_hp || '').trim();
+
+    if (!kode || hp4.length !== 4) {
+      throw new HttpError(400, 'Masukkan Kode Warga dan 4 digit terakhir nomor HP.');
+    }
+
+    const result = await withRead(async (tx) => {
+      const wargaList = await tx.getAll('warga');
+      const warga = wargaList.find((w) => String(w.kode_warga || '').toUpperCase() === kode);
+      if (!warga) {
+        throw new HttpError(404, 'Kode Warga tidak ditemukan.');
+      }
+
+      const cleanHp = String(warga.no_hp || '').replace(/\D/g, '');
+      if (cleanHp.length < 4 || cleanHp.slice(-4) !== hp4) {
+        throw new HttpError(401, 'Verifikasi 4 digit terakhir nomor HP tidak cocok.');
+      }
+
+      const [setoran, details, penarikan, hargaSampah] = await Promise.all([
+        tx.getAll('bs_setoran', { warga_id: warga.id }, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('bs_setoran_detail'),
+        tx.getAll('bs_penarikan', { warga_id: warga.id }, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('bs_kategori_sampah', {}, { orderBy: 'id', orderDir: 'ASC' }),
+      ]);
+
+      const detailMap = new Map();
+      for (const d of details) {
+        if (!detailMap.has(d.setoran_id)) detailMap.set(d.setoran_id, []);
+        detailMap.get(d.setoran_id).push(d);
+      }
+
+      const totalBeratDisetor = setoran.reduce((s, st) => s + toNum(st.total_berat), 0);
+
+      return {
+        warga: {
+          kode_warga: warga.kode_warga,
+          nama_warga: warga.nama_warga,
+          alamat_blok: warga.alamat_blok,
+          saldo_bank_sampah: toNum(warga.saldo_bank_sampah),
+          total_berat_disetor: Number(totalBeratDisetor.toFixed(3)),
+          jumlah_setoran: setoran.length,
+        },
+        riwayat_setoran: setoran.map((s) => ({
+          id: s.id,
+          no_nota: s.no_nota,
+          tanggal: s.tanggal,
+          total_berat: s.total_berat,
+          total_nominal_warga: s.total_nominal_warga,
+          items: detailMap.get(s.id) || [],
+        })),
+        riwayat_penarikan: penarikan.map((p) => ({
+          id: p.id,
+          no_penarikan: p.no_penarikan,
+          tanggal: p.tanggal,
+          metode: p.metode,
+          nominal_tarik: p.nominal_tarik,
+        })),
+        daftar_harga_sampah: hargaSampah.filter((h) => h.status_aktif),
+      };
+    });
+
+    return res.json({ success: true, data: result });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal mengecek tabungan warga.');
+  }
+}

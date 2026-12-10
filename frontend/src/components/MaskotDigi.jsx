@@ -405,7 +405,7 @@ export default function DigiMascot({
       <svg
         viewBox="0 0 420 314"
         className="w-full h-auto block overflow-visible"
-        aria-label={`Maskot Dompet KasUs profesional dengan uang Rupiah 100, 50, 20, 10 dalam mode ${safeState}`}
+        aria-label={`Maskot Dompet SAKUBUMI profesional dengan uang Rupiah 100, 50, 20, 10 dalam mode ${safeState}`}
         role="img"
       >
         <defs>
@@ -543,7 +543,7 @@ export default function DigiMascot({
             letterSpacing: '-0.03em',
           }}
         >
-          KasUs
+          SAKUBUMI
         </text>
         <rect x="197" y="56" width="26" height="3" rx="1.5" fill="#F06418" />
         <text

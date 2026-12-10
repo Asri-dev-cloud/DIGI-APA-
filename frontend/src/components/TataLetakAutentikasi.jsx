@@ -130,7 +130,7 @@ export default function AuthLayout({
         >
           <img
             src={g1Bg}
-            alt="Kolase UMKM KasUs"
+            alt="Kolase UMKM SAKUBUMI"
             className="absolute inset-0 w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-[#0F4C36]/40" />
@@ -150,7 +150,7 @@ export default function AuthLayout({
               <span className="relative z-10">Kembali ke Beranda</span>
             </Link>
             <span className="text-xs font-medium text-white/70">
-              © 2026 KasUs
+              © 2026 SAKUBUMI
             </span>
           </div>
 

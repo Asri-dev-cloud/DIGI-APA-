@@ -4,144 +4,19 @@
 
 @layer base {
   body {
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #FAF7E8;
-    color: #0F4C36;
-    -webkit-font-smoothing: antialiased;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   }
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-.bg-digi-canvas {
-  background-color: #FAF7E8;
-  background-image: radial-gradient(#0F4C3618 1.2px, transparent 1.2px);
-  background-size: 22px 22px;
-}
-
-.bg-editorial-grid {
-  background-color: #FBF9F1;
-  background-image:
-    linear-gradient(to right, rgba(15, 76, 54, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 76, 54, 0.055) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-
-.bg-checker-subtle {
-  background-image:
-    linear-gradient(45deg, rgba(15, 76, 54, 0.06) 25%, transparent 25%),
-    linear-gradient(-45deg, rgba(15, 76, 54, 0.06) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, rgba(15, 76, 54, 0.06) 75%),
-    linear-gradient(-45deg, transparent 75%, rgba(15, 76, 54, 0.06) 75%);
-  background-size: 20px 20px;
-  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
-}
-
-.bg-saas-canvas {
-  background-color: #FAF7E8;
-}
-
-/* Glossy / Shimmering Lime Button (no outer shadow) */
-.btn-lime-glossy {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(180deg, #B8EB46 0%, #A3D929 52%, #92C71E 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-}
-
-.btn-lime-glossy:hover {
-  background: linear-gradient(180deg, #C2F059 0%, #AAE030 52%, #98CE22 100%);
-}
-
-.btn-lime-glossy::after {
-  content: '';
-  position: absolute;
-  top: -20%;
-  left: -75%;
-  width: 55%;
-  height: 140%;
-  background: linear-gradient(
-    115deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.15) 35%,
-    rgba(255, 255, 255, 0.7) 50%,
-    rgba(255, 255, 255, 0.15) 65%,
-    transparent 100%
-  );
-  transform: skewX(-20deg);
-  animation: limeBtnShine 3.2s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes limeBtnShine {
-  0% {
-    left: -75%;
-  }
-  45%, 100% {
-    left: 135%;
-  }
-}
-
-/* Infinite Horizontal Marquee Ribbon */
-.marquee-track {
-  display: flex;
-  width: max-content;
-  will-change: transform;
-  animation: kasUsMarquee 28s linear infinite;
-}
-
-.marquee-track:hover {
-  animation-play-state: paused;
-}
-
-@keyframes kasUsMarquee {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-/* Subtle Clean SaaS Scrollbar */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
-}
-
-*::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
 }
 
 @media print {
-  body {
-    background: #ffffff !important;
-  }
-
   .no-print {
     display: none !important;
   }
-
-  .print-only-sheet {
-    box-shadow: none !important;
-    border: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
+  .print-only {
+    display: block !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
   }
 }

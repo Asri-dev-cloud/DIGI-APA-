@@ -4,18 +4,9 @@ import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-import authRoutes from './routes/ruteAutentikasi.js';
-import storeRoutes from './routes/ruteToko.js';
-import walletRoutes from './routes/ruteDompet.js';
-import categoryRoutes from './routes/ruteKategori.js';
-import transactionRoutes from './routes/ruteTransaksi.js';
-import debtRoutes from './routes/ruteKasbon.js';
-import planningRoutes from './routes/rutePerencanaan.js';
-import reportRoutes from './routes/ruteLaporan.js';
-import teamRoutes from './routes/ruteTim.js';
-import contactRoutes from './routes/ruteKontak.js';
-import personalRoutes from './routes/rutePribadi.js';
-import pool from './config/basisData.js';
+import apiRoutes from './routes/apiRoutes.js';
+import { checkHealth } from './config/basisData.js';
+import { ensureSeeded } from './utils/seedData.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -46,43 +37,27 @@ if (!process.env.VERCEL) {
 
 app.get('/api/health', async (_req, res) => {
   try {
-    await pool.query('SELECT 1');
+    const db = await checkHealth();
     return res.json({
       success: true,
-      service: 'KasUs Finance API (Phase 2)',
-      database: 'connected',
+      service: 'Sistem Manajemen Bumi Hade API',
+      database: db.engine,
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
     console.error('Health check DB error:', error);
     return res.status(500).json({
       success: false,
-      service: 'KasUs Finance API (Phase 2)',
+      service: 'Sistem Manajemen Bumi Hade API',
       database: 'error',
       timestamp: new Date().toISOString(),
     });
   }
 });
 
-app.use('/api/auth', authRoutes);
-app.use('/api/store', storeRoutes);
-app.use('/api/wallets', walletRoutes);
-app.use('/api/categories', categoryRoutes);
-app.use('/api/transactions', transactionRoutes);
-app.use('/api/debts', debtRoutes);
-app.use('/api/planning', planningRoutes);
-app.use('/api/reports', reportRoutes);
-app.use('/api/team', teamRoutes);
-app.use('/api/contacts', contactRoutes);
-app.use('/api/personal', personalRoutes);
+app.use('/api', apiRoutes);
 
 app.use((err, _req, res, _next) => {
-  if (err?.message?.includes('gambar') || err?.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({
-      success: false,
-      message: err.code === 'LIMIT_FILE_SIZE' ? 'Ukuran file maksimal 5 MB.' : err.message,
-    });
-  }
   console.error('Unhandled error:', err);
   return res.status(500).json({
     success: false,
@@ -95,9 +70,16 @@ app.use((_req, res) => {
 });
 
 if (!process.env.VERCEL) {
-  app.listen(PORT, () => {
-    console.log(`KasUs Finance backend berjalan di http://localhost:${PORT}`);
-  });
+  ensureSeeded()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`✅ Sistem Manajemen Bumi Hade backend berjalan di http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('❌ Gagal inisialisasi data awal:', err);
+      process.exit(1);
+    });
 }
 
 export default app;

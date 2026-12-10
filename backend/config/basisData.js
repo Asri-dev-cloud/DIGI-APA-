@@ -1,12 +1,14 @@
 import mysql from 'mysql2/promise';
 import pg from 'pg';
-import { runLocalQuery, runLocalTransaction } from './basisDataLokal.js';
+import { runLocalRead, runLocalTransaction } from './localStore.js';
 
 const { Pool: PgPool, types: pgTypes } = pg;
 
-// Pastikan BIGINT (20) dan NUMERIC/DECIMAL (1700) dikembalikan sebagai Number seperti mysql2
+// Pastikan BIGINT (20) dan NUMERIC/DECIMAL (1700) dikembalikan sebagai Number
 pgTypes.setTypeParser(20, (val) => (val === null ? null : parseInt(val, 10)));
 pgTypes.setTypeParser(1700, (val) => (val === null ? null : parseFloat(val)));
+// DATE (1082) dikembalikan sebagai string YYYY-MM-DD agar tidak bergeser timezone
+pgTypes.setTypeParser(1082, (val) => val);
 
 const POSTGRES_URL = process.env.DATABASE_URL || process.env.SUPABASE_DB_URL || '';
 const usePostgres = Boolean(POSTGRES_URL);
@@ -20,60 +22,6 @@ if (usePostgres) {
   });
 }
 
-function replacePlaceholders(sql) {
-  let index = 0;
-  let inSingleQuote = false;
-  let out = '';
-
-  for (let i = 0; i < sql.length; i++) {
-    const ch = sql[i];
-    if (ch === "'" && sql[i - 1] !== '\\') {
-      inSingleQuote = !inSingleQuote;
-      out += ch;
-    } else if (ch === '?' && !inSingleQuote) {
-      index += 1;
-      out += `$${index}`;
-    } else {
-      out += ch;
-    }
-  }
-  return out;
-}
-
-function toPostgresSql(rawSql) {
-  let sql = rawSql
-    .replace(/DATE_FORMAT\s*\(\s*([^,]+?)\s*,\s*'%Y-%m-%d'\s*\)/gi, "TO_CHAR($1, 'YYYY-MM-DD')")
-    .replace(/\bMONTH\s*\(\s*([^)]+?)\s*\)/gi, 'EXTRACT(MONTH FROM $1)::int')
-    .replace(/\bYEAR\s*\(\s*([^)]+?)\s*\)/gi, 'EXTRACT(YEAR FROM $1)::int')
-    .replace(
-      /ON\s+DUPLICATE\s+KEY\s+UPDATE\s+batas_nominal\s*=\s*VALUES\s*\(\s*batas_nominal\s*\)/gi,
-      'ON CONFLICT (id_toko, id_kategori, bulan, tahun) DO UPDATE SET batas_nominal = EXCLUDED.batas_nominal'
-    );
-
-  sql = replacePlaceholders(sql);
-
-  const trimmed = sql.trim();
-  const isInsert = /^INSERT\s+INTO\b/i.test(trimmed);
-  if (isInsert && !/\bRETURNING\b/i.test(trimmed)) {
-    sql = `${trimmed.replace(/;+\s*$/, '')} RETURNING id`;
-  }
-
-  return { sql, isInsert, isWrite: /^(INSERT|UPDATE|DELETE)\b/i.test(trimmed) };
-}
-
-async function runPgQuery(clientOrPool, rawSql, params = []) {
-  const { sql, isInsert, isWrite } = toPostgresSql(rawSql);
-  const result = await clientOrPool.query(sql, params);
-
-  if (isInsert) {
-    return [{ insertId: result.rows?.[0]?.id ?? null, affectedRows: result.rowCount ?? 0 }];
-  }
-  if (isWrite) {
-    return [{ affectedRows: result.rowCount ?? 0 }];
-  }
-  return [result.rows];
-}
-
 const mysqlPool = usePostgres
   ? null
   : mysql.createPool({
@@ -81,18 +29,19 @@ const mysqlPool = usePostgres
       port: Number(process.env.DB_PORT) || 3306,
       user: process.env.DB_USER || 'root',
       password: process.env.DB_PASSWORD || '',
-      database: process.env.DB_NAME || 'digi_karya_finance',
+      database: process.env.DB_NAME || 'bumi_hade',
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0,
       decimalNumbers: true,
+      dateStrings: true,
     });
 
 let useLocalFallback = false;
 let fallbackNoticePrinted = false;
 
 function shouldFallback(error) {
-  return ['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'ER_BAD_DB_ERROR', 'ER_ACCESS_DENIED_ERROR'].includes(
+  return ['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'ER_BAD_DB_ERROR', 'ER_ACCESS_DENIED_ERROR', 'ER_NO_SUCH_TABLE'].includes(
     error?.code
   );
 }
@@ -101,45 +50,179 @@ function notifyFallback(error) {
   if (!fallbackNoticePrinted) {
     fallbackNoticePrinted = true;
     console.warn(
-      `⚠️ MySQL (${error?.code || 'unavailable'}) tidak aktif di ${process.env.DB_HOST || '127.0.0.1'}:${process.env.DB_PORT || 3306}. Menggunakan penyimpanan lokal otomatis (backend/data/local_finance_db.json).`
+      `⚠️ Database SQL (${error?.code || 'unavailable'}) tidak aktif. Menggunakan penyimpanan lokal otomatis (backend/data/bumi_hade_db.json).`
     );
   }
 }
 
-const pool = {
-  async query(sql, params = []) {
-    if (usePostgres) {
-      return runPgQuery(pgPool, sql, params);
-    }
-    if (useLocalFallback) {
-      return runLocalQuery(sql, params);
-    }
-    try {
-      return await mysqlPool.query(sql, params);
-    } catch (error) {
-      if (shouldFallback(error)) {
-        useLocalFallback = true;
-        notifyFallback(error);
-        return runLocalQuery(sql, params);
-      }
-      throw error;
-    }
-  },
-};
+const JSON_COLUMNS = new Set(['izin_modul', 'rincian_item']);
 
-/**
- * Execute callback inside an atomic transaction (PostgreSQL / MySQL),
- * or atomic local JSON transaction if MySQL is unavailable locally.
- */
+function normalizeRow(row) {
+  if (!row) return null;
+  const out = { ...row };
+  for (const col of JSON_COLUMNS) {
+    if (col in out && typeof out[col] === 'string') {
+      try {
+        out[col] = JSON.parse(out[col]);
+      } catch {
+        // leave as-is
+      }
+    }
+  }
+  if ('status_aktif' in out) {
+    out.status_aktif = Boolean(out.status_aktif);
+  }
+  return out;
+}
+
+function serializeValue(col, val) {
+  if (val === undefined) return null;
+  if (JSON_COLUMNS.has(col) && typeof val !== 'string' && val !== null) {
+    return JSON.stringify(val);
+  }
+  return val;
+}
+
+function assertIdent(name) {
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
+    throw new Error(`Invalid SQL identifier: ${name}`);
+  }
+  return name;
+}
+
+function createSqlTx(executor, isPg) {
+  const ph = (idx) => (isPg ? `$${idx}` : '?');
+
+  function buildWhere(where = {}, startIdx = 1) {
+    const entries = Object.entries(where).filter(([, v]) => v !== undefined);
+    if (entries.length === 0) return { clause: '', params: [] };
+    const parts = [];
+    const params = [];
+    let i = startIdx;
+    for (const [k, v] of entries) {
+      assertIdent(k);
+      if (v === null) {
+        parts.push(`${k} IS NULL`);
+      } else {
+        parts.push(`${k} = ${ph(i++)}`);
+        params.push(v);
+      }
+    }
+    return { clause: ` WHERE ${parts.join(' AND ')}`, params };
+  }
+
+  async function exec(sql, params = []) {
+    if (isPg) {
+      const res = await executor.query(sql, params);
+      return res.rows || [];
+    }
+    const [rows] = await executor.query(sql, params);
+    return rows;
+  }
+
+  return {
+    async getAll(table, where = {}, options = {}) {
+      assertIdent(table);
+      const { clause, params } = buildWhere(where, 1);
+      let sql = `SELECT * FROM ${table}${clause}`;
+      if (options.orderBy) {
+        assertIdent(options.orderBy);
+        const dir = String(options.orderDir || 'ASC').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
+        sql += ` ORDER BY ${options.orderBy} ${dir}`;
+      }
+      const rows = await exec(sql, params);
+      return rows.map(normalizeRow);
+    },
+
+    async getOne(table, where = {}) {
+      assertIdent(table);
+      const { clause, params } = buildWhere(where, 1);
+      const sql = `SELECT * FROM ${table}${clause} LIMIT 1`;
+      const rows = await exec(sql, params);
+      return rows[0] ? normalizeRow(rows[0]) : null;
+    },
+
+    async getById(table, id) {
+      return this.getOne(table, { id: Number(id) });
+    },
+
+    async insert(table, data) {
+      assertIdent(table);
+      const entries = Object.entries(data).filter(([, v]) => v !== undefined);
+      const cols = entries.map(([k]) => assertIdent(k));
+      const vals = entries.map(([k, v]) => serializeValue(k, v));
+      const placeholders = vals.map((_, idx) => ph(idx + 1));
+
+      if (isPg) {
+        const sql = `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${placeholders.join(', ')}) RETURNING *`;
+        const rows = await exec(sql, vals);
+        return normalizeRow(rows[0]);
+      } else {
+        const sql = `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${placeholders.join(', ')})`;
+        const result = await exec(sql, vals);
+        return this.getById(table, result.insertId);
+      }
+    },
+
+    async updateById(table, id, patch) {
+      assertIdent(table);
+      const entries = Object.entries(patch).filter(([, v]) => v !== undefined);
+      if (entries.length === 0) return this.getById(table, id);
+      const sets = [];
+      const vals = [];
+      let i = 1;
+      for (const [k, v] of entries) {
+        assertIdent(k);
+        sets.push(`${k} = ${ph(i++)}`);
+        vals.push(serializeValue(k, v));
+      }
+      vals.push(Number(id));
+
+      if (isPg) {
+        const sql = `UPDATE ${table} SET ${sets.join(', ')} WHERE id = ${ph(i)} RETURNING *`;
+        const rows = await exec(sql, vals);
+        return rows[0] ? normalizeRow(rows[0]) : null;
+      } else {
+        const sql = `UPDATE ${table} SET ${sets.join(', ')} WHERE id = ${ph(i)}`;
+        await exec(sql, vals);
+        return this.getById(table, id);
+      }
+    },
+
+    async increment(table, id, col, delta) {
+      assertIdent(table);
+      assertIdent(col);
+      if (isPg) {
+        const sql = `UPDATE ${table} SET ${col} = ${col} + $1 WHERE id = $2 RETURNING *`;
+        const rows = await exec(sql, [Number(delta), Number(id)]);
+        return rows[0] ? normalizeRow(rows[0]) : null;
+      } else {
+        const sql = `UPDATE ${table} SET ${col} = ${col} + ? WHERE id = ?`;
+        await exec(sql, [Number(delta), Number(id)]);
+        return this.getById(table, id);
+      }
+    },
+
+    async deleteById(table, id) {
+      assertIdent(table);
+      if (isPg) {
+        const res = await executor.query(`DELETE FROM ${table} WHERE id = $1`, [Number(id)]);
+        return (res.rowCount || 0) > 0;
+      } else {
+        const [res] = await executor.query(`DELETE FROM ${table} WHERE id = ?`, [Number(id)]);
+        return (res.affectedRows || 0) > 0;
+      }
+    },
+  };
+}
+
 export async function withTransaction(callback) {
   if (usePostgres) {
     const client = await pgPool.connect();
-    const txConn = {
-      query: (sql, params = []) => runPgQuery(client, sql, params),
-    };
+    const tx = createSqlTx(client, true);
     try {
       await client.query('BEGIN');
-      const result = await callback(txConn);
+      const result = await callback(tx);
       await client.query('COMMIT');
       return result;
     } catch (error) {
@@ -166,12 +249,18 @@ export async function withTransaction(callback) {
     throw error;
   }
 
+  const tx = createSqlTx(conn, false);
   try {
     await conn.beginTransaction();
-    const result = await callback(conn);
+    const result = await callback(tx);
     await conn.commit();
     return result;
   } catch (error) {
+    if (shouldFallback(error)) {
+      useLocalFallback = true;
+      notifyFallback(error);
+      return runLocalTransaction(callback);
+    }
     await conn.rollback();
     throw error;
   } finally {
@@ -179,4 +268,46 @@ export async function withTransaction(callback) {
   }
 }
 
-export default pool;
+export async function withRead(callback) {
+  if (usePostgres) {
+    const tx = createSqlTx(pgPool, true);
+    return callback(tx);
+  }
+  if (useLocalFallback) {
+    return runLocalRead(callback);
+  }
+  try {
+    const tx = createSqlTx(mysqlPool, false);
+    return await callback(tx);
+  } catch (error) {
+    if (shouldFallback(error)) {
+      useLocalFallback = true;
+      notifyFallback(error);
+      return runLocalRead(callback);
+    }
+    throw error;
+  }
+}
+
+export async function checkHealth() {
+  if (usePostgres) {
+    await pgPool.query('SELECT 1');
+    return { engine: 'postgresql', connected: true };
+  }
+  if (useLocalFallback) {
+    return { engine: 'local_json', connected: true };
+  }
+  try {
+    await mysqlPool.query('SELECT 1');
+    return { engine: 'mysql', connected: true };
+  } catch (error) {
+    if (shouldFallback(error)) {
+      useLocalFallback = true;
+      notifyFallback(error);
+      return { engine: 'local_json', connected: true };
+    }
+    throw error;
+  }
+}
+
+export default { withTransaction, withRead, checkHealth };

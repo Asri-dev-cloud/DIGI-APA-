@@ -168,7 +168,7 @@ export default function SignUpPage() {
           <button
             type="button"
             onClick={() =>
-              toast.info('Syarat & Ketentuan KasUs: Gunakan platform secara positif & legal.')
+              toast.info('Syarat & Ketentuan SAKUBUMI: Gunakan platform secara positif & legal.')
             }
             className="underline text-[#0F4C36] font-medium hover:text-[#F06418]"
           >
@@ -178,7 +178,7 @@ export default function SignUpPage() {
           <button
             type="button"
             onClick={() =>
-              toast.info('Kebijakan Privasi KasUs: Data akun Anda dienkripsi dengan aman.')
+              toast.info('Kebijakan Privasi SAKUBUMI: Data akun Anda dienkripsi dengan aman.')
             }
             className="underline text-[#0F4C36] font-medium hover:text-[#F06418]"
           >

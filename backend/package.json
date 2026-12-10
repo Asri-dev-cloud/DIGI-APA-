@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node peladen.js",
-    "dev": "node --watch peladen.js"
+    "dev": "node --watch peladen.js",
+    "seed": "node scripts/seed.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

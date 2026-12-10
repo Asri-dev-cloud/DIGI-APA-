@@ -1,74 +1,75 @@
 import jwt from 'jsonwebtoken';
-import pool from '../config/basisData.js';
+import { withRead } from '../config/basisData.js';
 
-/**
- * Verifies JWT Bearer token and attaches req.user = { id, store_id, email, name, role }.
- * Ensures every subsequent controller scopes queries by req.user.store_id.
- */
-export async function authenticateToken(req, res, next) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({
-      success: false,
-      message: 'Akses ditolak. Token autentikasi tidak ditemukan.',
-    });
-  }
+const JWT_SECRET = process.env.JWT_SECRET || 'bumi_hade_secret_key_2026';
 
-  const token = authHeader.slice(7).trim();
-  if (!token) {
-    return res.status(401).json({
-      success: false,
-      message: 'Akses ditolak. Token autentikasi tidak ditemukan.',
-    });
-  }
+export function signToken(user) {
+  return jwt.sign(
+    {
+      id: user.id,
+      username: user.username,
+      role: user.role,
+    },
+    JWT_SECRET,
+    { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+  );
+}
 
+export function sanitizeUser(u) {
+  if (!u) return null;
+  const { password_hash: _pw, ...rest } = u;
+  return {
+    ...rest,
+    izin_modul: Array.isArray(rest.izin_modul) ? rest.izin_modul : [],
+    status_aktif: Boolean(rest.status_aktif),
+  };
+}
+
+export async function authenticate(req, res, next) {
   try {
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET || 'kasus_dev_jwt_secret_fallback'
-    );
-
-    const [rows] = await pool.query(
-      'SELECT id, id_toko AS store_id, nama AS name, email, peran AS role, aktif AS is_active FROM pengguna WHERE id = ? AND id_toko = ? LIMIT 1',
-      [decoded.id, decoded.store_id]
-    );
-
-    if (!rows.length || !rows[0].is_active) {
-      return res.status(401).json({
-        success: false,
-        message: 'Akun tidak ditemukan atau telah dinonaktifkan.',
-      });
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!token) {
+      return res.status(401).json({ success: false, message: 'Token autentikasi tidak ditemukan.' });
     }
 
-    req.user = {
-      id: rows[0].id,
-      store_id: rows[0].store_id,
-      name: rows[0].name,
-      email: rows[0].email,
-      role: rows[0].role,
-    };
+    const decoded = jwt.verify(token, JWT_SECRET);
+    const user = await withRead((tx) => tx.getById('users', decoded.id));
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Akun pengguna tidak ditemukan.' });
+    }
+    if (!user.status_aktif) {
+      return res.status(403).json({ success: false, message: 'Akun Anda sedang dinonaktifkan oleh Admin.' });
+    }
 
+    req.user = sanitizeUser(user);
     return next();
-  } catch (error) {
-    return res.status(401).json({
-      success: false,
-      message:
-        error.name === 'TokenExpiredError'
-          ? 'Sesi Anda telah berakhir. Silakan masuk kembali.'
-          : 'Token autentikasi tidak valid.',
-    });
+  } catch (err) {
+    return res.status(401).json({ success: false, message: 'Sesi login tidak valid atau telah kedaluwarsa.' });
   }
 }
 
-/**
- * Role-based access control middleware (e.g., requireRole('owner')).
- */
-export function requireRole(...allowedRoles) {
+export function requireAdmin(req, res, next) {
+  if (req.user?.role !== 'ADMIN') {
+    return res.status(403).json({ success: false, message: 'Akses ditolak. Hanya ADMIN utama yang diizinkan.' });
+  }
+  return next();
+}
+
+export function requireModule(...allowedModules) {
   return (req, res, next) => {
-    if (!req.user || !allowedRoles.includes(req.user.role)) {
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: 'Belum terautentikasi.' });
+    }
+    if (req.user.role === 'ADMIN') {
+      return next();
+    }
+    const userModules = Array.isArray(req.user.izin_modul) ? req.user.izin_modul : [];
+    const hasAccess = allowedModules.some((m) => userModules.includes(m));
+    if (!hasAccess) {
       return res.status(403).json({
         success: false,
-        message: 'Akses dibatasi. Fitur ini hanya tersedia untuk Owner toko.',
+        message: `Anda tidak memiliki izin akses untuk modul: ${allowedModules.join(' / ')}.`,
       });
     }
     return next();
