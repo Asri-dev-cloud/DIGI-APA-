@@ -25,6 +25,9 @@ import {
   ExternalLink,
   ChevronRight,
   ChevronDown,
+  Plus,
+  ArrowDownLeft,
+  ArrowUpRight,
 } from 'lucide-react';
 import { useAuth } from '../context/KonteksAutentikasi';
 
@@ -33,6 +36,7 @@ export default function KerangkaAplikasi() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [quickKasOpen, setQuickKasOpen] = useState(false);
 
   const dropdownGroups = [
     {
@@ -277,7 +281,7 @@ export default function KerangkaAplikasi() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex no-print">
+        <div className="fixed inset-0 z-[60] lg:hidden flex no-print">
           <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" onClick={() => setMobileOpen(false)} />
           <div className="relative w-72 max-w-[85vw] h-full shadow-2xl z-10">
             <SidebarContent />
@@ -289,14 +293,8 @@ export default function KerangkaAplikasi() {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Mobile Topbar */}
         <header className="lg:hidden sticky top-0 z-30 bg-white border-b border-[#E2E6D8] px-4 py-3 flex items-center justify-between no-print">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setMobileOpen(true)}
-              className="p-2 rounded-xl bg-[#FAF7E8] text-[#0F4C36] border border-[#D6DFC8]"
-              aria-label="Buka menu"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+          <div className="flex items-center gap-2.5">
+            <img src="/bh%201.png" alt="SakuBumi" className="w-8 h-8 object-contain shrink-0" />
             <div>
               <p className="font-extrabold text-sm text-[#0F4C36]">
                 Saku<span className="text-[#F06418]">Bumi</span>
@@ -309,10 +307,143 @@ export default function KerangkaAplikasi() {
           </span>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 max-w-7xl w-full mx-auto">
           <Outlet />
         </main>
       </div>
+
+      {/* Quick Action Backdrop for Mobile Center '+' */}
+      {quickKasOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/25 backdrop-blur-[1px] lg:hidden no-print"
+          onClick={() => setQuickKasOpen(false)}
+        />
+      )}
+
+      {/* Mobile Center-Action Bottom Navigation (Admin & Pendamping) */}
+      {!mobileOpen && (
+      <nav
+        aria-label="Navigasi cepat mobile"
+        className="fixed bottom-3 inset-x-3 z-50 lg:hidden no-print"
+      >
+        {/* Popup Kas Masuk / Keluar */}
+        {quickKasOpen && (
+          <div className="mb-4 flex items-center justify-center gap-2.5">
+            {hasModule('KAS') ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickKasOpen(false);
+                    navigate('/kas/transaksi?catat=MASUK');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0F4C36] text-white text-xs font-extrabold shadow-lg border border-white/15"
+                >
+                  <ArrowDownLeft className="w-4 h-4 text-[#A3D929]" />
+                  <span>Kas Masuk</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickKasOpen(false);
+                    navigate('/kas/transaksi?catat=KELUAR');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#F06418] text-white text-xs font-extrabold shadow-lg border border-white/15"
+                >
+                  <ArrowUpRight className="w-4 h-4" />
+                  <span>Kas Keluar</span>
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickKasOpen(false);
+                  navigate(hasModule('BANK_SAMPAH') ? '/bank-sampah/setoran' : '/pos/kasir');
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0F4C36] text-white text-xs font-extrabold shadow-lg"
+              >
+                <Plus className="w-4 h-4 text-[#A3D929]" />
+                <span>{hasModule('BANK_SAMPAH') ? 'Catat Setoran Sampah' : 'Buka Kasir POS'}</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="relative bg-white/95 backdrop-blur-md border border-[#D6DFC8] rounded-[24px] shadow-[0_12px_32px_-6px_rgba(15,76,54,0.22)] h-16 px-1 grid grid-cols-5 items-center">
+          {/* 1. Beranda */}
+          <NavLink
+            to="/dashboard"
+            onClick={() => setQuickKasOpen(false)}
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold transition-colors ${
+                isActive ? 'text-[#F06418]' : 'text-[#436152]'
+              }`
+            }
+          >
+            <LayoutDashboard className="w-5 h-5" />
+            <span>Beranda</span>
+          </NavLink>
+
+          {/* 2. Pencatatan Pesanan */}
+          <NavLink
+            to={hasModule('KAS') ? '/kas/pesanan' : '/bank-sampah/setoran'}
+            onClick={() => setQuickKasOpen(false)}
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold transition-colors ${
+                isActive ? 'text-[#F06418]' : 'text-[#436152]'
+              }`
+            }
+          >
+            <ClipboardList className="w-5 h-5" />
+            <span>{hasModule('KAS') ? 'Pesanan' : 'Setoran'}</span>
+          </NavLink>
+
+          {/* 3. Center '+' Action (Input Kas Masuk & Keluar) */}
+          <div className="flex flex-col items-center justify-center -mt-7">
+            <button
+              type="button"
+              onClick={() => setQuickKasOpen((prev) => !prev)}
+              aria-label="Input Kas Masuk atau Keluar"
+              className={`w-14 h-14 rounded-full flex items-center justify-center text-white shadow-[0_8px_20px_rgba(240,100,24,0.45)] ring-4 ring-[#FAF7E8] transition-transform ${
+                quickKasOpen ? 'bg-[#0F4C36] rotate-45' : 'bg-[#F06418]'
+              }`}
+            >
+              <Plus className="w-6 h-6" strokeWidth={2.75} />
+            </button>
+          </div>
+
+          {/* 4. Kasir Penjualan */}
+          <NavLink
+            to={hasModule('POS') ? '/pos/kasir' : '/bank-sampah/penarikan'}
+            onClick={() => setQuickKasOpen(false)}
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold transition-colors ${
+                isActive ? 'text-[#F06418]' : 'text-[#436152]'
+              }`
+            }
+          >
+            <ShoppingCart className="w-5 h-5" />
+            <span>{hasModule('POS') ? 'Kasir' : 'Penarikan'}</span>
+          </NavLink>
+
+          {/* 5. Menu Hamburger */}
+          <button
+            type="button"
+            onClick={() => {
+              setQuickKasOpen(false);
+              setMobileOpen(true);
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold transition-colors ${
+              mobileOpen ? 'text-[#F06418]' : 'text-[#436152]'
+            }`}
+          >
+            <Menu className="w-5 h-5" />
+            <span>Menu</span>
+          </button>
+        </div>
+      </nav>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Plus, Search, ArrowUpRight, ArrowDownRight, ArrowLeftRight } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
@@ -13,6 +14,7 @@ const KATEGORI_SUGGESTIONS = [
 ];
 
 export default function HalamanKasTransaksi() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [rows, setRows] = useState([]);
   const [akun, setAkun] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -27,6 +29,15 @@ export default function HalamanKasTransaksi() {
     nominal: '',
     keterangan: '',
   });
+
+  useEffect(() => {
+    const catat = String(searchParams.get('catat') || '').toUpperCase();
+    if (catat === 'MASUK' || catat === 'KELUAR') {
+      setForm((prev) => ({ ...prev, jenis: catat, tanggal: todayYmd() }));
+      setShowModal(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const loadData = async () => {
     setLoading(true);

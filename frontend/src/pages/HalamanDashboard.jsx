@@ -18,6 +18,7 @@ import {
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage } from '../lib/klienApi';
 import { useAuth } from '../context/KonteksAutentikasi';
+import patternGinkgoHijau from '../assets/pattern-ginkgo-hijau.jpg';
 
 export default function HalamanDashboard() {
   const { user, hasModule } = useAuth();
@@ -86,8 +87,14 @@ export default function HalamanDashboard() {
       {/* Hero Section: Lime Saldo Card + Right Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Lime Saldo Card */}
-        <div className="lg:col-span-7 bg-gradient-to-br from-[#A3D929] via-[#9CD322] to-[#8BC518] text-[#0F4C36] rounded-3xl p-6 shadow-sm flex flex-col justify-between relative overflow-hidden">
-          <div className="flex items-start justify-between gap-3">
+        <div className="lg:col-span-7 bg-[#A3D929] text-[#0F4C36] rounded-3xl p-6 shadow-sm flex flex-col justify-between relative overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-55"
+            style={{ backgroundImage: `url(${patternGinkgoHijau})` }}
+          />
+
+          <div className="relative z-10 flex items-start justify-between gap-3">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F4C36]/80">Total Saldo Aktif</p>
               <p className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">
@@ -105,7 +112,7 @@ export default function HalamanDashboard() {
             )}
           </div>
 
-          <div className="my-5 space-y-1.5">
+          <div className="relative z-10 my-5 space-y-1.5">
             <div className="flex items-center justify-between text-[11px] font-bold">
               <span>Rasio Arus Kas Bulan Ini</span>
               <span>{pctMasuk}% Masuk • {pctKeluar}% Keluar</span>
@@ -116,7 +123,7 @@ export default function HalamanDashboard() {
           </div>
 
           {/* 4 Quick Action Circles */}
-          <div className="grid grid-cols-4 gap-2 pt-1">
+          <div className="relative z-10 grid grid-cols-4 gap-2 pt-1">
             <Link to={hasModule('KAS') ? '/kas/pesanan' : '/dashboard'} className="flex flex-col items-center gap-1.5 group">
               <div className="w-11 h-11 rounded-full bg-[#0F4C36] text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
                 <ClipboardList className="w-5 h-5" />
@@ -145,35 +152,35 @@ export default function HalamanDashboard() {
         </div>
 
         {/* Right Summary Column */}
-        <div className="lg:col-span-5 flex flex-col justify-between gap-3">
-          <div className="bg-white rounded-2xl border border-[#E2E6D8] p-4 space-y-3 flex-1 flex flex-col justify-center">
-            <div className="flex items-center justify-between">
+        <div className="lg:col-span-5 flex flex-col justify-between gap-4">
+          <div className="divide-y divide-[#D6DFC8] flex-1 flex flex-col justify-center">
+            <div className="py-2.5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-full bg-emerald-100/80 text-emerald-700 flex items-center justify-center">
                   <TrendingUp className="w-4 h-4" />
                 </div>
                 <div>
                   <p className="text-xs font-bold text-[#151719]">Pemasukan</p>
-                  <p className="text-[11px] text-slate-400">Bulan Ini</p>
+                  <p className="text-[11px] text-[#577364]">Bulan Ini</p>
                 </div>
               </div>
               <p className="text-base font-extrabold text-[#151719]">{formatRupiah(masuk)}</p>
             </div>
 
-            <div className="flex items-center justify-between">
+            <div className="py-2.5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-full bg-rose-100/80 text-rose-600 flex items-center justify-center">
                   <TrendingDown className="w-4 h-4" />
                 </div>
                 <div>
                   <p className="text-xs font-bold text-[#151719]">Pengeluaran</p>
-                  <p className="text-[11px] text-slate-400">Bulan Ini</p>
+                  <p className="text-[11px] text-[#577364]">Bulan Ini</p>
                 </div>
               </div>
               <p className="text-base font-extrabold text-rose-600">{formatRupiah(keluar)}</p>
             </div>
 
-            <div className="pt-2 border-t border-[#EEF1E6] flex items-center justify-between">
+            <div className="py-2.5 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${surplus >= 0 ? 'bg-[#EBF5D6] text-[#0F4C36]' : 'bg-rose-100 text-rose-700'}`}>
                   {surplus >= 0 ? 'Surplus' : 'Defisit'}
@@ -233,11 +240,10 @@ export default function HalamanDashboard() {
           <button
             key={t.key}
             onClick={() => setActiveTab(t.key)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
-              activeTab === t.key
-                ? 'bg-[#A3D929] text-[#0F4C36] shadow-xs'
-                : 'bg-white border border-[#E2E6D8] text-[#436152] hover:bg-[#FAF7E8]'
-            }`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${activeTab === t.key
+              ? 'bg-[#A3D929] text-[#0F4C36] shadow-xs'
+              : 'bg-white border border-[#E2E6D8] text-[#436152] hover:bg-[#FAF7E8]'
+              }`}
           >
             {t.label}
           </button>
@@ -294,13 +300,12 @@ export default function HalamanDashboard() {
                 <div key={t.id} className="py-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                        t.jenis === 'MASUK'
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : t.jenis === 'KELUAR'
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${t.jenis === 'MASUK'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : t.jenis === 'KELUAR'
                           ? 'bg-rose-100 text-rose-700'
                           : 'bg-sky-100 text-sky-700'
-                      }`}
+                        }`}
                     >
                       {t.jenis === 'MASUK' ? (
                         <ArrowUpRight className="w-4 h-4" />

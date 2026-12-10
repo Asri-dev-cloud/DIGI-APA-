@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ClipboardList,
+  Home,
   LogOut,
   Minus,
   Plus,
@@ -214,7 +215,7 @@ export default function HalamanPortalWarga() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-24 sm:py-8 sm:pb-8 space-y-6">
         {/* Welcome & Tabs */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -630,6 +631,83 @@ export default function HalamanPortalWarga() {
           </div>
         )}
       </main>
+
+      {/* Mobile Center-Action Bottom Navigation (Warga) */}
+      <nav
+        aria-label="Navigasi cepat warga"
+        className="fixed bottom-3 inset-x-3 z-50 sm:hidden"
+      >
+        <div className="relative bg-white/95 backdrop-blur-md border border-[#D6DFC8] rounded-[24px] shadow-[0_12px_32px_-6px_rgba(15,76,54,0.22)] h-16 px-1 grid grid-cols-5 items-center">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('tabungan');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold transition-colors ${
+              activeTab === 'tabungan' ? 'text-[#F06418]' : 'text-[#436152]'
+            }`}
+          >
+            <Wallet className="w-5 h-5" />
+            <span>Tabungan</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('belanja');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold transition-colors ${
+              activeTab === 'belanja' ? 'text-[#F06418]' : 'text-[#436152]'
+            }`}
+          >
+            <ShoppingBag className="w-5 h-5" />
+            <span>Belanja</span>
+          </button>
+
+          <div className="flex flex-col items-center justify-center -mt-7">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('belanja');
+                window.scrollTo({ top: cartItems.length > 0 ? document.body.scrollHeight : 0, behavior: 'smooth' });
+              }}
+              aria-label="Pesan Hasil Panen"
+              className="relative w-14 h-14 rounded-full bg-[#F06418] text-white flex items-center justify-center shadow-[0_8px_20px_rgba(240,100,24,0.45)] ring-4 ring-[#FAF7E8] active:scale-95 transition-transform"
+            >
+              <Plus className="w-6 h-6" strokeWidth={2.75} />
+              {cartItems.length > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#0F4C36] text-[#A3D929] text-[10px] font-extrabold flex items-center justify-center border-2 border-[#FAF7E8]">
+                  {cartItems.length}
+                </span>
+              )}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('pesanan');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold transition-colors ${
+              activeTab === 'pesanan' ? 'text-[#F06418]' : 'text-[#436152]'
+            }`}
+          >
+            <ClipboardList className="w-5 h-5" />
+            <span>Pesanan</span>
+          </button>
+
+          <Link
+            to="/home"
+            className="flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold text-[#436152] hover:text-[#F06418] transition-colors"
+          >
+            <Home className="w-5 h-5" />
+            <span>Beranda</span>
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }
