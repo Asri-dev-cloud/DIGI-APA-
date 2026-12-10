@@ -125,25 +125,22 @@ export default function KerangkaAplikasi() {
   const SidebarContent = () => (
     <div className="flex flex-col h-full bg-white border-r border-[#E2E6D8] text-[#151719]">
       {/* Brand */}
-      <div className="px-4 py-4 border-b border-[#EEF1E6] flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#FAF7E8] border border-[#D6DFC8] p-1 flex items-center justify-center overflow-hidden shrink-0">
-            <img src="/bh%201.png" alt="Bumi Hade" className="w-full h-full object-contain" />
-          </div>
-          <div className="min-w-0">
-            <p className="font-extrabold text-sm tracking-tight text-[#0F4C36] leading-tight truncate">BUMI HADE</p>
-            <span className="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-[#EBF5D6] text-[#0F4C36] text-[10px] font-extrabold tracking-wide uppercase">
-              Manajemen Terpadu
-            </span>
-          </div>
-        </div>
+      <div className="relative px-4 py-6 border-b border-[#EEF1E6] flex flex-col items-center text-center">
         <button
           onClick={() => setMobileOpen(false)}
-          className="lg:hidden p-1.5 rounded-lg text-[#436152] hover:bg-[#FAF7E8]"
+          className="lg:hidden absolute top-3 right-3 p-1.5 rounded-lg text-[#436152] hover:bg-[#FAF7E8]"
           aria-label="Tutup menu"
         >
           <X className="w-5 h-5" />
         </button>
+
+        <img src="/bh%201.png" alt="SakuBumi" className="w-20 h-20 object-contain shrink-0" />
+        <p className="mt-2.5 font-display font-extrabold text-lg tracking-tight text-[#0F4C36] leading-tight">
+          Saku<span className="text-[#F06418]">Bumi</span>
+        </p>
+        <p className="mt-0.5 text-[10px] font-extrabold uppercase tracking-widest text-[#577364]">
+          Bumi Hade RW 11
+        </p>
       </div>
 
       {/* Navigation */}
@@ -301,7 +298,9 @@ export default function KerangkaAplikasi() {
               <Menu className="w-5 h-5" />
             </button>
             <div>
-              <p className="font-extrabold text-sm text-[#0F4C36]">BUMI HADE</p>
+              <p className="font-extrabold text-sm text-[#0F4C36]">
+                Saku<span className="text-[#F06418]">Bumi</span>
+              </p>
               <p className="text-[11px] text-[#436152]">{user?.nama}</p>
             </div>
           </div>

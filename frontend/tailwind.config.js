@@ -32,6 +32,7 @@ export default {
       fontFamily: {
         editorial: ['"Syne"', '"Plus Jakarta Sans"', 'sans-serif'],
         serifItalic: ['"Instrument Serif"', 'Georgia', 'serif'],
+        signature: ['"Yellowtail"', 'cursive'],
         display: ['"Plus Jakarta Sans"', '"Inter"', 'system-ui', 'sans-serif'],
         sans: ['"Plus Jakarta Sans"', '"Inter"', 'system-ui', 'sans-serif'],
       },

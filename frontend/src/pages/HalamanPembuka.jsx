@@ -304,11 +304,11 @@ export default function SplashScreenPage({ onFinish }) {
           </svg>
         </div>
 
-        {/* Clean Wordmark Directly Under the Circular Frame: Bumi Hade RW 11 */}
+        {/* Clean Wordmark Directly Under the Circular Frame: SakuBumi */}
         <div className="mt-4 sm:mt-5 flex flex-col items-center text-center">
           <div className="flex items-center gap-2">
             <span className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F4C36]">
-              Bumi <span className="text-[#F06418]">Hade</span> RW 11
+              Saku<span className="text-[#F06418]">Bumi</span>
             </span>
             <span className="h-1.5 w-1.5 rounded-full bg-[#A3D929]" />
           </div>

@@ -350,10 +350,10 @@ export default function KolaseTokoUmkm({ className = '' }) {
               fill="#0F4C36"
               fontFamily="Plus Jakarta Sans, sans-serif"
               fontWeight="800"
-              fontSize="24"
-              letterSpacing="2.8"
+              fontSize="20"
+              letterSpacing="2"
             >
-              UMKM
+              BUMI HADE
             </text>
             <text
               x="300"
@@ -362,10 +362,10 @@ export default function KolaseTokoUmkm({ className = '' }) {
               fill="#F06418"
               fontFamily="Plus Jakarta Sans, sans-serif"
               fontWeight="700"
-              fontSize="9.5"
-              letterSpacing="2.8"
+              fontSize="6.3"
+              letterSpacing="0.7"
             >
-              USAHA LOKAL
+              BURUAN SAE • BANK SAMPAH • RUMAH MAGGOT
             </text>
 
             {/* Signboard corner washi tape & top brass pushpin */}

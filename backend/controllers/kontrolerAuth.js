@@ -43,11 +43,15 @@ export async function login(req, res) {
 
 export async function register(req, res) {
   try {
-    const { storeName, nama, email, password } = req.body;
+    const { storeName, nama, email, password, no_hp = '', alamat_blok = '', kode_warga = '' } = req.body;
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanNama = String(nama || storeName || '').trim();
+    const cleanHp = String(no_hp || '').trim();
+    const cleanAlamat = String(alamat_blok || '').trim();
+    const cleanKodeWarga = String(kode_warga || '').trim().toUpperCase();
+
     if (!cleanNama || !cleanEmail || !password || String(password).length < 6) {
-      throw new HttpError(400, 'Nama, email, dan kata sandi (minimal 6 karakter) wajib diisi.');
+      throw new HttpError(400, 'Nama lengkap, email, dan kata sandi (minimal 6 karakter) wajib diisi.');
     }
 
     const created = await withTransaction(async (tx) => {
@@ -56,11 +60,46 @@ export async function register(req, res) {
         throw new HttpError(400, 'Email sudah terdaftar.');
       }
 
-      let baseUsername = cleanEmail.split('@')[0].replace(/[^a-z0-9_]/gi, '').toLowerCase() || 'user';
+      let baseUsername = cleanEmail.split('@')[0].replace(/[^a-z0-9_]/gi, '').toLowerCase() || 'warga';
       let username = baseUsername;
       let suffix = 1;
       while (existing.some((u) => String(u.username).toLowerCase() === username)) {
         username = `${baseUsername}${suffix++}`;
+      }
+
+      const isFirstUser = existing.length === 0;
+      let resolvedWargaId = null;
+
+      if (!isFirstUser) {
+        const wargaList = await tx.getAll('warga');
+        if (cleanKodeWarga) {
+          const foundWarga = wargaList.find(
+            (w) => String(w.kode_warga || '').toUpperCase() === cleanKodeWarga
+          );
+          if (!foundWarga) {
+            throw new HttpError(404, `Kode Warga ${cleanKodeWarga} tidak ditemukan. Kosongkan jika Anda warga baru.`);
+          }
+          if (existing.some((u) => Number(u.warga_id) === Number(foundWarga.id))) {
+            throw new HttpError(400, `Kode Warga ${cleanKodeWarga} sudah terhubung dengan akun lain.`);
+          }
+          resolvedWargaId = foundWarga.id;
+        } else {
+          let maxSeq = 0;
+          for (const w of wargaList) {
+            const m = String(w.kode_warga || '').match(/^BH-(\d+)$/i);
+            if (m) maxSeq = Math.max(maxSeq, parseInt(m[1], 10));
+          }
+          const nextKode = `BH-${String(maxSeq + 1).padStart(3, '0')}`;
+          const newWarga = await tx.insert('warga', {
+            kode_warga: nextKode,
+            nama_warga: cleanNama,
+            alamat_blok: cleanAlamat,
+            no_hp: cleanHp,
+            saldo_bank_sampah: 0,
+            status_aktif: true,
+          });
+          resolvedWargaId = newWarga.id;
+        }
       }
 
       const password_hash = await bcrypt.hash(String(password), 10);
@@ -69,9 +108,10 @@ export async function register(req, res) {
         username,
         email: cleanEmail,
         password_hash,
-        no_hp: '',
-        role: existing.length === 0 ? 'ADMIN' : 'PENDAMPING_ADMIN',
-        izin_modul: existing.length === 0 ? ['KAS', 'POS', 'BANK_SAMPAH'] : ['POS', 'BANK_SAMPAH'],
+        no_hp: cleanHp,
+        role: isFirstUser ? 'ADMIN' : 'WARGA',
+        warga_id: resolvedWargaId,
+        izin_modul: isFirstUser ? ['KAS', 'POS', 'BANK_SAMPAH'] : [],
         status_aktif: true,
       });
     });
@@ -81,7 +121,7 @@ export async function register(req, res) {
       success: true,
       token,
       user: sanitizeUser(created),
-      message: 'Akun berhasil dibuat!',
+      message: created.role === 'WARGA' ? 'Akun warga SakuBumi berhasil dibuat!' : 'Akun admin berhasil dibuat!',
     });
   } catch (err) {
     return handleControllerError(res, err, 'Gagal mendaftarkan akun.');

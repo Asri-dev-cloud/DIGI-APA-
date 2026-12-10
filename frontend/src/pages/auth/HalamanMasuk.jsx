@@ -57,7 +57,8 @@ export default function SignInPage() {
       const isAuthPath =
         fromPath &&
         ['/login', '/register', '/forgot-password', '/', '/splash'].includes(fromPath);
-      const targetPath = fromPath && !isAuthPath ? fromPath : '/dashboard';
+      const defaultTarget = data.user.role === 'WARGA' ? '/portal-warga' : '/dashboard';
+      const targetPath = fromPath && !isAuthPath ? fromPath : defaultTarget;
       navigate(targetPath, { replace: true });
     } catch (error) {
       toast.error(getApiErrorMessage(error, error?.message || 'Email atau kata sandi salah.'));

@@ -10,7 +10,7 @@ const SignUpPage = lazy(() => import('./pages/auth/HalamanDaftar'));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/HalamanLupaSandi'));
 const LandingPage = lazy(() => import('./pages/HalamanUtama'));
 const SplashScreenPage = lazy(() => import('./pages/HalamanPembuka'));
-const HalamanCekTabunganPublik = lazy(() => import('./pages/HalamanCekTabunganPublik'));
+const HalamanPortalWarga = lazy(() => import('./pages/HalamanPortalWarga'));
 const HalamanDashboard = lazy(() => import('./pages/HalamanDashboard'));
 
 const HalamanKasTransaksi = lazy(() => import('./pages/kas/HalamanKasTransaksi'));
@@ -52,9 +52,19 @@ function ProtectedRoute({ children }) {
 }
 
 function GuestOnlyRoute({ children }) {
-  const { isAuthenticated, isCheckingAuth } = useAuth();
+  const { isAuthenticated, isCheckingAuth, user } = useAuth();
   if (isCheckingAuth) return <RouteLoader />;
-  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
+  if (isAuthenticated) {
+    return <Navigate to={user?.role === 'WARGA' ? '/portal-warga' : '/dashboard'} replace />;
+  }
+  return children;
+}
+
+function StaffOnlyRoute({ children }) {
+  const { isAuthenticated, isCheckingAuth, user } = useAuth();
+  if (isCheckingAuth) return <RouteLoader />;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (user?.role === 'WARGA') return <Navigate to="/portal-warga" replace />;
   return children;
 }
 
@@ -87,7 +97,15 @@ export default function App() {
             <Route path="/" element={<SplashScreenPage />} />
             <Route path="/splash" element={<SplashScreenPage />} />
             <Route path="/home" element={<LandingPage />} />
-            <Route path="/cek-tabungan" element={<HalamanCekTabunganPublik />} />
+            <Route path="/cek-tabungan" element={<Navigate to="/portal-warga" replace />} />
+            <Route
+              path="/portal-warga"
+              element={
+                <ProtectedRoute>
+                  <HalamanPortalWarga />
+                </ProtectedRoute>
+              }
+            />
             <Route
               element={
                 <GuestOnlyRoute>
@@ -100,12 +118,12 @@ export default function App() {
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             </Route>
 
-            {/* Protected App Shell */}
+            {/* Protected App Shell (Pengurus & Admin) */}
             <Route
               element={
-                <ProtectedRoute>
+                <StaffOnlyRoute>
                   <KerangkaAplikasi />
-                </ProtectedRoute>
+                </StaffOnlyRoute>
               }
             >
               <Route path="/dashboard" element={<HalamanDashboard />} />

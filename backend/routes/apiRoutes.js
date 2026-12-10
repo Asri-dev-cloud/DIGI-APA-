@@ -37,7 +37,6 @@ import {
 } from '../controllers/kontrolerKas.js';
 import { checkoutPos, createProduk, listPenjualan, listProduk, updateProduk } from '../controllers/kontrolerPos.js';
 import {
-  cekTabunganPublik,
   createJualPengepul,
   createKategoriSampah,
   createPenarikan,
@@ -48,13 +47,18 @@ import {
   listSetoran,
   updateKategoriSampah,
 } from '../controllers/kontrolerBankSampah.js';
+import {
+  createPesananWarga,
+  getTabunganPribadi,
+  listPesananWarga,
+  listProdukWarga,
+} from '../controllers/kontrolerPortalWarga.js';
 
 const router = Router();
 
 // === PUBLIK ===
 router.post('/auth/login', login);
 router.post('/auth/register', register);
-router.post('/public/cek-tabungan', cekTabunganPublik);
 router.get('/public/harga-sampah', (req, res, next) => {
   req.query.aktif = 'true';
   return listKategoriSampah(req, res, next);
@@ -65,22 +69,29 @@ router.use(authenticate);
 
 router.get('/auth/me', getMe);
 router.put('/auth/password', updatePassword);
-router.get('/dashboard', getDashboardSummary);
+
+// Portal Pribadi Warga (Read Tabungan Sendiri & Belanja/Pesan Panen)
+router.get('/warga-portal/tabungan', getTabunganPribadi);
+router.get('/warga-portal/produk', listProdukWarga);
+router.get('/warga-portal/pesanan', listPesananWarga);
+router.post('/warga-portal/pesanan', createPesananWarga);
+
+router.get('/dashboard', requireModule('KAS', 'POS', 'BANK_SAMPAH'), getDashboardSummary);
 
 // Pengguna (Hanya ADMIN utama)
 router.get('/users', requireAdmin, listUsers);
 router.post('/users', requireAdmin, createUser);
 router.put('/users/:id', requireAdmin, updateUser);
 
-// Warga & Kontak
-router.get('/warga', listWarga);
-router.post('/warga', createWarga);
-router.put('/warga/:id', updateWarga);
+// Warga & Kontak (Hanya Pengurus/Admin)
+router.get('/warga', requireModule('BANK_SAMPAH', 'KAS', 'POS'), listWarga);
+router.post('/warga', requireModule('BANK_SAMPAH', 'KAS', 'POS'), createWarga);
+router.put('/warga/:id', requireModule('BANK_SAMPAH', 'KAS', 'POS'), updateWarga);
 
-router.get('/kontak', listKontak);
-router.post('/kontak', createKontak);
-router.put('/kontak/:id', updateKontak);
-router.delete('/kontak/:id', deleteKontak);
+router.get('/kontak', requireModule('KAS', 'POS', 'BANK_SAMPAH'), listKontak);
+router.post('/kontak', requireModule('KAS', 'POS', 'BANK_SAMPAH'), createKontak);
+router.put('/kontak/:id', requireModule('KAS', 'POS', 'BANK_SAMPAH'), updateKontak);
+router.delete('/kontak/:id', requireModule('KAS', 'POS', 'BANK_SAMPAH'), deleteKontak);
 
 // Kas & Keuangan
 router.get('/kas/akun', requireModule('KAS', 'POS', 'BANK_SAMPAH'), listAkun);

@@ -21,7 +21,6 @@ import CaraKerjaInfografis from '../components/CaraKerjaInfografis';
 
 const NAV_LINKS = [
   { href: '#tentang', label: 'Tentang Bumi Hade' },
-  { href: '#program', label: 'Program Utama' },
   { href: '#visi-misi', label: 'Visi & Misi' },
   { href: '#cara-kerja', label: 'Cara Kerja' },
 ];
@@ -32,31 +31,7 @@ const FEATURE_STRIP = [
   'Rumah Maggot',
   'POS Hasil Panen',
   'Manajemen Kas & Pesanan',
-  'Portal Cek Tabungan Warga',
-];
-
-const PROGRAMS = [
-  {
-    title: 'Buruan SAE & POS Panen',
-    image: '/ilustrasi-buruan-sae.png',
-    badge: 'Ketahanan Pangan',
-    description:
-      'Kebun terpadu penghasil sayuran hidroponik, buah, dan perikanan lele segar yang langsung dicatat penjualannya melalui kasir POS Buruan Hade.',
-  },
-  {
-    title: 'Bank Sampah Bumi Hade',
-    image: '/ilustrasi-bank-sampah.png',
-    badge: '33 Kode Resmi',
-    description:
-      'Tabungan murni warga dari penyetoran sampah anorganik terpilah (plastik, kertas, logam, kaca, jelantah, hingga donasi B3) yang transparan dan bisa dicek langsung oleh warga.',
-  },
-  {
-    title: 'Rumah Maggot & Ekonomi Sirkular',
-    image: '/ilustrasi-rumah-maggot.png',
-    badge: 'Pengolahan Organik',
-    description:
-      'Pengolahan sampah organik menjadi pakan bernutrisi untuk budidaya ikan dan ternak Bumi Hade sehingga biaya operasional kebun lebih efisien.',
-  },
+  'Tabungan Pribadi Warga',
 ];
 
 const MISSIONS = [
@@ -93,47 +68,47 @@ const MISSIONS = [
 const STEPS = [
   {
     step: '01',
-    title: 'Kelola Data Warga & Pengurus',
+    title: 'Daftar Akun Warga & Pengurus',
     description:
-      'Admin mendaftarkan warga (kode BH-XXX), kontak relasi, dan mengatur hak akses modul untuk Pendamping Admin.',
+      'Warga Bumi Hade RW 11 dapat mendaftar akun mandiri dengan kode unik BH-XXX, sementara Admin mengatur akses tim pengelola SakuBumi.',
   },
   {
     step: '02',
-    title: 'Atur Dompet & Harga Sampah',
+    title: 'Atur Kas, Produk & Tarif Sampah',
     description:
-      'Siapkan dompet kas bendahara, kasir POS, rekening bank, produk panen, dan 33 kategori harga Bank Sampah.',
+      'Siapkan dompet kas, katalog hasil panen Buruan SAE, serta 33 kategori harga Bank Sampah yang transparan.',
   },
   {
     step: '03',
-    title: 'Catat Panen, Pesanan & Setoran',
+    title: 'Setor Sampah & Belanja Hasil Panen',
     description:
-      'Input penjualan panen di kasir POS, catat pesanan pre-order, atau timbang setoran sampah warga langsung dari lapangan.',
+      'Pengurus menimbang setoran sampah terpilah warga, sementara warga dapat memesan hasil panen langsung melalui Portal Warga dan kasir POS.',
   },
   {
     step: '04',
-    title: 'Pencairan & Penjualan Pengepul',
+    title: 'Jual Pengepul & Cairkan Tabungan',
     description:
-      'Warga dapat mencairkan tabungan Bank Sampah secara resmi dan pengurus mencatat hasil penjualan sampah ke pengepul.',
+      'Pengurus mencatat penjualan sampah ke pengepul secara rapi, dan warga dapat mencairkan saldo tabungannya dengan resmi.',
   },
   {
     step: '05',
-    title: 'Pantau Laporan & Cek Saldo',
+    title: 'Pantau Kas & Tabungan Pribadi',
     description:
-      'Pengurus memantau arus kas & laba rugi real-time, sementara warga dapat mengecek saldo tabungan secara mandiri.',
+      'Pengurus memantau laporan kas dan laba rugi real-time, sementara warga memantau saldo tabungan pribadi serta status pesanannya setelah login.',
   },
 ];
 
 function BrandMark() {
   return (
-    <div className="w-9 h-9 rounded-xl bg-white border border-[#D6DFC8] p-1 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
-      <img src="/bh%201.png" alt="Bumi Hade" className="w-full h-full object-contain" />
-    </div>
+    <img src="/bh%201.png" alt="SakuBumi" className="w-11 h-11 sm:w-12 sm:h-12 object-contain shrink-0" />
   );
 }
 
 export default function LandingPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const dashboardPath = user?.role === 'WARGA' ? '/portal-warga' : '/dashboard';
+  const dashboardLabel = user?.role === 'WARGA' ? 'Buka Portal Warga' : 'Buka Dashboard';
 
   return (
     <div className="min-h-screen bg-[#FAF7E8] text-[#0F4C36] font-sans overflow-x-hidden">
@@ -144,10 +119,10 @@ export default function LandingPage() {
             <BrandMark />
             <div className="leading-none">
               <span className="font-display text-xl font-extrabold tracking-tight text-[#0F4C36] block">
-                Bumi Hade
+                Saku<span className="text-[#F06418]">Bumi</span>
               </span>
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#6F877A]">
-                Buruan SAE &amp; Bank Sampah
+                Milik Bumi Hade RW 11
               </span>
             </div>
           </a>
@@ -158,18 +133,15 @@ export default function LandingPage() {
                 {item.label}
               </a>
             ))}
-            <Link to="/cek-tabungan" className="text-[#0F4C36] font-bold hover:text-[#F06418] transition-colors">
-              Cek Tabungan Warga
-            </Link>
           </nav>
 
           <div className="hidden md:flex items-center gap-3 shrink-0">
             {isAuthenticated ? (
               <Link
-                to="/dashboard"
+                to={dashboardPath}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0F4C36] hover:bg-[#146346] text-white text-sm font-semibold transition-colors shadow-sm"
               >
-                <span>Buka Dashboard</span>
+                <span>{dashboardLabel}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             ) : (
@@ -215,22 +187,15 @@ export default function LandingPage() {
                   {item.label}
                 </a>
               ))}
-              <Link
-                to="/cek-tabungan"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-xl text-sm font-bold text-[#0F4C36] bg-[#EBF5D6]"
-              >
-                Portal Cek Tabungan Warga
-              </Link>
             </div>
             <div className="pt-2 border-t border-[#D6DFC8] flex flex-col gap-2">
               {isAuthenticated ? (
                 <Link
-                  to="/dashboard"
+                  to={dashboardPath}
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-center px-4 py-2.5 rounded-full bg-[#0F4C36] text-white text-sm font-semibold"
                 >
-                  Buka Dashboard
+                  {dashboardLabel}
                 </Link>
               ) : (
                 <>
@@ -268,46 +233,61 @@ export default function LandingPage() {
               transition={{ duration: 0.45 }}
               className="col-span-12 lg:col-span-6 text-left pb-2 sm:pb-4 lg:pb-12 self-center"
             >
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EBF5D6] text-[#0F4C36] text-xs font-extrabold mb-4">
-                <Sprout className="w-3.5 h-3.5" />
-                Sistem Terpadu Bumi Hade
-              </span>
               <h1 className="font-display text-2xl sm:text-5xl lg:text-[50px] font-extrabold tracking-tight text-[#0F4C36] leading-[1.12]">
-                Semua Urusan Lingkungan Bumi Hade,{' '}
-                <span className="text-[#F06418]">Beres di Sini.</span>
+                Semua{' '}
+                <span className="relative inline-block">
+                  Urusan
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 120 12"
+                    preserveAspectRatio="none"
+                    className="pointer-events-none absolute left-0 -bottom-1 sm:-bottom-1.5 w-full h-2 sm:h-2.5 text-[#A3D929]"
+                  >
+                    <path
+                      d="M2 7 Q 12 2, 22 7 T 42 7 T 62 7 T 82 7 T 102 7 T 118 7"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>{' '}
+                Lingkungan Bumi Hade,{' '}
+                <span className="font-signature font-normal tracking-normal text-[1.18em] text-[#F06418] inline-block">
+                  Beres di Sini.
+                </span>
               </h1>
 
               <p className="mt-3 sm:mt-5 text-xs sm:text-lg text-[#436152] max-w-xl leading-relaxed">
-                <strong>Bumi Hade</strong> menyatukan pencatatan kas &amp; pesanan, kasir penjualan
-                hasil panen Buruan Hade, serta tabungan Bank Sampah warga dalam satu ekosistem
+                <strong>SakuBumi</strong> menyatukan pencatatan kas &amp; pesanan, kasir penjualan
+                hasil panen Buruan Hade, serta tabungan Bank Sampah warga Bumi Hade dalam satu ekosistem
                 digital yang rapi dan terpisah dananya.
               </p>
 
               <div className="mt-5 sm:mt-8 flex flex-row flex-wrap items-center justify-start gap-2.5 sm:gap-3.5">
                 {isAuthenticated ? (
                   <Link
-                    to="/dashboard"
+                    to={dashboardPath}
                     className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#0F4C36] hover:bg-[#146346] text-white font-semibold text-sm sm:text-base transition-all"
                   >
-                    <span>Buka Dashboard</span>
+                    <span>{dashboardLabel}</span>
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                 ) : (
                   <>
                     <Link
                       to="/login"
-                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#A3D929] hover:bg-[#93C91E] text-[#0F4C36] font-extrabold text-sm sm:text-base transition-all shadow-sm"
+                      className="btn-lime-glossy inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#A3D929] text-[#0F4C36] font-extrabold text-sm sm:text-base transition-all"
                     >
-                      <span>Masuk Pengurus</span>
+                      <span>Masuk / Daftar</span>
                       <ArrowRight className="w-4 h-4" />
                     </Link>
-                    <Link
-                      to="/cek-tabungan"
+                    <a
+                      href="#tentang"
                       className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-white hover:bg-[#EFEAD2] text-[#0F4C36] border border-[#D6DFC8] font-bold text-sm sm:text-base transition-all"
                     >
-                      <Recycle className="w-4 h-4" />
-                      <span>Cek Tabungan Warga</span>
-                    </Link>
+                      <span>Ayo Jelajahi</span>
+                    </a>
                   </>
                 )}
               </div>
@@ -363,17 +343,22 @@ export default function LandingPage() {
       {/* Tentang Bumi Hade */}
       <section id="tentang" className="relative py-12 sm:py-24 bg-[#FAF7E8] border-b border-[#D6DFC8] overflow-hidden">
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-12 gap-6 sm:gap-10 lg:gap-14 items-center">
-            <div className="col-span-12 lg:col-span-5 relative flex items-center justify-center py-2 lg:py-0">
-              <div className="pointer-events-none absolute -bottom-2 w-48 sm:w-64 h-5 sm:h-6 rounded-full bg-[#0F4C36]/10 blur-md" />
+          <div className="grid grid-cols-12 gap-4 sm:gap-8 lg:gap-6 items-center">
+            <div className="col-span-12 lg:col-span-4 relative flex items-center justify-center py-4 sm:py-8 lg:py-16">
+              {/* Soft multi-tone gradient glow behind image (no box) */}
+              <div className="pointer-events-none absolute w-64 h-64 sm:w-80 sm:h-80 lg:w-[420px] lg:h-[420px] rounded-full bg-gradient-to-tr from-[#A3D929]/45 via-[#D6EF9A]/50 to-[#F06418]/35 blur-3xl" />
+              <div className="pointer-events-none absolute -top-2 left-6 w-36 h-36 lg:w-48 lg:h-48 rounded-full bg-[#A3D929]/35 blur-2xl" />
+              <div className="pointer-events-none absolute bottom-2 right-6 w-40 h-40 lg:w-52 lg:h-52 rounded-full bg-[#F06418]/25 blur-2xl" />
+              <div className="pointer-events-none absolute -bottom-1 w-48 sm:w-60 lg:w-72 h-5 lg:h-6 rounded-full bg-[#0F4C36]/15 blur-md" />
+
               <img
                 src="/bh%20pegawai.png"
                 alt="Pengurus Bumi Hade"
-                className="relative z-10 w-full max-w-[260px] sm:max-w-[360px] lg:max-w-[460px] h-auto object-contain select-none"
+                className="relative z-10 w-full max-w-[300px] sm:max-w-[380px] lg:max-w-none scale-110 sm:scale-125 lg:scale-[1.85] h-auto object-contain select-none drop-shadow-[0_20px_32px_rgba(15,76,54,0.18)]"
               />
             </div>
 
-            <div className="col-span-12 lg:col-span-7 space-y-4 sm:space-y-6">
+            <div className="col-span-12 lg:col-span-8 space-y-4 sm:space-y-6">
               <span className="text-xs font-extrabold uppercase tracking-widest text-[#F06418]">
                 Tentang Bumi Hade
               </span>
@@ -409,27 +394,60 @@ export default function LandingPage() {
               </div>
 
               {/* Makna Nama Bumi HADE */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#D6DFC8] space-y-2.5">
-                <p className="font-display text-sm font-extrabold text-[#0F4C36]">
+              <div className="pt-4 sm:pt-5 border-t border-[#D6DFC8] space-y-4">
+                <p className="font-display text-base sm:text-lg font-extrabold text-[#0F4C36] tracking-tight">
                   Makna Nama &ldquo;Bumi HADE&rdquo;
                 </p>
-                <ul className="space-y-1.5 text-xs sm:text-sm text-[#436152]">
-                  <li>
-                    <strong className="text-[#0F4C36]">BUMI (Budaya Memilah):</strong> Menjadikan pemilahan sampah dari rumah sebagai kunci utama pengolahan lingkungan yang efektif.
-                  </li>
-                  <li>
-                    <strong className="text-[#0F4C36]">H — Hijau:</strong> Menghidupkan ruang terbuka dan ketahanan pangan melalui Buruan Sae dan kebun anggur.
-                  </li>
-                  <li>
-                    <strong className="text-[#0F4C36]">A — Asri:</strong> Menciptakan lingkungan pemukiman yang bersih, sehat, dan bebas dari tumpukan maupun asap pembakaran sampah.
-                  </li>
-                  <li>
-                    <strong className="text-[#0F4C36]">D — Damai:</strong> Membangun keharmonisan dan semangat gotong royong antarwarga dalam menjaga rumah bersama.
-                  </li>
-                  <li>
-                    <strong className="text-[#0F4C36]">E — Endah (Indah):</strong> Mewujudkan kawasan yang tertata rapi sekaligus menjadi ruang bermain dan belajar yang nyaman bagi anak-anak.
-                  </li>
-                </ul>
+
+                {/* BUMI lead-in */}
+                <div>
+                  <p className="text-xs sm:text-sm font-extrabold text-[#0F4C36]">
+                    BUMI <span className="font-semibold text-[#F06418]">(Budaya Memilah)</span>
+                  </p>
+                  <p className="mt-0.5 text-xs sm:text-sm text-[#436152] leading-relaxed">
+                    Menjadikan pemilahan sampah dari rumah sebagai kunci utama pengolahan lingkungan yang efektif.
+                  </p>
+                </div>
+
+                {/* H A D E open editorial grid (tanpa kotak) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 pt-1">
+                  {[
+                    {
+                      letter: 'H',
+                      title: 'Hijau',
+                      desc: 'Menghidupkan ruang terbuka dan ketahanan pangan melalui Buruan Sae dan kebun anggur.',
+                    },
+                    {
+                      letter: 'A',
+                      title: 'Asri',
+                      desc: 'Menciptakan lingkungan pemukiman yang bersih, sehat, dan bebas dari tumpukan maupun asap pembakaran sampah.',
+                    },
+                    {
+                      letter: 'D',
+                      title: 'Damai',
+                      desc: 'Membangun keharmonisan dan semangat gotong royong antarwarga dalam menjaga rumah bersama.',
+                    },
+                    {
+                      letter: 'E',
+                      title: 'Endah (Indah)',
+                      desc: 'Mewujudkan kawasan yang tertata rapi sekaligus menjadi ruang bermain dan belajar yang nyaman bagi anak-anak.',
+                    },
+                  ].map((item) => (
+                    <div key={item.letter} className="flex items-start gap-3">
+                      <span className="font-display text-2xl sm:text-[26px] font-extrabold leading-none text-[#F06418] shrink-0 w-5 text-center mt-0.5">
+                        {item.letter}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-display text-xs sm:text-sm font-extrabold text-[#0F4C36]">
+                          {item.title}
+                        </p>
+                        <p className="mt-0.5 text-xs sm:text-[13px] text-[#436152] leading-relaxed">
+                          {item.desc}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               <div className="pt-4 sm:pt-5 border-t border-[#D6DFC8] flex items-center justify-end gap-2.5 sm:gap-3 text-right">
@@ -450,50 +468,11 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Program Utama Bumi Hade: Buruan SAE, Bank Sampah, Rumah Maggot */}
-      <section id="program" className="py-12 sm:py-20 bg-white border-b border-[#D6DFC8]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <span className="text-xs font-extrabold uppercase tracking-widest text-[#F06418]">
-              Unit Kegiatan Warga
-            </span>
-            <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-[#0F4C36] mt-1">
-              3 Program Utama Bumi Hade
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {PROGRAMS.map((prog) => (
-              <div
-                key={prog.title}
-                className="rounded-3xl bg-[#FAF7E8] border border-[#D6DFC8] p-6 flex flex-col justify-between hover:shadow-md transition-shadow"
-              >
-                <div>
-                  <div className="h-48 flex items-center justify-center mb-4 bg-white rounded-2xl p-4 border border-[#E2E6D8]">
-                    <img src={prog.image} alt={prog.title} className="max-h-full w-auto object-contain" />
-                  </div>
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#A3D929] text-[#0F4C36] text-[11px] font-extrabold mb-2">
-                    {prog.badge}
-                  </span>
-                  <h3 className="font-display text-lg font-extrabold text-[#0F4C36] mb-2">{prog.title}</h3>
-                  <p className="text-sm text-[#436152] leading-relaxed">{prog.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Visi & Misi Section */}
       <section id="visi-misi" className="relative py-14 sm:py-24 bg-[#0F4C36] text-white overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
             <div className="lg:col-span-5 space-y-6">
-              <div className="inline-flex items-center gap-2 text-[#A3D929] text-xs font-extrabold uppercase tracking-widest">
-                <span className="w-2 h-2 rounded-full bg-[#F06418]" />
-                <span>4 Pilar Sistem</span>
-              </div>
-
               <h2 className="font-display text-2xl sm:text-4xl font-extrabold leading-tight tracking-tight">
                 Transparansi Lingkungan &amp;{' '}
                 <span className="font-serifItalic italic font-normal text-[#A3D929]">
@@ -557,12 +536,12 @@ export default function LandingPage() {
                 Cara Kerja
               </span>
               <h2 className="font-display text-xl sm:text-4xl font-extrabold text-[#0F4C36] mt-0.5 sm:mt-1">
-                Alur Operasional{' '}
-                <span className="font-serifItalic italic font-normal text-[#F06418]">5 Langkah</span>
+                5 Langkah Kelola{' '}
+                <span className="font-serifItalic italic font-normal text-[#F06418]">SakuBumi</span>
               </h2>
             </div>
             <p className="text-[9px] sm:text-sm font-semibold uppercase tracking-wide text-[#577364] max-w-[140px] sm:max-w-xs text-right">
-              Mudah digunakan pengurus di kebun, gudang bank sampah, maupun posko.
+              Dari pilah sampah di rumah hingga kas &amp; tabungan warga tercatat rapi.
             </p>
           </div>
 
@@ -585,33 +564,33 @@ export default function LandingPage() {
               Pantau Tabungan Warga &amp; Kas Bumi Hade Sekarang
             </h2>
             <p className="mt-2 sm:mt-4 text-[11px] sm:text-base font-medium text-white/90 max-w-2xl">
-              Warga dapat langsung mengecek saldo Bank Sampah dengan Kode Warga, dan pengurus dapat
-              mengelola seluruh transaksi harian dalam satu dashboard.
+              Warga dapat login ke Portal Warga untuk melihat saldo tabungan pribadi dan memesan hasil
+              panen, sementara pengurus mengelola seluruh transaksi harian dalam satu dashboard.
             </p>
 
             <div className="mt-4 sm:mt-8 flex flex-row flex-wrap items-center justify-start gap-2 sm:gap-3.5">
               {isAuthenticated ? (
                 <Link
-                  to="/dashboard"
+                  to={dashboardPath}
                   className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#A3D929] text-[#0F4C36] font-extrabold text-xs sm:text-base transition-all"
                 >
-                  <span>Buka Dashboard Sekarang</span>
+                  <span>{dashboardLabel}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               ) : (
                 <>
                   <Link
-                    to="/cek-tabungan"
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#A3D929] text-[#0F4C36] font-extrabold text-xs sm:text-base transition-all"
+                    to="/register"
+                    className="btn-lime-glossy inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#A3D929] text-[#0F4C36] font-extrabold text-xs sm:text-base transition-all"
                   >
-                    <Recycle className="w-4 h-4" />
-                    <span>Cek Tabungan Warga</span>
+                    <span>Daftar Akun Warga</span>
+                    <ArrowRight className="w-4 h-4" />
                   </Link>
                   <Link
                     to="/login"
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-white/95 hover:bg-white text-[#0F4C36] font-semibold text-xs sm:text-base transition-colors"
                   >
-                    <span>Masuk Pengurus</span>
+                    <span>Masuk Akun</span>
                   </Link>
                 </>
               )}
@@ -620,9 +599,9 @@ export default function LandingPage() {
         </div>
 
         <img
-          src="/nunjuk.png"
+          src="/bh%20nunjuk.png"
           alt="Ilustrasi Bumi Hade"
-          className="pointer-events-none select-none absolute right-1 sm:right-4 lg:right-10 bottom-0 h-[76%] sm:h-[85%] lg:h-[88%] max-h-[190px] sm:max-h-[280px] lg:max-h-[340px] w-auto object-contain object-bottom mix-blend-multiply"
+          className="pointer-events-none select-none absolute right-0 sm:right-4 lg:right-8 bottom-0 h-[88%] sm:h-[95%] lg:h-[100%] max-h-[240px] sm:max-h-[340px] lg:max-h-[430px] w-auto object-contain object-bottom mix-blend-multiply"
         />
       </section>
 
@@ -633,10 +612,12 @@ export default function LandingPage() {
             <div className="col-span-2 space-y-2 sm:space-y-3">
               <div className="flex items-center gap-2 sm:gap-2.5">
                 <BrandMark />
-                <span className="font-display text-base sm:text-xl font-extrabold">Bumi Hade</span>
+                <span className="font-display text-base sm:text-xl font-extrabold text-white">
+                  Saku<span className="text-[#F06418]">Bumi</span>
+                </span>
               </div>
               <p className="text-[10px] sm:text-sm text-white/65 max-w-sm leading-snug sm:leading-relaxed">
-                Sistem Manajemen Terpadu Bumi Hade — Buruan SAE, Bank Sampah, Rumah Maggot, dan
+                Sistem Manajemen Terpadu Milik Bumi Hade RW 11 — Buruan SAE, Bank Sampah, Rumah Maggot, dan
                 Manajemen Kas Warga. Didukung oleh Digitech University.
               </p>
             </div>
@@ -658,18 +639,13 @@ export default function LandingPage() {
               <h4 className="font-bold text-sm text-white mb-3">Akses Cepat</h4>
               <ul className="space-y-2 text-sm text-white/65">
                 <li>
-                  <Link to="/cek-tabungan" className="hover:text-[#A3D929] transition-colors">
-                    Cek Tabungan Warga
-                  </Link>
-                </li>
-                <li>
                   <Link to="/login" className="hover:text-[#A3D929] transition-colors">
-                    Masuk Pengurus
+                    Masuk Akun
                   </Link>
                 </li>
                 <li>
                   <Link to="/register" className="hover:text-[#A3D929] transition-colors">
-                    Daftar Akun
+                    Daftar Akun Warga
                   </Link>
                 </li>
               </ul>
@@ -677,7 +653,7 @@ export default function LandingPage() {
           </div>
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
-            <p>&copy; {new Date().getFullYear()} Bumi Hade — Didukung oleh Digitech University.</p>
+            <p>&copy; {new Date().getFullYear()} SakuBumi — Milik Bumi Hade RW 11. Didukung oleh Digitech University.</p>
             <p>Sistem Manajemen Terpadu Warga &amp; Lingkungan</p>
           </div>
         </div>

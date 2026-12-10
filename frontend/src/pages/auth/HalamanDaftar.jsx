@@ -13,17 +13,20 @@ import { useAuth } from '../../context/KonteksAutentikasi';
 
 const signUpSchema = z
   .object({
-    storeName: z
+    nama: z
       .string()
       .trim()
-      .min(2, 'Nama usaha minimal 2 karakter.')
-      .max(150, 'Nama usaha maksimal 150 karakter.'),
+      .min(2, 'Nama lengkap minimal 2 karakter.')
+      .max(120, 'Nama lengkap maksimal 120 karakter.'),
     email: z
       .string()
       .trim()
       .min(1, 'Email wajib diisi.')
       .email('Format email belum valid.')
       .max(160, 'Email maksimal 160 karakter.'),
+    no_hp: z.string().trim().max(30, 'Nomor HP maksimal 30 karakter.').optional(),
+    alamat_blok: z.string().trim().max(150, 'Alamat/blok maksimal 150 karakter.').optional(),
+    kode_warga: z.string().trim().max(30, 'Kode warga maksimal 30 karakter.').optional(),
     password: z
       .string()
       .min(8, 'Kata sandi minimal 8 karakter.')
@@ -53,8 +56,11 @@ export default function SignUpPage() {
     mode: 'onTouched',
     reValidateMode: 'onChange',
     defaultValues: {
-      storeName: '',
+      nama: '',
       email: '',
+      no_hp: '',
+      alamat_blok: '',
+      kode_warga: '',
       password: '',
       confirmPassword: '',
     },
@@ -69,16 +75,19 @@ export default function SignUpPage() {
     setIsSubmitting(true);
     try {
       const { data } = await api.post('/auth/register', {
-        storeName: values.storeName.trim(),
+        nama: values.nama.trim(),
         email: values.email.trim().toLowerCase(),
+        no_hp: (values.no_hp || '').trim(),
+        alamat_blok: (values.alamat_blok || '').trim(),
+        kode_warga: (values.kode_warga || '').trim().toUpperCase(),
         password: values.password,
       });
       if (!data?.success || !data?.token || !data?.user) {
         throw new Error(data?.message || 'Respons pendaftaran tidak valid.');
       }
       saveSession(data.token, data.user, data.store);
-      toast.success(data.message || 'Akun & toko berhasil dibuat!');
-      navigate('/dashboard', { replace: true });
+      toast.success(data.message || 'Akun warga berhasil dibuat!');
+      navigate(data.user.role === 'WARGA' ? '/portal-warga' : '/dashboard', { replace: true });
     } catch (error) {
       toast.error(getApiErrorMessage(error, error?.message || 'Pendaftaran gagal. Silakan coba lagi.'));
     } finally {
@@ -90,11 +99,36 @@ export default function SignUpPage() {
     <div className="pt-1">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3">
         <FormInput
-          id="signup-store"
-          label="Nama Usaha / UMKM"
-          placeholder="Contoh: Kopi Senja Nusantara"
-          error={errors.storeName?.message}
-          {...register('storeName')}
+          id="signup-nama"
+          label="Nama Lengkap Warga"
+          placeholder="Contoh: Ibu Siti Aminah"
+          error={errors.nama?.message}
+          {...register('nama')}
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <FormInput
+            id="signup-hp"
+            label="No. HP / WhatsApp"
+            placeholder="08xxxxxxxxxx"
+            error={errors.no_hp?.message}
+            {...register('no_hp')}
+          />
+          <FormInput
+            id="signup-blok"
+            label="Alamat / Blok"
+            placeholder="Contoh: Blok A2 No. 10"
+            error={errors.alamat_blok?.message}
+            {...register('alamat_blok')}
+          />
+        </div>
+
+        <FormInput
+          id="signup-kode-warga"
+          label="Kode Warga (Opsional)"
+          placeholder="Contoh: BH-001 (kosongkan jika warga baru)"
+          error={errors.kode_warga?.message}
+          {...register('kode_warga')}
         />
 
         <FormInput
