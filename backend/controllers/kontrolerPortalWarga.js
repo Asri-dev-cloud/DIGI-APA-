@@ -1,5 +1,12 @@
 import { withRead, withTransaction } from '../config/basisData.js';
-import { generateDocNo, handleControllerError, HttpError, todayDate, toNum } from '../utils/helpers.js';
+import {
+  generateDocNo,
+  handleControllerError,
+  HttpError,
+  recordKasTransaction,
+  todayDate,
+  toNum,
+} from '../utils/helpers.js';
 
 export async function getTabunganPribadi(req, res) {
   try {
@@ -53,7 +60,7 @@ export async function getTabunganPribadi(req, res) {
           no_penarikan: p.no_penarikan,
           tanggal: p.tanggal,
           metode: p.metode,
-          nominal: p.nominal,
+          nominal: toNum(p.nominal_tarik ?? p.nominal),
           keterangan: p.keterangan,
         })),
         daftar_harga_sampah: hargaSampah.filter((h) => h.status_aktif),
@@ -63,6 +70,107 @@ export async function getTabunganPribadi(req, res) {
     return res.json({ success: true, data: result });
   } catch (err) {
     return handleControllerError(res, err, 'Gagal memuat tabungan pribadi.');
+  }
+}
+
+export async function tarikDanaWarga(req, res) {
+  try {
+    const wargaId = Number(req.user?.warga_id);
+    if (!wargaId) {
+      throw new HttpError(404, 'Akun Anda belum terhubung dengan data Warga Bank Sampah.');
+    }
+
+    const { nominal: rawNominal, metode = 'Tunai', keterangan = '' } = req.body;
+    const nominal = Math.round(toNum(rawNominal));
+    if (nominal <= 0) {
+      throw new HttpError(400, 'Nominal penarikan harus lebih dari Rp 0.');
+    }
+    if (!['Tunai', 'Transfer'].includes(metode)) {
+      throw new HttpError(400, 'Metode pencairan harus Tunai atau Transfer.');
+    }
+
+    const result = await withTransaction(async (tx) => {
+      const warga = await tx.getById('warga', wargaId);
+      if (!warga) throw new HttpError(404, 'Data warga tidak ditemukan.');
+
+      const saldoSebelum = toNum(warga.saldo_bank_sampah);
+      if (nominal > saldoSebelum) {
+        throw new HttpError(
+          400,
+          `Saldo tabungan tidak mencukupi (tersedia Rp ${saldoSebelum.toLocaleString('id-ID')}).`
+        );
+      }
+
+      const akunList = await tx.getAll('kas_akun');
+      const preferTransfer = metode === 'Transfer';
+      const targetAkun =
+        akunList.find((a) =>
+          preferTransfer
+            ? (a.jenis === 'BANK' || a.jenis === 'EWALLET') && toNum(a.saldo_saat_ini) >= nominal
+            : a.jenis === 'TUNAI' && toNum(a.saldo_saat_ini) >= nominal
+        ) ||
+        akunList.find((a) => toNum(a.saldo_saat_ini) >= nominal) ||
+        null;
+
+      if (!targetAkun) {
+        throw new HttpError(
+          400,
+          'Saldo kas bendahara belum mencukupi untuk pencairan dana ini. Silakan hubungi pengurus.'
+        );
+      }
+
+      const tglStr = todayDate();
+      const no_penarikan = await generateDocNo(tx, 'bs_penarikan', 'no_penarikan', 'TRK', tglStr);
+
+      const penarikan = await tx.insert('bs_penarikan', {
+        no_penarikan,
+        warga_id: warga.id,
+        tanggal: tglStr,
+        metode,
+        nominal_tarik: nominal,
+        akun_kas_id: targetAkun.id,
+        keterangan: String(keterangan || '').trim(),
+        user_id: req.user.id,
+      });
+
+      const saldoSesudah = saldoSebelum - nominal;
+      await tx.updateById('warga', warga.id, { saldo_bank_sampah: saldoSesudah });
+
+      await tx.insert('bs_mutasi_saldo', {
+        warga_id: warga.id,
+        jenis: 'DEBIT',
+        nominal,
+        saldo_sebelum: saldoSebelum,
+        saldo_sesudah: saldoSesudah,
+        referensi_tipe: 'PENARIKAN',
+        referensi_id: penarikan.id,
+        keterangan: `Penarikan Tabungan (${metode}) ${no_penarikan}`,
+        user_id: req.user.id,
+      });
+
+      // Catat sebagai KAS KELUAR di admin (kas_transaksi)
+      await recordKasTransaction(tx, {
+        tanggal: tglStr,
+        jenis: 'KELUAR',
+        akun_id: targetAkun.id,
+        kategori_kas: 'Pencairan Tabungan Warga',
+        sumber_modul: 'BANK_SAMPAH',
+        referensi_id: penarikan.id,
+        nominal,
+        keterangan: `Pencairan Tabungan ${warga.kode_warga} (${warga.nama_warga}) - ${no_penarikan}`,
+        user_id: req.user.id,
+      });
+
+      return { ...penarikan, saldo_sebelum: saldoSebelum, saldo_warga_terbaru: saldoSesudah };
+    });
+
+    return res.status(201).json({
+      success: true,
+      data: result,
+      message: `Penarikan Rp ${nominal.toLocaleString('id-ID')} berhasil & tercatat sebagai Kas Keluar!`,
+    });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal memproses penarikan dana.');
   }
 }
 
@@ -117,10 +225,11 @@ export async function listPesananWarga(req, res) {
 
 export async function createPesananWarga(req, res) {
   try {
-    const { items = [], tanggal_ambil_kirim = null, catatan = '' } = req.body;
+    const { items = [], tanggal_ambil_kirim = null, catatan = '', metode_pembayaran = 'CASH' } = req.body;
     if (!Array.isArray(items) || items.length === 0) {
       throw new HttpError(400, 'Pilih minimal 1 produk sebelum membuat pesanan.');
     }
+    const isQris = String(metode_pembayaran || '').toUpperCase() === 'QRIS';
 
     const result = await withTransaction(async (tx) => {
       const produkList = await tx.getAll('pos_produk');
@@ -132,6 +241,7 @@ export async function createPesananWarga(req, res) {
       }
 
       let totalNominal = 0;
+      const stockUpdates = [];
       const cleanItems = items.map((it) => {
         const produkId = Number(it.produk_id);
         const qty = toNum(it.qty);
@@ -142,6 +252,20 @@ export async function createPesananWarga(req, res) {
         if (qty <= 0) {
           throw new HttpError(400, `Jumlah untuk ${produk.nama_produk} harus lebih dari 0.`);
         }
+        const stokTersedia = toNum(produk.stok);
+        if (stokTersedia <= 0) {
+          throw new HttpError(400, `Stok ${produk.nama_produk} sudah habis.`);
+        }
+        if (qty > stokTersedia) {
+          throw new HttpError(
+            400,
+            `Stok ${produk.nama_produk} tidak mencukupi (tersisa ${stokTersedia} ${produk.satuan}).`
+          );
+        }
+        stockUpdates.push({
+          id: produk.id,
+          newStok: Math.max(0, Number((stokTersedia - qty).toFixed(2))),
+        });
         const harga = toNum(produk.harga_jual);
         const subtotal = Math.round(qty * harga);
         totalNominal += subtotal;
@@ -155,10 +279,24 @@ export async function createPesananWarga(req, res) {
         };
       });
 
-      const noPesanan = generateDocNo('PSN');
+      const noPesanan = await generateDocNo(tx, 'kas_pesanan', 'no_pesanan', 'PSN');
       const namaPemesan = warga?.kode_warga
         ? `${req.user.nama} (${warga.kode_warga})`
         : req.user.nama;
+
+      let qrisAkun = null;
+      if (isQris) {
+        const akunList = await tx.getAll('kas_akun');
+        qrisAkun =
+          akunList.find(
+            (a) =>
+              a.jenis === 'EWALLET' ||
+              a.jenis === 'BANK' ||
+              /qris|bank|transfer|rekening/i.test(String(a.nama_akun || ''))
+          ) ||
+          akunList[0] ||
+          null;
+      }
 
       const pesanan = await tx.insert('kas_pesanan', {
         no_pesanan: noPesanan,
@@ -168,14 +306,28 @@ export async function createPesananWarga(req, res) {
         nama_pemesan: namaPemesan,
         no_hp_pemesan: req.user.no_hp || warga?.no_hp || '',
         total_nominal: totalNominal,
-        status_bayar: 'BELUM_BAYAR',
-        nominal_dibayar: 0,
-        sisa_tagihan: totalNominal,
-        akun_kas_id: null,
+        status_bayar: isQris ? 'SUDAH_BAYAR' : 'BELUM_BAYAR',
+        nominal_dibayar: isQris ? totalNominal : 0,
+        sisa_tagihan: isQris ? 0 : totalNominal,
+        akun_kas_id: isQris && qrisAkun ? qrisAkun.id : null,
         status_pesanan: 'DIPESAN',
         catatan: String(catatan || '').trim(),
         user_id: req.user.id,
       });
+
+      if (isQris && qrisAkun && totalNominal > 0) {
+        await recordKasTransaction(tx, {
+          tanggal: todayDate(),
+          jenis: 'MASUK',
+          akun_id: qrisAkun.id,
+          kategori_kas: 'Penjualan Pesanan QRIS',
+          sumber_modul: 'PESANAN',
+          referensi_id: pesanan.id,
+          nominal: totalNominal,
+          keterangan: `Pembayaran QRIS Pesanan ${noPesanan} (${namaPemesan})`,
+          user_id: req.user.id,
+        });
+      }
 
       const insertedItems = [];
       for (const item of cleanItems) {
@@ -186,13 +338,19 @@ export async function createPesananWarga(req, res) {
         insertedItems.push(det);
       }
 
+      for (const upd of stockUpdates) {
+        await tx.updateById('pos_produk', upd.id, { stok: upd.newStok });
+      }
+
       return { ...pesanan, items: insertedItems };
     });
 
     return res.status(201).json({
       success: true,
       data: result,
-      message: 'Pesanan berhasil dikirim ke pengurus SakuBumi!',
+      message: isQris
+        ? 'Pesanan berhasil dibayar via QRIS (Lunas) dan masuk ke Pencatatan Pesanan!'
+        : 'Pesanan berhasil dikirim! Silakan bayar cash saat ambil/antar.',
     });
   } catch (err) {
     return handleControllerError(res, err, 'Gagal membuat pesanan.');

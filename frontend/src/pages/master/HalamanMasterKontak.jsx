@@ -1,10 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Search, Contact, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Contact, X, MessageCircle } from 'lucide-react';
 import { api, getApiErrorMessage } from '../../lib/klienApi';
 import patternGinkgoHijau from '../../assets/pattern-ginkgo-hijau.jpg';
 import FilterDropdown from '../../components/FilterDropdown';
 import MobileScrollHint from '../../components/MobileScrollHint';
+
+function buildWaUrl(noHp, nama) {
+  const digits = String(noHp || '').replace(/\D/g, '');
+  if (!digits) return '';
+  const intl = digits.startsWith('0')
+    ? `62${digits.slice(1)}`
+    : digits.startsWith('62')
+    ? digits
+    : `62${digits}`;
+  const text = `Halo ${nama || ''}, salam hangat dari SakuBumi RW 11.`.trim();
+  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
+}
 
 const TIPE_LIST = ['WARGA', 'PEMBELI_LUAR', 'SUPPLIER', 'PENGEPUL_SAMPAH', 'LAINNYA'];
 
@@ -242,7 +254,24 @@ export default function HalamanMasterKontak() {
                       </span>
                     </td>
                     <td className="px-4 py-3.5 font-display font-extrabold text-[#0F4C36]">{k.nama}</td>
-                    <td className="px-4 py-3.5 text-xs text-[#577364]">{k.no_hp || '-'}</td>
+                    <td className="px-4 py-3.5 text-xs text-[#577364] whitespace-nowrap">
+                      {k.no_hp ? (
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-[#0F4C36]">{k.no_hp}</span>
+                          <a
+                            href={buildWaUrl(k.no_hp, k.nama)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-2xs transition-colors"
+                          >
+                            <MessageCircle className="w-3 h-3" />
+                            <span>Chat WA</span>
+                          </a>
+                        </div>
+                      ) : (
+                        '-'
+                      )}
+                    </td>
                     <td className="px-4 py-3.5 text-xs text-[#577364]">
                       <p>{k.alamat || '-'}</p>
                       {k.catatan && <p className="text-[#789284]">{k.catatan}</p>}

@@ -26,7 +26,6 @@ const signUpSchema = z
       .max(160, 'Email maksimal 160 karakter.'),
     no_hp: z.string().trim().max(30, 'Nomor HP maksimal 30 karakter.').optional(),
     alamat_blok: z.string().trim().max(150, 'Alamat/blok maksimal 150 karakter.').optional(),
-    kode_warga: z.string().trim().max(30, 'Kode warga maksimal 30 karakter.').optional(),
     password: z
       .string()
       .min(8, 'Kata sandi minimal 8 karakter.')
@@ -60,7 +59,6 @@ export default function SignUpPage() {
       email: '',
       no_hp: '',
       alamat_blok: '',
-      kode_warga: '',
       password: '',
       confirmPassword: '',
     },
@@ -79,7 +77,6 @@ export default function SignUpPage() {
         email: values.email.trim().toLowerCase(),
         no_hp: (values.no_hp || '').trim(),
         alamat_blok: (values.alamat_blok || '').trim(),
-        kode_warga: (values.kode_warga || '').trim().toUpperCase(),
         password: values.password,
       });
       if (!data?.success || !data?.token || !data?.user) {
@@ -101,7 +98,7 @@ export default function SignUpPage() {
         <FormInput
           id="signup-nama"
           label="Nama Lengkap Warga"
-          placeholder="Contoh: Ibu Siti Aminah"
+          placeholder="Contoh: Asri Hartini"
           error={errors.nama?.message}
           {...register('nama')}
         />
@@ -110,32 +107,24 @@ export default function SignUpPage() {
           <FormInput
             id="signup-hp"
             label="No. HP / WhatsApp"
-            placeholder="08xxxxxxxxxx"
+            placeholder="Contoh: 085156916211"
             error={errors.no_hp?.message}
             {...register('no_hp')}
           />
           <FormInput
             id="signup-blok"
             label="Alamat / Blok"
-            placeholder="Contoh: Blok A2 No. 10"
+            placeholder="Contoh: Komp GBI Blok G 12 No. 46"
             error={errors.alamat_blok?.message}
             {...register('alamat_blok')}
           />
         </div>
 
         <FormInput
-          id="signup-kode-warga"
-          label="Kode Warga (Opsional)"
-          placeholder="Contoh: BH-001 (kosongkan jika warga baru)"
-          error={errors.kode_warga?.message}
-          {...register('kode_warga')}
-        />
-
-        <FormInput
           id="signup-email"
           label="Email"
           type="email"
-          placeholder="nama@contoh.com"
+          placeholder="Contoh: hartiniasri32@gmail.com"
           autoComplete="email"
           error={errors.email?.message}
           {...register('email')}

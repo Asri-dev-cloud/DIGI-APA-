@@ -51,6 +51,16 @@ export default function HalamanDashboard() {
   const pctMasuk = totalArus > 0 ? Math.round((masuk / totalArus) * 100) : 0;
   const pctKeluar = totalArus > 0 ? 100 - pctMasuk : 0;
   const surplus = masuk - keluar;
+  const chartData = data?.chart_7_hari || [];
+  const hasChartActivity = chartData.some((d) => Number(d.masuk || 0) > 0 || Number(d.keluar || 0) > 0);
+
+  const formatYAxis = (v) => {
+    const num = Number(v || 0);
+    if (num === 0) return 'Rp 0';
+    if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(num % 1_000_000 === 0 ? 0 : 1)}jt`;
+    if (num >= 1000) return `${Math.round(num / 1000)}rb`;
+    return `Rp ${num}`;
+  };
 
   return (
     <div className="space-y-6">
@@ -255,13 +265,20 @@ export default function HalamanDashboard() {
       {/* Tab Content */}
       {activeTab === 'chart' && (
         <div className="bg-white rounded-3xl border border-[#E2E6D8] p-5 sm:p-6 shadow-xs">
-          <div className="mb-4">
-            <h2 className="text-base font-extrabold text-[#151719]">Grafik Tren Arus Kas (7 Hari Terakhir)</h2>
-            <p className="text-xs text-[#436152]">Perbandingan uang masuk vs uang keluar Bumi Hade.</p>
+          <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 className="text-base font-extrabold text-[#151719]">Grafik Tren Arus Kas (7 Hari Terakhir)</h2>
+              <p className="text-xs text-[#436152]">Perbandingan uang masuk vs uang keluar Bumi Hade.</p>
+            </div>
+            {!hasChartActivity && (
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EEF1E6] text-[#436152] text-[11px] font-semibold self-start">
+                Belum ada transaksi 7 hari terakhir
+              </span>
+            )}
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data?.chart_7_hari || []}>
+              <AreaChart data={chartData}>
                 <defs>
                   <linearGradient id="masukGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#10B981" stopOpacity={0.25} />
@@ -270,7 +287,11 @@ export default function HalamanDashboard() {
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#EEF1E6" />
                 <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v / 1000)}rb`} />
+                <YAxis
+                  tick={{ fontSize: 11 }}
+                  domain={[0, (dataMax) => (dataMax > 0 ? Math.ceil(dataMax * 1.1) : 100000)]}
+                  tickFormatter={formatYAxis}
+                />
                 <Tooltip formatter={(v) => formatRupiah(v)} />
                 <Area type="monotone" dataKey="masuk" name="Pemasukan" stroke="#059669" strokeWidth={2.5} fill="url(#masukGrad)" />
                 <Area type="monotone" dataKey="keluar" name="Pengeluaran" stroke="#e11d48" strokeWidth={2} fillOpacity={0} />
@@ -281,15 +302,21 @@ export default function HalamanDashboard() {
       )}
 
       {activeTab === 'dompet' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {(data?.akun || []).map((a) => (
-            <div key={a.id} className="bg-white rounded-2xl border border-[#E2E6D8] p-4 shadow-xs">
-              <p className="text-xs font-bold text-[#436152]">{a.jenis}</p>
-              <p className="font-extrabold text-[#151719] text-sm mt-1">{a.nama_akun}</p>
-              <p className="text-lg font-extrabold text-[#0F4C36] mt-3">{formatRupiah(a.saldo_saat_ini)}</p>
-            </div>
-          ))}
-        </div>
+        (data?.akun || []).length === 0 ? (
+          <div className="bg-white rounded-3xl border border-[#E2E6D8] p-6 text-center text-sm text-slate-500">
+            Belum ada dompet atau rekening terdaftar.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {data.akun.map((a) => (
+              <div key={a.id} className="bg-white rounded-2xl border border-[#E2E6D8] p-4 shadow-xs">
+                <p className="text-xs font-bold text-[#436152]">{a.jenis}</p>
+                <p className="font-extrabold text-[#151719] text-sm mt-1">{a.nama_akun}</p>
+                <p className="text-lg font-extrabold text-[#0F4C36] mt-3">{formatRupiah(a.saldo_saat_ini)}</p>
+              </div>
+            ))}
+          </div>
+        )
       )}
 
       {activeTab === 'aktivitas' && (

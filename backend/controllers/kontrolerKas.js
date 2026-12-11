@@ -581,6 +581,81 @@ export async function lunasiPesanan(req, res) {
   }
 }
 
+export async function catatHutangPesanan(req, res) {
+  try {
+    const id = Number(req.params.id);
+    const result = await withTransaction(async (tx) => {
+      const p = await tx.getById('kas_pesanan', id);
+      if (!p) throw new HttpError(404, 'Pesanan tidak ditemukan.');
+      if (p.status_pesanan === 'DIBATALKAN') {
+        throw new HttpError(400, 'Pesanan yang dibatalkan tidak dapat dicatat ke piutang.');
+      }
+      const sisa = toNum(p.sisa_tagihan);
+      if (sisa <= 0 || p.status_bayar === 'SUDAH_BAYAR') {
+        throw new HttpError(400, 'Pesanan ini sudah lunas.');
+      }
+
+      const existingHp = (await tx.getAll('kas_hutang_piutang', { sumber_modul: 'PESANAN', referensi_id: id }))[0];
+      if (existingHp) {
+        return { hp: existingHp, alreadyExists: true };
+      }
+
+      let resolvedKontakId = p.kontak_id ? Number(p.kontak_id) : null;
+      if (!resolvedKontakId) {
+        const kontakList = await tx.getAll('kontak');
+        const cleanNama = String(p.nama_pemesan || '').replace(/\s*\(BH-\d+\)\s*$/i, '').trim().toLowerCase();
+        const found = kontakList.find((k) => {
+          const kNama = String(k.nama || k.nama_kontak || '').trim().toLowerCase();
+          return (
+            kNama === String(p.nama_pemesan || '').trim().toLowerCase() ||
+            (cleanNama && kNama === cleanNama) ||
+            (p.no_hp_pemesan && String(k.no_hp || '').trim() === String(p.no_hp_pemesan).trim())
+          );
+        });
+        if (found) {
+          resolvedKontakId = found.id;
+        } else {
+          const createdKontak = await tx.insert('kontak', {
+            tipe_kontak: 'WARGA',
+            warga_id: null,
+            nama: p.nama_pemesan || 'Warga Pemesan',
+            no_hp: p.no_hp_pemesan || '',
+            alamat: '',
+            catatan: 'Otomatis dari Pencatatan Pesanan',
+          });
+          resolvedKontakId = createdKontak.id;
+        }
+      }
+
+      const hp = await tx.insert('kas_hutang_piutang', {
+        jenis: 'PIUTANG',
+        kontak_id: resolvedKontakId,
+        tanggal: String(p.tanggal_pesan || todayDate()).slice(0, 10),
+        jatuh_tempo: p.tanggal_ambil_kirim ? String(p.tanggal_ambil_kirim).slice(0, 10) : null,
+        total_nominal: toNum(p.total_nominal),
+        sisa_nominal: sisa,
+        status: toNum(p.nominal_dibayar) > 0 ? 'CICILAN' : 'BELUM_LUNAS',
+        keterangan: `Piutang Pesanan ${p.no_pesanan} - ${p.nama_pemesan}`,
+        sumber_modul: 'PESANAN',
+        referensi_id: p.id,
+        user_id: req.user.id,
+      });
+
+      return { hp, alreadyExists: false };
+    });
+
+    return res.status(result.alreadyExists ? 200 : 201).json({
+      success: true,
+      data: result.hp,
+      message: result.alreadyExists
+        ? 'Pesanan ini sudah tercatat di daftar Hutang & Piutang.'
+        : 'Pesanan berhasil dicatat ke Hutang & Piutang!',
+    });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal mencatat pesanan ke hutang/piutang.');
+  }
+}
+
 export async function updateStatusPesanan(req, res) {
   try {
     const id = Number(req.params.id);
@@ -588,12 +663,94 @@ export async function updateStatusPesanan(req, res) {
     if (!['DIPESAN', 'SELESAI_DIAMBIL', 'DIBATALKAN'].includes(status_pesanan)) {
       throw new HttpError(400, 'Status pesanan tidak valid.');
     }
+    let settledNow = false;
     const updated = await withTransaction(async (tx) => {
       const p = await tx.getById('kas_pesanan', id);
       if (!p) throw new HttpError(404, 'Pesanan tidak ditemukan.');
+
+      if (status_pesanan !== 'SELESAI_DIAMBIL') {
+        return tx.updateById('kas_pesanan', id, { status_pesanan });
+      }
+
+      const akunList = await tx.getAll('kas_akun');
+      const tunaiAkun =
+        akunList.find((a) => a.jenis === 'TUNAI' || /tunai|kas/i.test(String(a.nama_akun || ''))) ||
+        akunList[0] ||
+        null;
+      const qrisAkun =
+        akunList.find((a) => a.jenis === 'EWALLET' || a.jenis === 'BANK' || /qris|bank/i.test(String(a.nama_akun || ''))) ||
+        akunList[0] ||
+        null;
+
+      const sisa = toNum(p.sisa_tagihan);
+      if (p.status_bayar !== 'SUDAH_BAYAR' && sisa > 0) {
+        const targetAkunId = p.akun_kas_id || tunaiAkun?.id || null;
+        const upd = await tx.updateById('kas_pesanan', id, {
+          status_pesanan,
+          nominal_dibayar: toNum(p.nominal_dibayar) + sisa,
+          sisa_tagihan: 0,
+          status_bayar: 'SUDAH_BAYAR',
+          akun_kas_id: targetAkunId ? Number(targetAkunId) : null,
+        });
+
+        if (targetAkunId) {
+          await recordKasTransaction(tx, {
+            tanggal: todayDate(),
+            jenis: 'MASUK',
+            akun_id: targetAkunId,
+            kategori_kas: 'Pelunasan Pesanan',
+            sumber_modul: 'PESANAN',
+            referensi_id: id,
+            nominal: sisa,
+            keterangan: `Pesanan Selesai & Lunas ${p.no_pesanan} (${p.nama_pemesan})`,
+            user_id: req.user.id,
+          });
+          settledNow = true;
+        }
+
+        const linkedHp = (await tx.getAll('kas_hutang_piutang', { sumber_modul: 'PESANAN', referensi_id: id }))[0];
+        if (linkedHp) {
+          const sisaHp = Math.max(0, toNum(linkedHp.sisa_nominal) - sisa);
+          await tx.updateById('kas_hutang_piutang', linkedHp.id, {
+            sisa_nominal: sisaHp,
+            status: sisaHp === 0 ? 'LUNAS' : 'CICILAN',
+          });
+        }
+
+        return upd;
+      }
+
+      // Jika sudah SUDAH_BAYAR (mis. QRIS) namun belum tercatat ke kas_akun, sinkronkan ke kas
+      if (p.status_bayar === 'SUDAH_BAYAR' && !p.akun_kas_id && toNum(p.nominal_dibayar) > 0 && qrisAkun) {
+        const upd = await tx.updateById('kas_pesanan', id, {
+          status_pesanan,
+          akun_kas_id: qrisAkun.id,
+        });
+        await recordKasTransaction(tx, {
+          tanggal: todayDate(),
+          jenis: 'MASUK',
+          akun_id: qrisAkun.id,
+          kategori_kas: 'Penjualan Pesanan QRIS',
+          sumber_modul: 'PESANAN',
+          referensi_id: id,
+          nominal: toNum(p.nominal_dibayar),
+          keterangan: `Pembayaran QRIS Pesanan ${p.no_pesanan} (${p.nama_pemesan})`,
+          user_id: req.user.id,
+        });
+        settledNow = true;
+        return upd;
+      }
+
       return tx.updateById('kas_pesanan', id, { status_pesanan });
     });
-    return res.json({ success: true, data: updated, message: 'Status pesanan berhasil diperbarui.' });
+
+    return res.json({
+      success: true,
+      data: updated,
+      message: settledNow
+        ? 'Pesanan selesai (Oke) & dana berhasil masuk ke Pemasukan dan Total Saldo!'
+        : 'Status pesanan berhasil diperbarui.',
+    });
   } catch (err) {
     return handleControllerError(res, err, 'Gagal mengubah status pesanan.');
   }

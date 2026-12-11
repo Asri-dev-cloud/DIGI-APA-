@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
@@ -13,10 +13,12 @@ import {
   Calendar,
   UserCheck,
   Check,
+  ChevronDown,
 } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
 import patternGinkgoHijau from '../../assets/pattern-ginkgo-hijau.jpg';
 import FilterDropdown from '../../components/FilterDropdown';
+import KalenderInput from '../../components/KalenderInput';
 
 const KATEGORI_LIST = ['Semua', 'Plastik', 'Kertas', 'Logam', 'Kaca', 'Lain-lain'];
 
@@ -39,6 +41,9 @@ export default function HalamanBsSetoran() {
   const [searchRiwayat, setSearchRiwayat] = useState('');
 
   const [wargaId, setWargaId] = useState('');
+  const [wargaDropdownOpen, setWargaDropdownOpen] = useState(false);
+  const [wargaSearch, setWargaSearch] = useState('');
+  const wargaDropdownRef = useRef(null);
   const [tanggal, setTanggal] = useState(todayYmd());
   const [catatan, setCatatan] = useState('');
   // Selected items: [{ kategori_id, berat_qty }]
@@ -69,6 +74,27 @@ export default function HalamanBsSetoran() {
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
   }, []);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (wargaDropdownRef.current && !wargaDropdownRef.current.contains(e.target)) {
+        setWargaDropdownOpen(false);
+      }
+    };
+    if (wargaDropdownOpen) document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [wargaDropdownOpen]);
+
+  const filteredWargaOptions = useMemo(() => {
+    const q = wargaSearch.trim().toLowerCase();
+    if (!q) return warga;
+    return warga.filter(
+      (w) =>
+        String(w.nama_warga || '').toLowerCase().includes(q) ||
+        String(w.kode_warga || '').toLowerCase().includes(q) ||
+        String(w.alamat_blok || '').toLowerCase().includes(q)
+    );
+  }, [warga, wargaSearch]);
 
   const selectedWarga = warga.find((w) => String(w.id) === String(wargaId));
   const kategoriMap = useMemo(() => new Map(kategori.map((k) => [String(k.id), k])), [kategori]);
@@ -234,37 +260,107 @@ export default function HalamanBsSetoran() {
           className="bg-white rounded-3xl border border-[#E2E6D8] p-5 sm:p-6 shadow-xs space-y-5"
         >
           {/* 1. Pilih Warga & Tanggal */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="sm:col-span-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div className="sm:col-span-2 relative" ref={wargaDropdownRef}>
               <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
                 1. Warga Penyetor
               </label>
-              <select
-                required
-                value={wargaId}
-                onChange={(e) => setWargaId(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] bg-[#FAF7E8] text-sm font-semibold text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
+              <button
+                type="button"
+                onClick={() => setWargaDropdownOpen((prev) => !prev)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] hover:border-[#A3D929] bg-[#FAF7E8] text-sm font-semibold text-[#0F4C36] flex items-center justify-between gap-2 transition-colors text-left"
               >
-                <option value="">-- Pilih Warga Penyetor --</option>
-                {warga.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.kode_warga} - {w.nama_warga} ({w.alamat_blok})
-                  </option>
-                ))}
-              </select>
+                {selectedWarga ? (
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="px-2 py-0.5 rounded-md bg-[#A3D929] text-[#0F4C36] text-[11px] font-extrabold shrink-0">
+                      {selectedWarga.kode_warga}
+                    </span>
+                    <span className="truncate font-bold">{selectedWarga.nama_warga}</span>
+                    {selectedWarga.alamat_blok && (
+                      <span className="hidden md:inline text-xs text-[#577364] truncate">
+                        ({selectedWarga.alamat_blok})
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="text-[#577364]">-- Pilih Warga Penyetor --</span>
+                )}
+                <ChevronDown
+                  className={`w-4 h-4 text-[#0F4C36] shrink-0 transition-transform ${
+                    wargaDropdownOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {wargaDropdownOpen && (
+                <div className="absolute left-0 right-0 z-50 mt-2 rounded-2xl bg-white border border-[#D6DFC8] shadow-[0_18px_40px_-10px_rgba(15,76,54,0.25)] overflow-hidden">
+                  <div className="p-2.5 border-b border-[#EEF1E6] bg-[#FAF7E8]/60">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-[#577364] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={wargaSearch}
+                        onChange={(e) => setWargaSearch(e.target.value)}
+                        placeholder="Cari nama, kode warga, atau blok..."
+                        className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white border border-[#D6DFC8] text-xs text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
+                      />
+                    </div>
+                  </div>
+                  <div className="max-h-60 overflow-y-auto divide-y divide-[#F1F3EA]">
+                    {filteredWargaOptions.length === 0 ? (
+                      <p className="p-4 text-center text-xs text-[#577364]">Warga tidak ditemukan.</p>
+                    ) : (
+                      filteredWargaOptions.map((w) => {
+                        const isSelected = String(w.id) === String(wargaId);
+                        return (
+                          <button
+                            key={w.id}
+                            type="button"
+                            onClick={() => {
+                              setWargaId(String(w.id));
+                              setWargaDropdownOpen(false);
+                              setWargaSearch('');
+                            }}
+                            className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 transition-colors ${
+                              isSelected
+                                ? 'bg-[#EBF5D6] text-[#0F4C36]'
+                                : 'hover:bg-[#FAF7E8] text-[#151719]'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div
+                                className={`w-8 h-8 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0 ${
+                                  isSelected
+                                    ? 'bg-[#0F4C36] text-[#A3D929]'
+                                    : 'bg-[#EBF5D6] text-[#0F4C36]'
+                                }`}
+                              >
+                                {String(w.nama_warga || 'W').charAt(0).toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs font-extrabold text-[#0F4C36] truncate">
+                                  {w.kode_warga} — {w.nama_warga}
+                                </p>
+                                <p className="text-[11px] text-[#577364] truncate">
+                                  {w.alamat_blok || '-'}
+                                </p>
+                              </div>
+                            </div>
+                            {isSelected && <Check className="w-4 h-4 text-[#0F4C36] shrink-0" />}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div>
               <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
                 Tanggal Setor
               </label>
-              <input
-                type="date"
-                required
-                value={tanggal}
-                onChange={(e) => setTanggal(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] bg-[#FAF7E8] text-sm font-semibold text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
-              />
+              <KalenderInput value={tanggal} onChange={setTanggal} />
             </div>
           </div>
 

@@ -14,6 +14,7 @@ import {
 import {
   bayarCicilanHutangPiutang,
   bayarTagihanRutin,
+  catatHutangPesanan,
   createAkun,
   createHutangPiutang,
   createPesanan,
@@ -54,6 +55,7 @@ import {
   getTabunganPribadi,
   listPesananWarga,
   listProdukWarga,
+  tarikDanaWarga,
 } from '../controllers/kontrolerPortalWarga.js';
 
 const router = Router();
@@ -74,6 +76,7 @@ router.put('/auth/password', updatePassword);
 
 // Portal Pribadi Warga (Read Tabungan Sendiri & Belanja/Pesan Panen)
 router.get('/warga-portal/tabungan', getTabunganPribadi);
+router.post('/warga-portal/tarik-dana', tarikDanaWarga);
 router.get('/warga-portal/produk', listProdukWarga);
 router.get('/warga-portal/pesanan', listPesananWarga);
 router.post('/warga-portal/pesanan', createPesananWarga);
@@ -108,6 +111,7 @@ router.post('/kas/transaksi', requireModule('KAS'), createTransaksi);
 router.get('/kas/pesanan', requireModule('KAS'), listPesanan);
 router.post('/kas/pesanan', requireModule('KAS'), createPesanan);
 router.post('/kas/pesanan/:id/lunasi', requireModule('KAS'), lunasiPesanan);
+router.post('/kas/pesanan/:id/hutang', requireModule('KAS'), catatHutangPesanan);
 router.patch('/kas/pesanan/:id/status', requireModule('KAS'), updateStatusPesanan);
 
 router.get('/kas/hutang-piutang', requireModule('KAS'), listHutangPiutang);

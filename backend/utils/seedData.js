@@ -46,6 +46,27 @@ export const BANK_SAMPAH_33_ITEMS = [
   { kode: 'B3-ELEKTRONIK', nama_item: 'Baterai, Kabel, Lampu (Donasi B3)', kategori_utama: 'Lain-lain', satuan: 'kg', harga_warga: 0, harga_pengepul: 0, panduan_pilah: 'Limbah B3 rumah tangga (Donasi Rp 0 untuk pengelolaan aman).' },
 ];
 
+export const POS_PRODUK_DEFAULT = [
+  { kode_produk: 'PRD-001', nama_produk: 'Terong', kategori: 'Sayuran', satuan: 'Kg', harga_jual: 15000, stok: 10 },
+  { kode_produk: 'PRD-002', nama_produk: 'Ayam', kategori: 'Olahan', satuan: 'Kg', harga_jual: 72000, stok: 10 },
+  { kode_produk: 'PRD-003', nama_produk: 'Jagung Ketan', kategori: 'Sayuran', satuan: 'Bungkus', harga_jual: 20000, stok: 10 },
+  { kode_produk: 'PRD-004', nama_produk: 'Pepaya', kategori: 'Buah', satuan: 'Kg', harga_jual: 15000, stok: 10 },
+  { kode_produk: 'PRD-005', nama_produk: 'Cabe', kategori: 'Sayuran', satuan: 'Ons', harga_jual: 7000, stok: 10 },
+  { kode_produk: 'PRD-006', nama_produk: 'Pakcoy', kategori: 'Sayuran', satuan: 'Bungkus', harga_jual: 10000, stok: 10 },
+  { kode_produk: 'PRD-007', nama_produk: 'Bayam', kategori: 'Sayuran', satuan: 'Bungkus', harga_jual: 10000, stok: 10 },
+  { kode_produk: 'PRD-008', nama_produk: 'Selada Romaine', kategori: 'Sayuran', satuan: 'Bungkus', harga_jual: 10000, stok: 10 },
+  { kode_produk: 'PRD-009', nama_produk: 'Dayam', kategori: 'Sayuran', satuan: 'Bungkus', harga_jual: 10000, stok: 10 },
+  { kode_produk: 'PRD-010', nama_produk: 'Bawang Merah', kategori: 'Sayuran', satuan: 'Bungkus', harga_jual: 15000, stok: 10 },
+  { kode_produk: 'PRD-011', nama_produk: 'Rimpang', kategori: 'Olahan', satuan: 'Botol', harga_jual: 12500, stok: 10 },
+  { kode_produk: 'PRD-012', nama_produk: 'Lele', kategori: 'Perikanan', satuan: 'Kg', harga_jual: 27500, stok: 10 },
+  { kode_produk: 'PRD-013', nama_produk: 'Kangkung', kategori: 'Sayuran', satuan: 'Bungkus', harga_jual: 10000, stok: 10 },
+];
+
+export const KAS_AKUN_DEFAULT = [
+  { nama_akun: 'Kas Tunai Buruan Hade', jenis: 'TUNAI', nomor_rekening: '-', saldo_saat_ini: 0 },
+  { nama_akun: 'QRIS / Rekening Bumi Hade', jenis: 'EWALLET', nomor_rekening: 'QRIS-BUMIHADE', saldo_saat_ini: 0 },
+];
+
 export async function ensureSeeded() {
   return withTransaction(async (tx) => {
     const existingUsers = await tx.getAll('users');
@@ -76,46 +97,12 @@ export async function ensureSeeded() {
       });
     }
 
-    const existingAkun = await tx.getAll('kas_akun');
-    if (existingAkun.length === 0) {
-      await tx.insert('kas_akun', { nama_akun: 'Kas Tunai Bendahara', jenis: 'TUNAI', nomor_rekening: '-', saldo_saat_ini: 2500000 });
-      await tx.insert('kas_akun', { nama_akun: 'Kas Kasir POS', jenis: 'TUNAI', nomor_rekening: '-', saldo_saat_ini: 500000 });
-      await tx.insert('kas_akun', { nama_akun: 'Kas Tabungan Bank Sampah', jenis: 'TUNAI', nomor_rekening: '-', saldo_saat_ini: 1500000 });
-      await tx.insert('kas_akun', { nama_akun: 'Rekening Bank BJB', jenis: 'BANK', nomor_rekening: '0012-3456-7890', saldo_saat_ini: 5000000 });
-    }
-
-    const existingWarga = await tx.getAll('warga');
-    if (existingWarga.length === 0) {
-      const w1 = await tx.insert('warga', { kode_warga: 'BH-001', nama_warga: 'Ibu Siti Aminah', alamat_blok: 'Blok A-01', no_hp: '081234567801', saldo_bank_sampah: 45000, status_aktif: true });
-      const w2 = await tx.insert('warga', { kode_warga: 'BH-002', nama_warga: 'Bapak Budi Santoso', alamat_blok: 'Blok B-04', no_hp: '081234567802', saldo_bank_sampah: 32500, status_aktif: true });
-      const w3 = await tx.insert('warga', { kode_warga: 'BH-003', nama_warga: 'Ibu Rina Marlina', alamat_blok: 'Blok C-12', no_hp: '081234567803', saldo_bank_sampah: 0, status_aktif: true });
-
-      await tx.insert('kontak', { tipe_kontak: 'WARGA', warga_id: w1.id, nama: w1.nama_warga, no_hp: w1.no_hp, alamat: w1.alamat_blok, catatan: 'Nasabah aktif Bank Sampah' });
-      await tx.insert('kontak', { tipe_kontak: 'WARGA', warga_id: w2.id, nama: w2.nama_warga, no_hp: w2.no_hp, alamat: w2.alamat_blok, catatan: 'Nasabah aktif Bank Sampah' });
-      await tx.insert('kontak', { tipe_kontak: 'WARGA', warga_id: w3.id, nama: w3.nama_warga, no_hp: w3.no_hp, alamat: w3.alamat_blok, catatan: 'Warga Blok C' });
-      await tx.insert('kontak', { tipe_kontak: 'SUPPLIER', warga_id: null, nama: 'Toko Tani & Pakan Jaya', no_hp: '081399887766', alamat: 'Jl. Raya Kebun No. 12', catatan: 'Supplier bibit & pakan lele' });
-      await tx.insert('kontak', { tipe_kontak: 'PENGEPUL_SAMPAH', warga_id: null, nama: 'Pengepul Berkah Mandiri', no_hp: '081377665544', alamat: 'Kawasan Industri Cikubang', catatan: 'Mitra angkut sampah terpilah' });
-      await tx.insert('kontak', { tipe_kontak: 'PEMBELI_LUAR', warga_id: null, nama: 'Warung Sayur Bu Tuti', no_hp: '081355443322', alamat: 'Pasar Minggu RW 05', catatan: 'Pelanggan tetap kangkung & lele' });
-    }
-
-    const existingProduk = await tx.getAll('pos_produk');
-    if (existingProduk.length === 0) {
-      const sampleProduk = [
-        { kode_produk: 'PRD-001', nama_produk: 'Kangkung Hidroponik', kategori: 'Sayuran', satuan: 'ikat', harga_jual: 4000, stok: 35, status_aktif: true },
-        { kode_produk: 'PRD-002', nama_produk: 'Bayam Hijau Segar', kategori: 'Sayuran', satuan: 'ikat', harga_jual: 3500, stok: 25, status_aktif: true },
-        { kode_produk: 'PRD-003', nama_produk: 'Anggur Jupiter', kategori: 'Buah', satuan: 'kg', harga_jual: 75000, stok: 8.5, status_aktif: true },
-        { kode_produk: 'PRD-004', nama_produk: 'Ikan Lele Segar', kategori: 'Perikanan', satuan: 'kg', harga_jual: 28000, stok: 15, status_aktif: true },
-        { kode_produk: 'PRD-005', nama_produk: 'Pakcoy Organik', kategori: 'Sayuran', satuan: 'pack', harga_jual: 6000, stok: 20, status_aktif: true },
-        { kode_produk: 'PRD-006', nama_produk: 'Keripik Bayam Renyah', kategori: 'Olahan', satuan: 'pack', harga_jual: 12000, stok: 18, status_aktif: true },
-      ];
-      for (const p of sampleProduk) {
-        await tx.insert('pos_produk', p);
-      }
-    }
-
     const existingKategori = await tx.getAll('bs_kategori_sampah');
-    if (existingKategori.length === 0) {
-      for (const item of BANK_SAMPAH_33_ITEMS) {
+    const existingKategoriCodes = new Set(
+      existingKategori.map((k) => String(k.kode || '').trim().toUpperCase())
+    );
+    for (const item of BANK_SAMPAH_33_ITEMS) {
+      if (!existingKategoriCodes.has(item.kode.toUpperCase())) {
         await tx.insert('bs_kategori_sampah', {
           ...item,
           status_aktif: true,
@@ -123,24 +110,27 @@ export async function ensureSeeded() {
       }
     }
 
-    const existingTagihan = await tx.getAll('kas_tagihan_rutin');
-    if (existingTagihan.length === 0) {
-      await tx.insert('kas_tagihan_rutin', {
-        nama_tagihan: 'Listrik Kolam Lele & Greenhouse',
-        kategori_kas: 'Listrik & Air',
-        nominal_estimasi: 250000,
-        tanggal_jatuh_tempo: 20,
-        status_bulan_ini: 'BELUM_BAYAR',
-        periode_terakhir_dibayar: null,
-      });
-      await tx.insert('kas_tagihan_rutin', {
-        nama_tagihan: 'Internet Posko Bumi Hade',
-        kategori_kas: 'Operasional',
-        nominal_estimasi: 175000,
-        tanggal_jatuh_tempo: 15,
-        status_bulan_ini: 'BELUM_BAYAR',
-        periode_terakhir_dibayar: null,
-      });
+    const existingAkun = await tx.getAll('kas_akun');
+    if (existingAkun.length === 0) {
+      for (const akun of KAS_AKUN_DEFAULT) {
+        await tx.insert('kas_akun', akun);
+      }
+    }
+
+    const existingProduk = await tx.getAll('pos_produk');
+    const existingNames = new Set(existingProduk.map((p) => String(p.nama_produk || '').trim().toLowerCase()));
+    const existingCodes = new Set(existingProduk.map((p) => String(p.kode_produk || '').trim().toUpperCase()));
+    for (const item of POS_PRODUK_DEFAULT) {
+      if (
+        !existingNames.has(item.nama_produk.toLowerCase()) &&
+        !existingCodes.has(item.kode_produk.toUpperCase())
+      ) {
+        await tx.insert('pos_produk', {
+          ...item,
+          gambar_url: null,
+          status_aktif: true,
+        });
+      }
     }
 
     return { ok: true };

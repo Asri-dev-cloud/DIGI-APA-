@@ -55,6 +55,26 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
+let seedPromise = null;
+function ensureSeededOnce() {
+  if (!seedPromise) {
+    seedPromise = ensureSeeded().catch((err) => {
+      seedPromise = null;
+      throw err;
+    });
+  }
+  return seedPromise;
+}
+
+app.use('/api', async (_req, _res, next) => {
+  try {
+    await ensureSeededOnce();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.use('/api', apiRoutes);
 
 app.use((err, _req, res, _next) => {
