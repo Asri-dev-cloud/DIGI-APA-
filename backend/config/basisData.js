@@ -307,14 +307,32 @@ export async function ensureSchemaCompat() {
     `);
     await pgPool.query(`
       DO $$
+      DECLARE
+        r RECORD;
       BEGIN
         IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'kontak' AND column_name = 'jenis_kontak') THEN
           UPDATE kontak SET tipe_kontak = COALESCE(NULLIF(tipe_kontak, ''), jenis_kontak, 'LAINNYA') WHERE tipe_kontak = 'LAINNYA' AND jenis_kontak IS NOT NULL;
         END IF;
         IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'kontak' AND column_name = 'nama_kontak') THEN
           UPDATE kontak SET nama = COALESCE(NULLIF(nama, ''), nama_kontak) WHERE (nama IS NULL OR nama = '') AND nama_kontak IS NOT NULL;
-          ALTER TABLE kontak ALTER COLUMN nama_kontak DROP NOT NULL;
         END IF;
+        FOR r IN
+          SELECT table_name, column_name
+          FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND table_name IN ('kontak', 'kas_hutang_piutang', 'kas_cicilan_hp', 'kas_pesanan', 'kas_transaksi', 'warga')
+            AND is_nullable = 'NO'
+            AND column_name NOT IN (
+              'id', 'tipe_kontak', 'nama',
+              'jenis', 'kontak_id', 'tanggal', 'total_nominal', 'sisa_nominal', 'status',
+              'hutang_piutang_id', 'nominal', 'akun_id',
+              'no_pesanan', 'tanggal_pesan', 'nama_pemesan',
+              'no_transaksi', 'kategori_kas',
+              'kode_warga', 'nama_warga'
+            )
+        LOOP
+          EXECUTE format('ALTER TABLE %I ALTER COLUMN %I DROP NOT NULL', r.table_name, r.column_name);
+        END LOOP;
       END $$;
     `);
   } catch (err) {
