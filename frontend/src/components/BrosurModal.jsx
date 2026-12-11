@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
+import SmoothImage from './SmoothImage';
 
 export default function BrosurModal({ isOpen, onClose }) {
   useEffect(() => {
@@ -43,9 +44,10 @@ export default function BrosurModal({ isOpen, onClose }) {
               <X className="h-5 w-5" strokeWidth={2.5} />
             </button>
 
-            <img
+            <SmoothImage
               src="/brosur-sakubumi.jpg"
               alt="Brosur Resmi SakuBumi x Bumi Hade - Waspada Link Palsu"
+              eager
               className="w-full h-auto max-h-[84dvh] rounded-xl object-contain block"
             />
           </motion.div>

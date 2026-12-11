@@ -3,22 +3,53 @@ import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Plus, Trash2, CheckCircle2, Clock, XCircle, Banknote, ClipboardList, Receipt, MessageCircle, HandCoins } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
+import { buildWhatsAppUrl, isMobileDevice } from '../../lib/whatsapp';
 import FilterDropdown from '../../components/FilterDropdown';
 
 function buildWaUrl(order) {
-  const digits = String(order?.no_hp_pemesan || '').replace(/\D/g, '');
-  if (!digits) return '';
-  const intl = digits.startsWith('0')
-    ? `62${digits.slice(1)}`
-    : digits.startsWith('62')
-    ? digits
-    : `62${digits}`;
-  const text = `Halo ${order.nama_pemesan || 'Warga'}, pesanan Anda (${order.no_pesanan}) senilai ${formatRupiah(
-    order.total_nominal
-  )} di SakuBumi RW 11 ${
-    order.status_pesanan === 'SELESAI_DIAMBIL' ? 'sudah selesai.' : 'sedang disiapkan.'
-  }`;
-  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
+  const statusPesanan =
+    order.status_pesanan === 'SELESAI_DIAMBIL'
+      ? 'sudah selesai & siap diambil ✅'
+      : order.status_pesanan === 'DIBATALKAN'
+      ? 'telah dibatalkan ❌'
+      : 'sedang kami siapkan 📦';
+  const statusBayar =
+    order.status_bayar === 'SUDAH_BAYAR'
+      ? 'Lunas ✅'
+      : order.status_bayar === 'DP_SEBAGIAN'
+      ? `DP Sebagian (Sisa: ${formatRupiah(order.sisa_tagihan)}) ⏳`
+      : `Belum Bayar (Tagihan: ${formatRupiah(order.sisa_tagihan || order.total_nominal)}) ⏳`;
+
+  const itemsText =
+    Array.isArray(order.items) && order.items.length > 0
+      ? [
+          ``,
+          `🛒 *Rincian Pesanan:*`,
+          ...order.items.map(
+            (it) => `  • ${it.nama_item} (${it.qty} ${it.satuan}) — ${formatRupiah(it.subtotal)}`
+          ),
+        ]
+      : [];
+
+  const text = [
+    `🌿 *INFO PESANAN SAKUBUMI RW 11*`,
+    `_Buruan SAE / Bumi Hade_`,
+    ``,
+    `Halo Bapak/Ibu *${order.nama_pemesan || 'Warga'}* 👋`,
+    `Berikut informasi pesanan Anda:`,
+    ``,
+    `🧾 No. Pesanan: *${order.no_pesanan}*`,
+    `📅 Tanggal: ${formatTanggal(order.tanggal_pesan)}`,
+    `📌 Status Pesanan: *${statusPesanan}*`,
+    `💳 Status Bayar: *${statusBayar}*`,
+    ...itemsText,
+    ``,
+    `💰 Total Tagihan: *${formatRupiah(order.total_nominal)}*`,
+    ``,
+    `Terima kasih banyak sudah berbelanja di *Bumi Hade RW 11*! 🙏😊`,
+  ].join('\n');
+
+  return buildWhatsAppUrl(order?.no_hp_pemesan, text);
 }
 
 export default function HalamanKasPesanan() {
@@ -52,6 +83,7 @@ export default function HalamanKasPesanan() {
   const [lunasiTarget, setLunasiTarget] = useState(null);
   const [lunasiForm, setLunasiForm] = useState({ akun_kas_id: '', nominal_bayar: '', tanggal: todayYmd() });
   const [openOrderIds, setOpenOrderIds] = useState({});
+  const [busyOrderId, setBusyOrderId] = useState(null);
 
   const toggleOrderItems = (id) => {
     setOpenOrderIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -196,22 +228,30 @@ export default function HalamanKasPesanan() {
   };
 
   const handleStatusChange = async (id, status_pesanan) => {
+    if (busyOrderId === id) return;
+    setBusyOrderId(id);
     try {
       const res = await api.patch(`/kas/pesanan/${id}/status`, { status_pesanan });
       toast.success(res.data?.message || 'Status pesanan diperbarui.');
       loadAll();
     } catch (err) {
       toast.error(getApiErrorMessage(err));
+    } finally {
+      setBusyOrderId(null);
     }
   };
 
   const handleCatatHutang = async (id) => {
+    if (busyOrderId === id) return;
+    setBusyOrderId(id);
     try {
       const res = await api.post(`/kas/pesanan/${id}/hutang`);
       toast.success(res.data?.message || 'Pesanan dicatat ke Hutang & Piutang.');
       loadAll();
     } catch (err) {
       toast.error(getApiErrorMessage(err));
+    } finally {
+      setBusyOrderId(null);
     }
   };
 
@@ -426,8 +466,8 @@ export default function HalamanKasPesanan() {
                   {waUrl && (
                     <a
                       href={waUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      target={isMobileDevice() ? undefined : '_blank'}
+                      rel={isMobileDevice() ? undefined : 'noopener noreferrer'}
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-2xs transition-colors"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
@@ -523,16 +563,18 @@ export default function HalamanKasPesanan() {
                         <>
                           <button
                             type="button"
+                            disabled={busyOrderId === p.id}
                             onClick={() => handleStatusChange(p.id, 'SELESAI_DIAMBIL')}
-                            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#0F4C36] hover:bg-[#146346] text-white text-xs font-extrabold shadow-xs transition-colors"
+                            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#0F4C36] hover:bg-[#146346] disabled:opacity-50 text-white text-xs font-extrabold shadow-xs transition-colors"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5 text-[#A3D929]" />
                             <span>Oke</span>
                           </button>
                           <button
                             type="button"
+                            disabled={busyOrderId === p.id}
                             onClick={() => handleStatusChange(p.id, 'DIBATALKAN')}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#D6DFC8] hover:bg-rose-50 text-[#577364] hover:text-rose-700 text-xs font-bold transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#D6DFC8] hover:bg-rose-50 disabled:opacity-50 text-[#577364] hover:text-rose-700 text-xs font-bold transition-colors"
                           >
                             <XCircle className="w-3.5 h-3.5" />
                             <span>Batalkan</span>
@@ -543,14 +585,22 @@ export default function HalamanKasPesanan() {
 
                     {p.status_bayar !== 'SUDAH_BAYAR' && p.status_pesanan !== 'DIBATALKAN' && (
                       <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleCatatHutang(p.id)}
-                          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-extrabold transition-colors"
-                        >
-                          <HandCoins className="w-3.5 h-3.5" />
-                          <span>Hutang</span>
-                        </button>
+                        {p.sudah_hutang ? (
+                          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-100/80 border border-amber-300 text-amber-900 text-xs font-extrabold">
+                            <HandCoins className="w-3.5 h-3.5" />
+                            <span>Tercatat Hutang</span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busyOrderId === p.id}
+                            onClick={() => handleCatatHutang(p.id)}
+                            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 disabled:opacity-50 border border-amber-200 text-amber-800 text-xs font-extrabold transition-colors"
+                          >
+                            <HandCoins className="w-3.5 h-3.5" />
+                            <span>{busyOrderId === p.id ? 'Menyimpan...' : 'Hutang'}</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {

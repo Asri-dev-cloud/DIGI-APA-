@@ -21,6 +21,7 @@ import { api, formatRupiah, getApiErrorMessage } from '../../lib/klienApi';
 import { uploadOrCompressImage } from '../../lib/imageUtils';
 import patternGinkgoHijau from '../../assets/pattern-ginkgo-hijau.jpg';
 import FilterDropdown from '../../components/FilterDropdown';
+import SmoothImage from '../../components/SmoothImage';
 
 const KATEGORI_LIST = ['Semua', 'Sayuran', 'Buah', 'Perikanan', 'Olahan'];
 
@@ -384,7 +385,7 @@ export default function HalamanPosKasir() {
                 <div>
                   <div className={`relative h-28 sm:h-32 bg-gradient-to-br ${style.bg} flex items-center justify-center overflow-hidden`}>
                     {p.gambar_url ? (
-                      <img
+                      <SmoothImage
                         src={p.gambar_url}
                         alt={p.nama_produk}
                         className="w-full h-full object-cover"

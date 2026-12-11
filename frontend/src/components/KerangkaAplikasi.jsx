@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -306,7 +306,17 @@ export default function KerangkaAplikasi() {
         </header>
 
         <main className="flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 max-w-7xl w-full mx-auto">
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="space-y-4 animate-pulse py-4">
+                <div className="h-8 w-48 bg-[#E2E6D8] rounded-xl" />
+                <div className="h-32 bg-white/80 border border-[#E2E6D8] rounded-2xl" />
+                <div className="h-48 bg-white/80 border border-[#E2E6D8] rounded-2xl" />
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 

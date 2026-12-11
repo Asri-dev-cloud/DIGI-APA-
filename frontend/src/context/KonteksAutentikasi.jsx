@@ -2,29 +2,53 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { api, TOKEN_KEY } from '../lib/klienApi';
 
 const AuthContext = createContext(null);
+const USER_CACHE_KEY = 'bumihade_user_cache';
+
+function readCachedUser() {
+  try {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return null;
+    const raw = localStorage.getItem(USER_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [user, setUser] = useState(() => readCachedUser());
+  const [isCheckingAuth, setIsCheckingAuth] = useState(() => {
+    const hasToken = Boolean(localStorage.getItem(TOKEN_KEY));
+    return hasToken && !readCachedUser();
+  });
 
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_CACHE_KEY);
     setUser(null);
   }, []);
 
   const refreshMe = useCallback(async () => {
     const token = localStorage.getItem(TOKEN_KEY);
     if (!token) {
+      localStorage.removeItem(USER_CACHE_KEY);
       setUser(null);
       setIsCheckingAuth(false);
       return null;
     }
     try {
       const res = await api.get('/auth/me');
-      setUser(res.data?.user || null);
-      return res.data?.user || null;
+      const nextUser = res.data?.user || null;
+      if (nextUser) {
+        localStorage.setItem(USER_CACHE_KEY, JSON.stringify(nextUser));
+      } else {
+        localStorage.removeItem(USER_CACHE_KEY);
+      }
+      setUser(nextUser);
+      return nextUser;
     } catch {
       localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_CACHE_KEY);
       setUser(null);
       return null;
     } finally {
@@ -42,6 +66,9 @@ export function AuthProvider({ children }) {
   const saveSession = useCallback((token, userData) => {
     if (token) {
       localStorage.setItem(TOKEN_KEY, token);
+    }
+    if (userData) {
+      localStorage.setItem(USER_CACHE_KEY, JSON.stringify(userData));
     }
     setUser(userData || null);
   }, []);

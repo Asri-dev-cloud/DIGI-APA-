@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import { withTransaction } from '../config/basisData.js';
+import { ensureSchemaCompat, withTransaction } from '../config/basisData.js';
 
 export const BANK_SAMPAH_33_ITEMS = [
   // Plastik (19)
@@ -67,6 +67,7 @@ export const KAS_AKUN_DEFAULT = [
 ];
 
 export async function ensureSeeded() {
+  await ensureSchemaCompat();
   return withTransaction(async (tx) => {
     const existingUsers = await tx.getAll('users');
     if (existingUsers.length === 0) {

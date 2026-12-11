@@ -292,6 +292,36 @@ export async function withRead(callback) {
   }
 }
 
+export async function ensureSchemaCompat() {
+  if (!usePostgres || !pgPool) return;
+  try {
+    await pgPool.query(`
+      ALTER TABLE kontak ADD COLUMN IF NOT EXISTS tipe_kontak VARCHAR(30) NOT NULL DEFAULT 'LAINNYA';
+      ALTER TABLE kontak ADD COLUMN IF NOT EXISTS warga_id INTEGER REFERENCES warga(id) ON DELETE SET NULL;
+      ALTER TABLE kontak ADD COLUMN IF NOT EXISTS nama VARCHAR(120);
+      ALTER TABLE kontak ADD COLUMN IF NOT EXISTS no_hp VARCHAR(30);
+      ALTER TABLE kontak ADD COLUMN IF NOT EXISTS alamat TEXT;
+      ALTER TABLE kontak ADD COLUMN IF NOT EXISTS catatan TEXT;
+      ALTER TABLE kas_hutang_piutang ADD COLUMN IF NOT EXISTS sumber_modul VARCHAR(30) NOT NULL DEFAULT 'MANUAL';
+      ALTER TABLE kas_hutang_piutang ADD COLUMN IF NOT EXISTS referensi_id INTEGER;
+    `);
+    await pgPool.query(`
+      DO $$
+      BEGIN
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'kontak' AND column_name = 'jenis_kontak') THEN
+          UPDATE kontak SET tipe_kontak = COALESCE(NULLIF(tipe_kontak, ''), jenis_kontak, 'LAINNYA') WHERE tipe_kontak = 'LAINNYA' AND jenis_kontak IS NOT NULL;
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'kontak' AND column_name = 'nama_kontak') THEN
+          UPDATE kontak SET nama = COALESCE(NULLIF(nama, ''), nama_kontak) WHERE (nama IS NULL OR nama = '') AND nama_kontak IS NOT NULL;
+          ALTER TABLE kontak ALTER COLUMN nama_kontak DROP NOT NULL;
+        END IF;
+      END $$;
+    `);
+  } catch (err) {
+    console.warn('Schema compat check warning:', err?.message || err);
+  }
+}
+
 export async function checkHealth() {
   if (usePostgres) {
     await pgPool.query('SELECT 1');
@@ -313,4 +343,4 @@ export async function checkHealth() {
   }
 }
 
-export default { withTransaction, withRead, checkHealth };
+export default { withTransaction, withRead, checkHealth, ensureSchemaCompat };

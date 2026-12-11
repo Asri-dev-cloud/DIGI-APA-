@@ -21,6 +21,7 @@ import { api, formatRupiah, getApiErrorMessage } from '../../lib/klienApi';
 import { uploadOrCompressImage } from '../../lib/imageUtils';
 import patternGinkgoHijau from '../../assets/pattern-ginkgo-hijau.jpg';
 import FilterDropdown from '../../components/FilterDropdown';
+import SmoothImage from '../../components/SmoothImage';
 import MobileScrollHint from '../../components/MobileScrollHint';
 
 const KATEGORI_LIST = ['Semua', 'Sayuran', 'Buah', 'Perikanan', 'Olahan'];
@@ -376,7 +377,7 @@ export default function HalamanPosProduk() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           {p.gambar_url ? (
-                            <img
+                            <SmoothImage
                               src={p.gambar_url}
                               alt={p.nama_produk}
                               className="w-10 h-10 object-cover border border-[#D6DFC8] shrink-0"

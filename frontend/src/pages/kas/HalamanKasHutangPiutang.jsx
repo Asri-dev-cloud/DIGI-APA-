@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Plus, Banknote } from 'lucide-react';
+import { Plus, Banknote, MessageCircle } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
+import { buildWhatsAppUrl, isMobileDevice } from '../../lib/whatsapp';
 import FilterDropdown from '../../components/FilterDropdown';
 import MobileScrollHint from '../../components/MobileScrollHint';
 
@@ -212,21 +213,52 @@ export default function HalamanKasHutangPiutang() {
                   </td>
                   <td className="py-3.5 pl-3 text-right">
                     {r.status !== 'LUNAS' && (
-                      <button
-                        onClick={() => {
-                          setBayarTarget(r);
-                          setBayarForm({
-                            nominal: r.sisa_nominal,
-                            akun_id: akun[0]?.id || '',
-                            tanggal: todayYmd(),
-                            keterangan: '',
-                          });
-                        }}
-                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#F06418] hover:bg-[#D9530D] text-white text-xs font-bold"
-                      >
-                        <Banknote className="w-3.5 h-3.5" />
-                        Bayar
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        {r.no_hp_kontak && (
+                          <a
+                            href={buildWhatsAppUrl(
+                              r.no_hp_kontak,
+                              [
+                                `🙏 *PENGINGAT TAGIHAN SAKUBUMI RW 11*`,
+                                `_Bumi Hade RW 11_`,
+                                ``,
+                                `Halo Bapak/Ibu *${r.nama_kontak}* 👋`,
+                                `Izin menginformasikan catatan ${r.jenis === 'HUTANG' ? 'hutang' : 'tagihan/piutang'} Anda:`,
+                                ``,
+                                `📅 Tanggal: ${formatTanggal(r.tanggal)}`,
+                                r.keterangan ? `📝 Keterangan: ${r.keterangan}` : null,
+                                `💰 Sisa Tagihan: *${formatRupiah(r.sisa_nominal)}*`,
+                                ``,
+                                `Terima kasih banyak atas perhatian dan kerja samanya! 😊🌱`,
+                              ]
+                                .filter(Boolean)
+                                .join('\n')
+                            )}
+                            target={isMobileDevice() ? undefined : '_blank'}
+                            rel={isMobileDevice() ? undefined : 'noopener noreferrer'}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                            title="Kirim Pengingat WA"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            WA
+                          </a>
+                        )}
+                        <button
+                          onClick={() => {
+                            setBayarTarget(r);
+                            setBayarForm({
+                              nominal: r.sisa_nominal,
+                              akun_id: akun[0]?.id || '',
+                              tanggal: todayYmd(),
+                              keterangan: '',
+                            });
+                          }}
+                          className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#F06418] hover:bg-[#D9530D] text-white text-xs font-bold"
+                        >
+                          <Banknote className="w-3.5 h-3.5" />
+                          Bayar
+                        </button>
+                      </div>
                     )}
                   </td>
                 </tr>

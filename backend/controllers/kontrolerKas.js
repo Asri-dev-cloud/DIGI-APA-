@@ -296,26 +296,33 @@ export async function listPesanan(req, res) {
   try {
     const { status_bayar, status_pesanan, q } = req.query;
     const data = await withRead(async (tx) => {
-      const [pesanan, details, akun, kontak] = await Promise.all([
+      const [pesanan, details, akun, kontak, hutangPesanan] = await Promise.all([
         tx.getAll('kas_pesanan', {}, { orderBy: 'id', orderDir: 'DESC' }),
         tx.getAll('kas_pesanan_detail'),
         tx.getAll('kas_akun'),
         tx.getAll('kontak'),
+        tx.getAll('kas_hutang_piutang', { sumber_modul: 'PESANAN' }),
       ]);
       const akunMap = new Map(akun.map((a) => [a.id, a.nama_akun]));
       const kontakMap = new Map(kontak.map((k) => [k.id, k]));
+      const hpMap = new Map(hutangPesanan.map((h) => [Number(h.referensi_id), h]));
       const detailMap = new Map();
       for (const d of details) {
         if (!detailMap.has(d.pesanan_id)) detailMap.set(d.pesanan_id, []);
         detailMap.get(d.pesanan_id).push(d);
       }
 
-      let rows = pesanan.map((p) => ({
-        ...p,
-        nama_akun: p.akun_kas_id ? akunMap.get(p.akun_kas_id) || '-' : null,
-        kontak: p.kontak_id ? kontakMap.get(p.kontak_id) || null : null,
-        items: detailMap.get(p.id) || [],
-      }));
+      let rows = pesanan.map((p) => {
+        const linkedHp = hpMap.get(Number(p.id)) || null;
+        return {
+          ...p,
+          nama_akun: p.akun_kas_id ? akunMap.get(p.akun_kas_id) || '-' : null,
+          kontak: p.kontak_id ? kontakMap.get(p.kontak_id) || null : null,
+          items: detailMap.get(p.id) || [],
+          sudah_hutang: Boolean(linkedHp),
+          hutang_status: linkedHp?.status || null,
+        };
+      });
 
       if (status_bayar === 'BELUM_LUNAS') {
         rows = rows.filter((r) => r.status_bayar !== 'SUDAH_BAYAR' && r.status_pesanan !== 'DIBATALKAN');
@@ -627,6 +634,10 @@ export async function catatHutangPesanan(req, res) {
         }
       }
 
+      if (!p.kontak_id && resolvedKontakId) {
+        await tx.updateById('kas_pesanan', p.id, { kontak_id: resolvedKontakId });
+      }
+
       const hp = await tx.insert('kas_hutang_piutang', {
         jenis: 'PIUTANG',
         kontak_id: resolvedKontakId,
@@ -667,6 +678,22 @@ export async function updateStatusPesanan(req, res) {
     const updated = await withTransaction(async (tx) => {
       const p = await tx.getById('kas_pesanan', id);
       if (!p) throw new HttpError(404, 'Pesanan tidak ditemukan.');
+      if (p.status_pesanan === status_pesanan) return p;
+
+      if (p.status_pesanan === 'SELESAI_DIAMBIL' && status_pesanan === 'DIBATALKAN') {
+        throw new HttpError(400, 'Pesanan yang sudah selesai tidak dapat dibatalkan.');
+      }
+      if (p.status_pesanan === 'DIBATALKAN' && status_pesanan === 'SELESAI_DIAMBIL') {
+        throw new HttpError(400, 'Pesanan yang sudah dibatalkan tidak dapat diselesaikan.');
+      }
+
+      if (status_pesanan === 'DIBATALKAN') {
+        const linkedHp = (await tx.getAll('kas_hutang_piutang', { sumber_modul: 'PESANAN', referensi_id: id }))[0];
+        if (linkedHp && linkedHp.status === 'BELUM_LUNAS' && toNum(linkedHp.sisa_nominal) === toNum(linkedHp.total_nominal)) {
+          await tx.deleteById('kas_hutang_piutang', linkedHp.id);
+        }
+        return tx.updateById('kas_pesanan', id, { status_pesanan });
+      }
 
       if (status_pesanan !== 'SELESAI_DIAMBIL') {
         return tx.updateById('kas_pesanan', id, { status_pesanan });

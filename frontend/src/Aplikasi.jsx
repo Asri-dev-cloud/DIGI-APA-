@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './context/KonteksAutentikasi';
@@ -79,6 +79,22 @@ function AdminOnlyRoute({ children }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    const prefetch = () => {
+      import('./pages/HalamanDashboard');
+      import('./pages/kas/HalamanKasPesanan');
+      import('./pages/kas/HalamanKasTransaksi');
+      import('./pages/bank-sampah/HalamanBsSetoran');
+      import('./pages/pos/HalamanPosProduk');
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(prefetch, { timeout: 2500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(prefetch, 1500);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <AuthProvider>
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>

@@ -17,6 +17,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
+import { openWhatsApp } from '../../lib/whatsapp';
 import patternGinkgoHijau from '../../assets/pattern-ginkgo-hijau.jpg';
 import FilterDropdown from '../../components/FilterDropdown';
 import KalenderInput from '../../components/KalenderInput';
@@ -198,31 +199,33 @@ export default function HalamanBsSetoran() {
 
       const digits = String(selectedWarga?.no_hp || '').replace(/\D/g, '');
       if (digits) {
-        const intl = digits.startsWith('0')
-          ? `62${digits.slice(1)}`
-          : digits.startsWith('62')
-          ? digits
-          : `62${digits}`;
         const rincianLines = selectedItems
           .map((it) => {
             const { kat, subtotal, isB3 } = hitungItem(it);
             if (!kat) return null;
-            return `  - ${kat.nama_item} (${it.berat_qty} ${kat.satuan}): ${isB3 ? 'Donasi Rp 0' : formatRupiah(subtotal)}`;
+            return `  • ${kat.nama_item} (${it.berat_qty} ${kat.satuan}) — ${isB3 ? 'Donasi B3 Rp 0 ♻️' : formatRupiah(subtotal)}`;
           })
           .filter(Boolean);
         const waMsg = [
-          `Halo *${selectedWarga.nama_warga}* (${selectedWarga.kode_warga}),`,
-          `Setoran Bank Sampah Bumi Hade RW 11 Anda telah dicatat:`,
-          `• No. Nota: *${noNota}*`,
-          `• Tanggal: ${formatTanggal(tanggal)}`,
-          ...rincianLines,
-          `• Total Berat/Vol: *${totalBerat.toFixed(2)} kg/L*`,
-          `• Tambahan Saldo: *+${formatRupiah(totalNominal)}*`,
-          `• Saldo Tabungan Sekarang: *${formatRupiah(saldoTerbaru)}*`,
+          `🌱 *NOTIFIKASI SETORAN BANK SAMPAH*`,
+          `_Bumi Hade RW 11 — SakuBumi_`,
           ``,
-          `Terima kasih sudah memilah sampah!`,
+          `Halo Bapak/Ibu *${selectedWarga.nama_warga}* (${selectedWarga.kode_warga}) 👋`,
+          `Terima kasih! Setoran sampah terpilah Anda sudah kami catat dengan rincian berikut:`,
+          ``,
+          `🧾 No. Nota: *${noNota}*`,
+          `📅 Tanggal: ${formatTanggal(tanggal)}`,
+          ``,
+          `📦 *Rincian Setoran:*`,
+          ...rincianLines,
+          ``,
+          `⚖️ Total Berat/Vol: *${totalBerat.toFixed(2)} kg/L*`,
+          `💵 Tambahan Saldo: *+${formatRupiah(totalNominal)}*`,
+          `💰 Saldo Tabungan Sekarang: *${formatRupiah(saldoTerbaru)}*`,
+          ``,
+          `Terima kasih sudah ikut menjaga lingkungan dengan memilah sampah! ♻️✨`,
         ].join('\n');
-        window.open(`https://wa.me/${intl}?text=${encodeURIComponent(waMsg)}`, '_blank', 'noopener,noreferrer');
+        openWhatsApp(selectedWarga.no_hp, waMsg);
       } else {
         toast.info('Setoran tersimpan. Nomor WA warga belum tersedia untuk kirim notifikasi.');
       }

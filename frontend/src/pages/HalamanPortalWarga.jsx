@@ -34,9 +34,11 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, formatTanggal, getApiErrorMessage } from '../lib/klienApi';
+import { buildWhatsAppUrl, isMobileDevice } from '../lib/whatsapp';
 import { useAuth } from '../context/KonteksAutentikasi';
 import FilterDropdown from '../components/FilterDropdown';
 import BarcodeStruk from '../components/BarcodeStruk';
+import SmoothImage from '../components/SmoothImage';
 import patternGinkgoHijau from '../assets/pattern-ginkgo-hijau.jpg';
 
 function formatRupiah(val) {
@@ -118,17 +120,21 @@ export default function HalamanPortalWarga() {
   const buildTarikWaUrl = (bukti) => {
     if (!bukti) return '';
     const msg = [
-      `Halo Admin Bumi Hade RW 11,`,
-      `Saya *${warga?.nama_warga || user?.nama}* (${warga?.kode_warga || '-'}) telah melakukan penarikan dana tabungan Bank Sampah:`,
-      `• No. Penarikan: *${bukti.no_penarikan}*`,
-      `• Tanggal: ${formatTanggal(bukti.tanggal)}`,
-      `• Metode: ${bukti.metode}`,
-      `• Nominal Ditarik: *${formatRupiah(bukti.nominal_tarik)}*`,
-      `• Saldo Akhir Sekarang: *${formatRupiah(bukti.saldo_warga_terbaru)}*`,
+      `💚 *KONFIRMASI PENARIKAN TABUNGAN*`,
+      `_Bank Sampah Bumi Hade RW 11 — SakuBumi_`,
       ``,
-      `Mohon dicek pada *Log Transaksi Keluar (Kas Keluar)* di sistem. Jika berkenan, saya juga dapat mengirimkan screenshot bukti penarikan ini. Terima kasih!`,
+      `Halo Admin Bumi Hade RW 11 👋`,
+      `Saya *${warga?.nama_warga || user?.nama}* (${warga?.kode_warga || '-'}) telah melakukan penarikan dana tabungan Bank Sampah dengan rincian:`,
+      ``,
+      `🧾 No. Penarikan: *${bukti.no_penarikan}*`,
+      `📅 Tanggal: ${formatTanggal(bukti.tanggal)}`,
+      `💳 Metode: ${bukti.metode}`,
+      `💵 Nominal Ditarik: *${formatRupiah(bukti.nominal_tarik)}*`,
+      `💰 Saldo Akhir Sekarang: *${formatRupiah(bukti.saldo_warga_terbaru)}*`,
+      ``,
+      `Mohon bantuannya untuk dicek pada *Log Transaksi Keluar (Kas Keluar)* di sistem ya. Jika diperlukan, saya siap kirimkan screenshot bukti penarikan ini. Terima kasih banyak! 🙏😊`,
     ].join('\n');
-    return `https://wa.me/6281332149668?text=${encodeURIComponent(msg)}`;
+    return buildWhatsAppUrl('6281332149668', msg);
   };
 
   const handleTarikDana = async (e) => {
@@ -613,7 +619,7 @@ export default function HalamanPortalWarga() {
                             className={`relative h-32 sm:h-36 bg-gradient-to-br ${style.bg} flex items-center justify-center overflow-hidden`}
                           >
                             {p.gambar_url ? (
-                              <img
+                              <SmoothImage
                                 src={p.gambar_url}
                                 alt={p.nama_produk}
                                 className={`w-full h-full object-cover transition-transform duration-300 ${isHabis ? 'grayscale opacity-60' : 'group-hover:scale-105'
@@ -1822,8 +1828,8 @@ export default function HalamanPortalWarga() {
               <div className="space-y-2">
                 <a
                   href={buildTarikWaUrl(tarikBukti)}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  target={isMobileDevice() ? undefined : '_blank'}
+                  rel={isMobileDevice() ? undefined : 'noopener noreferrer'}
                   className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md transition-colors inline-flex items-center justify-center gap-2"
                 >
                   <MessageCircle className="w-4 h-4" />
