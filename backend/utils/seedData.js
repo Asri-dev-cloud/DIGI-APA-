@@ -55,7 +55,6 @@ export const POS_PRODUK_DEFAULT = [
   { kode_produk: 'PRD-006', nama_produk: 'Pakcoy', kategori: 'Sayuran', satuan: 'Bungkus', harga_jual: 10000, stok: 10 },
   { kode_produk: 'PRD-007', nama_produk: 'Bayam', kategori: 'Sayuran', satuan: 'Bungkus', harga_jual: 10000, stok: 10 },
   { kode_produk: 'PRD-008', nama_produk: 'Selada Romaine', kategori: 'Sayuran', satuan: 'Bungkus', harga_jual: 10000, stok: 10 },
-  { kode_produk: 'PRD-009', nama_produk: 'Dayam', kategori: 'Sayuran', satuan: 'Bungkus', harga_jual: 10000, stok: 10 },
   { kode_produk: 'PRD-010', nama_produk: 'Bawang Merah', kategori: 'Sayuran', satuan: 'Bungkus', harga_jual: 15000, stok: 10 },
   { kode_produk: 'PRD-011', nama_produk: 'Rimpang', kategori: 'Olahan', satuan: 'Botol', harga_jual: 12500, stok: 10 },
   { kode_produk: 'PRD-012', nama_produk: 'Lele', kategori: 'Perikanan', satuan: 'Kg', harga_jual: 27500, stok: 10 },

@@ -9,7 +9,6 @@ VALUES
   ('PRD-006', 'Pakcoy', 'Sayuran', 'Bungkus', 10000, 10, NULL, TRUE),
   ('PRD-007', 'Bayam', 'Sayuran', 'Bungkus', 10000, 10, NULL, TRUE),
   ('PRD-008', 'Selada Romaine', 'Sayuran', 'Bungkus', 10000, 10, NULL, TRUE),
-  ('PRD-009', 'Dayam', 'Sayuran', 'Bungkus', 10000, 10, NULL, TRUE),
   ('PRD-010', 'Bawang Merah', 'Sayuran', 'Bungkus', 15000, 10, NULL, TRUE),
   ('PRD-011', 'Rimpang', 'Olahan', 'Botol', 12500, 10, NULL, TRUE),
   ('PRD-012', 'Lele', 'Perikanan', 'Kg', 27500, 10, NULL, TRUE),

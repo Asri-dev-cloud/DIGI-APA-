@@ -18,7 +18,7 @@ import {
   ClipboardList,
 } from 'lucide-react';
 import { api, formatRupiah, getApiErrorMessage } from '../../lib/klienApi';
-import { compressImageToDataUrl } from '../../lib/imageUtils';
+import { uploadOrCompressImage } from '../../lib/imageUtils';
 import patternGinkgoHijau from '../../assets/pattern-ginkgo-hijau.jpg';
 import FilterDropdown from '../../components/FilterDropdown';
 import MobileScrollHint from '../../components/MobileScrollHint';
@@ -82,8 +82,8 @@ export default function HalamanPosProduk() {
     e.target.value = '';
     if (!file) return;
     try {
-      const dataUrl = await compressImageToDataUrl(file);
-      setForm((prev) => ({ ...prev, gambar_url: dataUrl }));
+      const imageUrl = await uploadOrCompressImage(file, 'produk');
+      setForm((prev) => ({ ...prev, gambar_url: imageUrl }));
     } catch (err) {
       toast.error(err?.message || 'Gagal memproses gambar.');
     }

@@ -57,6 +57,7 @@ import {
   listProdukWarga,
   tarikDanaWarga,
 } from '../controllers/kontrolerPortalWarga.js';
+import { handleMulterUpload, uploadImage } from '../controllers/kontrolerUpload.js';
 
 const router = Router();
 
@@ -73,6 +74,9 @@ router.use(authenticate);
 
 router.get('/auth/me', getMe);
 router.put('/auth/password', updatePassword);
+
+// Upload Gambar (Supabase Storage di Cloud / folder lokal saat dev)
+router.post('/upload', handleMulterUpload, uploadImage);
 
 // Portal Pribadi Warga (Read Tabungan Sendiri & Belanja/Pesan Panen)
 router.get('/warga-portal/tabungan', getTabunganPribadi);

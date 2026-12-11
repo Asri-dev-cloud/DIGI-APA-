@@ -553,18 +553,6 @@
       "gambar_url": null,
       "status_aktif": true,
       "created_at": "2026-12-11T05:24:44.602Z"
-    },
-    {
-      "id": 14,
-      "kode_produk": "PRD-009",
-      "nama_produk": "Dayam",
-      "kategori": "Sayuran",
-      "satuan": "Bungkus",
-      "harga_jual": 10000,
-      "stok": 9,
-      "gambar_url": null,
-      "status_aktif": true,
-      "created_at": "2026-12-11T06:24:06.933Z"
     }
   ],
   "pos_penjualan": [],
