@@ -5,6 +5,7 @@
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+-- [1] Akun login pengguna & pengaturan hak akses (RBAC) per modul (ADMIN, PENDAMPING_ADMIN, WARGA)
 CREATE TABLE IF NOT EXISTS users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nama VARCHAR(120) NOT NULL,
@@ -20,6 +21,7 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+-- [2] Data induk warga anggota Bumi Hade beserta saldo tabungan bank sampah terkini
 CREATE TABLE IF NOT EXISTS warga (
   id INT AUTO_INCREMENT PRIMARY KEY,
   kode_warga VARCHAR(30) NOT NULL UNIQUE,
@@ -32,6 +34,7 @@ CREATE TABLE IF NOT EXISTS warga (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+-- [3] Buku kontak relasi (warga, pembeli luar, supplier, pengepul) untuk transaksi kas, POS, pesanan & hutang/piutang
 CREATE TABLE IF NOT EXISTS kontak (
   id INT AUTO_INCREMENT PRIMARY KEY,
   tipe_kontak ENUM('WARGA', 'PEMBELI_LUAR', 'SUPPLIER', 'PENGEPUL_SAMPAH', 'LAINNYA') NOT NULL,
@@ -45,6 +48,7 @@ CREATE TABLE IF NOT EXISTS kontak (
   FOREIGN KEY (warga_id) REFERENCES warga(id) ON DELETE SET NULL
 );
 
+-- [4] Daftar dompet/rekening kas (Tunai, Bank, E-Wallet/QRIS) dan saldo masing-masing
 CREATE TABLE IF NOT EXISTS kas_akun (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nama_akun VARCHAR(120) NOT NULL,
@@ -55,6 +59,7 @@ CREATE TABLE IF NOT EXISTS kas_akun (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+-- [5] Buku besar seluruh arus kas (MASUK, KELUAR, TRANSFER) baik input manual maupun otomatis dari modul lain
 CREATE TABLE IF NOT EXISTS kas_transaksi (
   id INT AUTO_INCREMENT PRIMARY KEY,
   no_transaksi VARCHAR(40) NOT NULL UNIQUE,
@@ -74,6 +79,7 @@ CREATE TABLE IF NOT EXISTS kas_transaksi (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
+-- [6] Header pencatatan pesanan/pre-order produk, termasuk status pembayaran (DP/Lunas) & status pengambilan
 CREATE TABLE IF NOT EXISTS kas_pesanan (
   id INT AUTO_INCREMENT PRIMARY KEY,
   no_pesanan VARCHAR(40) NOT NULL UNIQUE,
@@ -97,6 +103,7 @@ CREATE TABLE IF NOT EXISTS kas_pesanan (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
+-- [7] Rincian item barang (qty, satuan, harga, subtotal) untuk setiap pesanan di kas_pesanan
 CREATE TABLE IF NOT EXISTS kas_pesanan_detail (
   id INT AUTO_INCREMENT PRIMARY KEY,
   pesanan_id INT NOT NULL,
@@ -109,6 +116,7 @@ CREATE TABLE IF NOT EXISTS kas_pesanan_detail (
   FOREIGN KEY (pesanan_id) REFERENCES kas_pesanan(id) ON DELETE CASCADE
 );
 
+-- [8] Catatan hutang (kewajiban bayar) & piutang/kasbon (tagihan) dari input manual, pesanan, atau POS kasbon
 CREATE TABLE IF NOT EXISTS kas_hutang_piutang (
   id INT AUTO_INCREMENT PRIMARY KEY,
   jenis ENUM('HUTANG', 'PIUTANG') NOT NULL,
@@ -128,6 +136,7 @@ CREATE TABLE IF NOT EXISTS kas_hutang_piutang (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
+-- [9] Riwayat pembayaran/cicilan untuk mengurangi sisa nominal pada tabel kas_hutang_piutang
 CREATE TABLE IF NOT EXISTS kas_cicilan_hp (
   id INT AUTO_INCREMENT PRIMARY KEY,
   hutang_piutang_id INT NOT NULL,
@@ -142,6 +151,7 @@ CREATE TABLE IF NOT EXISTS kas_cicilan_hp (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
+-- [10] Target batas anggaran pengeluaran per bulan (YYYY-MM) dan kategori kas
 CREATE TABLE IF NOT EXISTS kas_anggaran (
   id INT AUTO_INCREMENT PRIMARY KEY,
   periode_bulan VARCHAR(7) NOT NULL,
@@ -152,6 +162,7 @@ CREATE TABLE IF NOT EXISTS kas_anggaran (
   UNIQUE KEY uq_anggaran (periode_bulan, kategori_kas)
 );
 
+-- [11] Daftar tagihan rutin bulanan (listrik, air, iuran, dll.) beserta tanggal jatuh tempo & status bayar
 CREATE TABLE IF NOT EXISTS kas_tagihan_rutin (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nama_tagihan VARCHAR(120) NOT NULL,
@@ -164,6 +175,7 @@ CREATE TABLE IF NOT EXISTS kas_tagihan_rutin (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+-- [12] Master katalog produk hasil panen/olahan Buruan Hade untuk dijual di kasir POS (harga & stok)
 CREATE TABLE IF NOT EXISTS pos_produk (
   id INT AUTO_INCREMENT PRIMARY KEY,
   kode_produk VARCHAR(30) NOT NULL UNIQUE,
@@ -178,6 +190,7 @@ CREATE TABLE IF NOT EXISTS pos_produk (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+-- [13] Header struk penjualan kasir POS (pembeli, total, diskon, metode bayar & akun kas tujuan)
 CREATE TABLE IF NOT EXISTS pos_penjualan (
   id INT AUTO_INCREMENT PRIMARY KEY,
   no_struk VARCHAR(40) NOT NULL UNIQUE,
@@ -196,6 +209,7 @@ CREATE TABLE IF NOT EXISTS pos_penjualan (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
+-- [14] Rincian produk per struk POS (menyimpan snapshot nama, satuan & harga saat transaksi terjadi)
 CREATE TABLE IF NOT EXISTS pos_penjualan_detail (
   id INT AUTO_INCREMENT PRIMARY KEY,
   penjualan_id INT NOT NULL,
@@ -209,6 +223,7 @@ CREATE TABLE IF NOT EXISTS pos_penjualan_detail (
   FOREIGN KEY (produk_id) REFERENCES pos_produk(id) ON DELETE RESTRICT
 );
 
+-- [15] Master kategori/jenis sampah Bank Sampah beserta harga warga, harga pengepul & panduan pilah
 CREATE TABLE IF NOT EXISTS bs_kategori_sampah (
   id INT AUTO_INCREMENT PRIMARY KEY,
   kode VARCHAR(30) NOT NULL UNIQUE,
@@ -223,6 +238,7 @@ CREATE TABLE IF NOT EXISTS bs_kategori_sampah (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+-- [16] Header nota setoran sampah dari warga ke Bank Sampah (total berat & total nilai rupiah untuk warga)
 CREATE TABLE IF NOT EXISTS bs_setoran (
   id INT AUTO_INCREMENT PRIMARY KEY,
   no_nota VARCHAR(40) NOT NULL UNIQUE,
@@ -237,6 +253,7 @@ CREATE TABLE IF NOT EXISTS bs_setoran (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
+-- [17] Rincian item sampah per nota setoran (menyimpan snapshot kode, nama, berat & harga saat setor)
 CREATE TABLE IF NOT EXISTS bs_setoran_detail (
   id INT AUTO_INCREMENT PRIMARY KEY,
   setoran_id INT NOT NULL,
@@ -252,6 +269,7 @@ CREATE TABLE IF NOT EXISTS bs_setoran_detail (
   FOREIGN KEY (kategori_id) REFERENCES bs_kategori_sampah(id) ON DELETE RESTRICT
 );
 
+-- [18] Pencatatan penarikan/pencairan saldo tabungan bank sampah oleh warga (Tunai, Transfer, Tahunan)
 CREATE TABLE IF NOT EXISTS bs_penarikan (
   id INT AUTO_INCREMENT PRIMARY KEY,
   no_penarikan VARCHAR(40) NOT NULL UNIQUE,
@@ -268,6 +286,7 @@ CREATE TABLE IF NOT EXISTS bs_penarikan (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
+-- [19] Buku mutasi/log keluar-masuk (KREDIT/DEBIT) saldo bank sampah per warga untuk riwayat audit
 CREATE TABLE IF NOT EXISTS bs_mutasi_saldo (
   id INT AUTO_INCREMENT PRIMARY KEY,
   warga_id INT NOT NULL,
@@ -284,6 +303,7 @@ CREATE TABLE IF NOT EXISTS bs_mutasi_saldo (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
+-- [20] Pencatatan penjualan sampah terkumpul dari Bank Sampah ke pengepul (menambah saldo akun kas)
 CREATE TABLE IF NOT EXISTS bs_jual_pengepul (
   id INT AUTO_INCREMENT PRIMARY KEY,
   no_transaksi VARCHAR(40) NOT NULL UNIQUE,

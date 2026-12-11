@@ -67,8 +67,6 @@
   "kontak": [
     {
       "id": 1,
-      "nama_kontak": "Asri Hartini (BH-001)",
-      "jenis_kontak": "Pelanggan",
       "no_hp": "085156916211",
       "alamat": "",
       "catatan": "Otomatis dari Pencatatan Pesanan",

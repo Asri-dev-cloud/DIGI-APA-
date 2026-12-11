@@ -7,8 +7,11 @@ const { Pool: PgPool, types: pgTypes } = pg;
 // Pastikan BIGINT (20) dan NUMERIC/DECIMAL (1700) dikembalikan sebagai Number
 pgTypes.setTypeParser(20, (val) => (val === null ? null : parseInt(val, 10)));
 pgTypes.setTypeParser(1700, (val) => (val === null ? null : parseFloat(val)));
-// DATE (1082) dikembalikan sebagai string YYYY-MM-DD agar tidak bergeser timezone
+// DATE (1082) dan TIMESTAMP/TIMESTAMPTZ (1114, 1184) dikembalikan sebagai string
+// agar konsisten dengan MySQL (dateStrings: true) & JSON lokal saat di-.slice(0, 10)
 pgTypes.setTypeParser(1082, (val) => val);
+pgTypes.setTypeParser(1114, (val) => val);
+pgTypes.setTypeParser(1184, (val) => val);
 
 const POSTGRES_URL = process.env.DATABASE_URL || process.env.SUPABASE_DB_URL || '';
 const usePostgres = Boolean(POSTGRES_URL);
