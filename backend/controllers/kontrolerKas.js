@@ -1049,12 +1049,30 @@ export async function bayarTagihanRutin(req, res) {
 // ============================================================================
 async function buildLaporanData(start, end) {
   return withRead(async (tx) => {
-    const [akun, transaksi, pesanan, hutangPiutang, anggaran] = await Promise.all([
+    const [
+      akun,
+      transaksi,
+      pesanan,
+      pesananDetail,
+      penjualanPos,
+      penjualanPosDetail,
+      hutangPiutang,
+      anggaran,
+      bsSetoran,
+      bsPenarikan,
+      bsJualPengepul,
+    ] = await Promise.all([
       tx.getAll('kas_akun', {}, { orderBy: 'id', orderDir: 'ASC' }),
       tx.getAll('kas_transaksi', {}, { orderBy: 'tanggal', orderDir: 'ASC' }),
       tx.getAll('kas_pesanan', {}, { orderBy: 'id', orderDir: 'DESC' }),
+      tx.getAll('kas_pesanan_detail'),
+      tx.getAll('pos_penjualan', {}, { orderBy: 'tanggal', orderDir: 'ASC' }),
+      tx.getAll('pos_penjualan_detail'),
       tx.getAll('kas_hutang_piutang'),
       tx.getAll('kas_anggaran'),
+      tx.getAll('bs_setoran'),
+      tx.getAll('bs_penarikan'),
+      tx.getAll('bs_jual_pengepul'),
     ]);
 
     const period = String(start).slice(0, 7);
@@ -1063,68 +1081,115 @@ async function buildLaporanData(start, end) {
       return d >= start && d <= end;
     });
 
-    // Arus Kas per Dompet
-    const arusKasAkun = akun.map((a) => {
-      let masuk = 0;
-      let keluar = 0;
-      let deltaSetelahEnd = 0;
+    const buildArusKasByFilter = (predicate) =>
+      akun.map((a) => {
+        let masuk = 0;
+        let keluar = 0;
+        let deltaSetelahEnd = 0;
 
-      for (const t of transaksi) {
-        const d = String(t.tanggal || '').slice(0, 10);
-        const nom = toNum(t.nominal);
-        const inPeriod = d >= start && d <= end;
-        const afterEnd = d > end;
+        for (const t of transaksi) {
+          if (!predicate(t)) continue;
+          const d = String(t.tanggal || '').slice(0, 10);
+          const nom = toNum(t.nominal);
+          const inPeriod = d >= start && d <= end;
+          const afterEnd = d > end;
 
-        if (t.jenis === 'MASUK' && t.akun_id === a.id) {
-          if (inPeriod) masuk += nom;
-          if (afterEnd) deltaSetelahEnd += nom;
-        } else if (t.jenis === 'KELUAR' && t.akun_id === a.id) {
-          if (inPeriod) keluar += nom;
-          if (afterEnd) deltaSetelahEnd -= nom;
-        } else if (t.jenis === 'TRANSFER') {
-          if (t.akun_id === a.id) {
-            if (inPeriod) keluar += nom;
-            if (afterEnd) deltaSetelahEnd -= nom;
-          }
-          if (t.akun_tujuan_id === a.id) {
+          if (t.jenis === 'MASUK' && t.akun_id === a.id) {
             if (inPeriod) masuk += nom;
             if (afterEnd) deltaSetelahEnd += nom;
+          } else if (t.jenis === 'KELUAR' && t.akun_id === a.id) {
+            if (inPeriod) keluar += nom;
+            if (afterEnd) deltaSetelahEnd -= nom;
+          } else if (t.jenis === 'TRANSFER') {
+            if (t.akun_id === a.id) {
+              if (inPeriod) keluar += nom;
+              if (afterEnd) deltaSetelahEnd -= nom;
+            }
+            if (t.akun_tujuan_id === a.id) {
+              if (inPeriod) masuk += nom;
+              if (afterEnd) deltaSetelahEnd += nom;
+            }
           }
         }
-      }
 
-      const saldoAkhir = toNum(a.saldo_saat_ini) - deltaSetelahEnd;
-      const saldoAwal = saldoAkhir - (masuk - keluar);
+        const saldoAkhir = toNum(a.saldo_saat_ini) - deltaSetelahEnd;
+        const saldoAwal = saldoAkhir - (masuk - keluar);
+        return {
+          id: a.id,
+          nama_akun: a.nama_akun,
+          jenis: a.jenis,
+          saldo_awal: saldoAwal,
+          masuk,
+          keluar,
+          selisih: masuk - keluar,
+          saldo_akhir: saldoAkhir,
+        };
+      });
+
+    // Arus Kas Gabungan, Khusus POS Buruan Hade, dan Khusus Bank Sampah
+    const arusKasAkun = buildArusKasByFilter(() => true);
+    const arusKasPos = buildArusKasByFilter((t) => t.sumber_modul !== 'BANK_SAMPAH');
+    const arusKasBankSampah = buildArusKasByFilter((t) => t.sumber_modul === 'BANK_SAMPAH');
+
+    // Helper ringkasan Laba Rugi
+    const summarizeLabaRugi = (list) => {
+      const pMap = new Map();
+      const kMap = new Map();
+      let totMasuk = 0;
+      let totKeluar = 0;
+      for (const t of list) {
+        const nom = toNum(t.nominal);
+        if (t.jenis === 'MASUK') {
+          totMasuk += nom;
+          pMap.set(t.kategori_kas, (pMap.get(t.kategori_kas) || 0) + nom);
+        } else if (t.jenis === 'KELUAR') {
+          totKeluar += nom;
+          kMap.set(t.kategori_kas, (kMap.get(t.kategori_kas) || 0) + nom);
+        }
+      }
       return {
-        id: a.id,
-        nama_akun: a.nama_akun,
-        jenis: a.jenis,
-        saldo_awal: saldoAwal,
-        masuk,
-        keluar,
-        saldo_akhir: saldoAkhir,
+        total_pemasukan: totMasuk,
+        total_pengeluaran: totKeluar,
+        surplus_defisit: totMasuk - totKeluar,
+        rincian_pemasukan: Array.from(pMap.entries()).map(([kategori, total]) => ({ kategori, total })),
+        rincian_pengeluaran: Array.from(kMap.entries()).map(([kategori, total]) => ({ kategori, total })),
+        _pengeluaranMap: kMap,
       };
+    };
+
+    const labaRugiAll = summarizeLabaRugi(txPeriode);
+    const labaRugiPos = summarizeLabaRugi(
+      txPeriode.filter((t) => ['PESANAN', 'POS_PANEN'].includes(t.sumber_modul))
+    );
+    const labaRugiBankSampah = summarizeLabaRugi(
+      txPeriode.filter((t) => t.sumber_modul === 'BANK_SAMPAH')
+    );
+
+    const setoranPeriode = bsSetoran.filter((s) => {
+      const d = String(s.tanggal || '').slice(0, 10);
+      return d >= start && d <= end;
+    });
+    const penarikanPeriode = bsPenarikan.filter((p) => {
+      const d = String(p.tanggal || '').slice(0, 10);
+      return d >= start && d <= end;
+    });
+    const jualPengepulPeriode = bsJualPengepul.filter((j) => {
+      const d = String(j.tanggal || '').slice(0, 10);
+      return d >= start && d <= end;
     });
 
-    // Laba Rugi Operasional (non-transfer)
-    const pemasukanMap = new Map();
-    const pengeluaranMap = new Map();
-    let totalPemasukan = 0;
-    let totalPengeluaran = 0;
+    const rekapBankSampah = {
+      setoran_count: setoranPeriode.length,
+      setoran_berat: Number(setoranPeriode.reduce((s, x) => s + toNum(x.total_berat), 0).toFixed(3)),
+      setoran_nominal: setoranPeriode.reduce((s, x) => s + toNum(x.total_nominal_warga), 0),
+      penarikan_count: penarikanPeriode.length,
+      penarikan_nominal: penarikanPeriode.reduce((s, x) => s + toNum(x.nominal_tarik ?? x.nominal), 0),
+      jual_pengepul_count: jualPengepulPeriode.length,
+      jual_pengepul_berat: Number(jualPengepulPeriode.reduce((s, x) => s + toNum(x.total_berat), 0).toFixed(3)),
+      jual_pengepul_nominal: jualPengepulPeriode.reduce((s, x) => s + toNum(x.total_nominal), 0),
+    };
 
-    for (const t of txPeriode) {
-      const nom = toNum(t.nominal);
-      if (t.jenis === 'MASUK') {
-        totalPemasukan += nom;
-        pemasukanMap.set(t.kategori_kas, (pemasukanMap.get(t.kategori_kas) || 0) + nom);
-      } else if (t.jenis === 'KELUAR') {
-        totalPengeluaran += nom;
-        pengeluaranMap.set(t.kategori_kas, (pengeluaranMap.get(t.kategori_kas) || 0) + nom);
-      }
-    }
-
-    const rincianPemasukan = Array.from(pemasukanMap.entries()).map(([kategori, total]) => ({ kategori, total }));
-    const rincianPengeluaran = Array.from(pengeluaranMap.entries()).map(([kategori, total]) => ({ kategori, total }));
+    const pengeluaranMap = labaRugiAll._pengeluaranMap;
 
     // Rekap Pesanan
     const pesananPeriode = pesanan.filter((p) => {
@@ -1162,19 +1227,101 @@ async function buildLaporanData(start, end) {
         };
       });
 
+    // Rincian Pendapatan Panen (gaya buku catatan: per Tanggal -> Produk -> Pembeli & Qty -> Nominal)
+    const pesananDetailMap = new Map();
+    for (const d of pesananDetail) {
+      if (!pesananDetailMap.has(d.pesanan_id)) pesananDetailMap.set(d.pesanan_id, []);
+      pesananDetailMap.get(d.pesanan_id).push(d);
+    }
+    const posDetailMap = new Map();
+    for (const d of penjualanPosDetail) {
+      if (!posDetailMap.has(d.penjualan_id)) posDetailMap.set(d.penjualan_id, []);
+      posDetailMap.get(d.penjualan_id).push(d);
+    }
+
+    const hariMap = new Map();
+    const addPanenEntry = (tanggal, namaProduk, entry) => {
+      const tgl = String(tanggal || '').slice(0, 10);
+      if (!hariMap.has(tgl)) hariMap.set(tgl, new Map());
+      const prodMap = hariMap.get(tgl);
+      const prodKey = String(namaProduk || 'Produk').trim();
+      if (!prodMap.has(prodKey)) prodMap.set(prodKey, []);
+      prodMap.get(prodKey).push(entry);
+    };
+
+    for (const p of pesananPeriode) {
+      const items = pesananDetailMap.get(p.id) || [];
+      for (const it of items) {
+        addPanenEntry(p.tanggal_pesan, it.nama_item, {
+          nama_pembeli: p.nama_pemesan || 'Warga',
+          qty: toNum(it.qty),
+          satuan: it.satuan || '',
+          harga_satuan: toNum(it.harga_satuan),
+          subtotal: toNum(it.subtotal),
+          no_ref: p.no_pesanan,
+          status_bayar: p.status_bayar,
+        });
+      }
+    }
+
+    for (const s of penjualanPos) {
+      const d = String(s.tanggal || '').slice(0, 10);
+      if (d < start || d > end) continue;
+      const items = posDetailMap.get(s.id) || [];
+      for (const it of items) {
+        addPanenEntry(d, it.nama_produk_snapshot, {
+          nama_pembeli: s.nama_pembeli || 'Pembeli POS',
+          qty: toNum(it.qty),
+          satuan: it.satuan_snapshot || '',
+          harga_satuan: toNum(it.harga_snapshot),
+          subtotal: toNum(it.subtotal),
+          no_ref: s.no_struk,
+          status_bayar: s.metode_bayar === 'KASBON_BELUM_BAYAR' ? 'BELUM_BAYAR' : 'SUDAH_BAYAR',
+        });
+      }
+    }
+
+    let totalPendapatanPanen = 0;
+    let totalPiutangPanen = 0;
+    const hariPanenList = Array.from(hariMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([tanggal, prodMap]) => {
+        let totalHari = 0;
+        const produk = Array.from(prodMap.entries()).map(([nama_produk, items]) => {
+          const total_produk = items.reduce((sum, x) => sum + toNum(x.subtotal), 0);
+          totalHari += total_produk;
+          for (const x of items) {
+            if (x.status_bayar !== 'SUDAH_BAYAR') {
+              totalPiutangPanen += toNum(x.subtotal);
+            }
+          }
+          return { nama_produk, total_produk, items };
+        });
+        totalPendapatanPanen += totalHari;
+        return { tanggal, total_hari: totalHari, produk };
+      });
+    const totalSaldoPanen = Math.max(0, totalPendapatanPanen - totalPiutangPanen);
+
+    const stripInternal = ({ _pengeluaranMap, ...rest }) => rest;
+
     return {
       periode: { start, end },
       arus_kas_akun: arusKasAkun,
-      laba_rugi: {
-        total_pemasukan: totalPemasukan,
-        total_pengeluaran: totalPengeluaran,
-        surplus_defisit: totalPemasukan - totalPengeluaran,
-        rincian_pemasukan: rincianPemasukan,
-        rincian_pengeluaran: rincianPengeluaran,
-      },
+      arus_kas_pos: arusKasPos,
+      arus_kas_bank_sampah: arusKasBankSampah,
+      laba_rugi: stripInternal(labaRugiAll),
+      laba_rugi_pos: stripInternal(labaRugiPos),
+      laba_rugi_bank_sampah: stripInternal(labaRugiBankSampah),
+      rekap_bank_sampah: rekapBankSampah,
       rekap_pesanan: rekapPesanan,
       rekap_hutang_piutang: rekapHp,
       realisasi_anggaran: realisasiAnggaran,
+      rincian_pendapatan_panen: {
+        total_pendapatan: totalPendapatanPanen,
+        total_piutang: totalPiutangPanen,
+        total_saldo_saat_ini: totalSaldoPanen,
+        hari: hariPanenList,
+      },
     };
   });
 }
@@ -1201,31 +1348,159 @@ export async function exportLaporanExcel(req, res) {
     const wb = new ExcelJS.Workbook();
     wb.creator = 'Sistem Manajemen Bumi Hade';
 
-    const wsArus = wb.addWorksheet('Arus Kas Dompet');
-    wsArus.addRow(['Laporan Arus Kas Bumi Hade', `Periode: ${start} s/d ${end}`]);
-    wsArus.addRow([]);
-    wsArus.addRow(['Dompet / Rekening', 'Jenis', 'Saldo Awal', 'Kas Masuk', 'Kas Keluar', 'Saldo Akhir']);
-    for (const a of data.arus_kas_akun) {
-      wsArus.addRow([a.nama_akun, a.jenis, a.saldo_awal, a.masuk, a.keluar, a.saldo_akhir]);
+    const ws = wb.addWorksheet('Pendapatan Panen', {
+      views: [{ state: 'frozen', ySplit: 5 }],
+    });
+
+    // Lebar kolom proporsional agar tidak ada teks terpotong
+    ws.columns = [
+      { key: 'tanggal', width: 15 },
+      { key: 'produk', width: 22 },
+      { key: 'pembeli', width: 28 },
+      { key: 'qty', width: 10 },
+      { key: 'satuan', width: 12 },
+      { key: 'harga', width: 16 },
+      { key: 'nominal', width: 18 },
+      { key: 'status', width: 15 },
+    ];
+
+    const thinBorder = {
+      top: { style: 'thin', color: { argb: 'FFD6DFC8' } },
+      left: { style: 'thin', color: { argb: 'FFD6DFC8' } },
+      bottom: { style: 'thin', color: { argb: 'FFD6DFC8' } },
+      right: { style: 'thin', color: { argb: 'FFD6DFC8' } },
+    };
+
+    // Kop Judul
+    ws.mergeCells('A1:H1');
+    ws.getCell('A1').value = 'KELOMPOK SWADAYA MASYARAKAT (KSM) BUMI HADE RW 11 — SAKUBUMI';
+    ws.getCell('A1').font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF0F4C36' } };
+    ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getRow(1).height = 24;
+
+    ws.mergeCells('A2:H2');
+    ws.getCell('A2').value = 'LAPORAN RINCIAN PENDAPATAN PANEN & PENJUALAN';
+    ws.getCell('A2').font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF0F4C36' } };
+    ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getRow(2).height = 20;
+
+    ws.mergeCells('A3:H3');
+    ws.getCell('A3').value = `Periode: ${start} s/d ${end}`;
+    ws.getCell('A3').font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF436152' } };
+    ws.getCell('A3').alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getRow(3).height = 18;
+
+    ws.addRow([]);
+
+    // Header Tabel (Baris 5)
+    const headerRow = ws.addRow([
+      'Tanggal',
+      'Produk Panen',
+      'Pembeli',
+      'Qty',
+      'Satuan',
+      'Harga Satuan',
+      'Nominal',
+      'Status',
+    ]);
+    headerRow.height = 24;
+    headerRow.eachCell((cell, colNumber) => {
+      cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F4C36' } };
+      cell.border = thinBorder;
+      cell.alignment = {
+        vertical: 'middle',
+        horizontal: colNumber === 4 || colNumber === 8 ? 'center' : colNumber === 6 || colNumber === 7 ? 'right' : 'left',
+      };
+    });
+
+    // Isi Data
+    let rowIdx = 0;
+    for (const h of data.rincian_pendapatan_panen?.hari || []) {
+      for (const prod of h.produk) {
+        for (const it of prod.items) {
+          const isLunas = it.status_bayar === 'SUDAH_BAYAR';
+          const row = ws.addRow([
+            h.tanggal,
+            prod.nama_produk,
+            it.nama_pembeli,
+            it.qty,
+            it.satuan,
+            it.harga_satuan,
+            it.subtotal,
+            isLunas ? 'LUNAS' : 'BELUM LUNAS',
+          ]);
+          row.height = 20;
+          const zebraFill = rowIdx % 2 === 1 ? 'FFFAF7E8' : 'FFFFFFFF';
+          rowIdx += 1;
+
+          row.eachCell((cell, colNumber) => {
+            cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF151719' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: zebraFill } };
+            cell.border = thinBorder;
+            cell.alignment = {
+              vertical: 'middle',
+              horizontal: colNumber === 4 || colNumber === 8 ? 'center' : colNumber === 6 || colNumber === 7 ? 'right' : 'left',
+            };
+            if (colNumber === 6 || colNumber === 7) {
+              cell.numFmt = '"Rp "#,##0';
+            }
+            if (colNumber === 7) {
+              cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F4C36' } };
+            }
+            if (colNumber === 8) {
+              cell.font = {
+                name: 'Calibri',
+                size: 9,
+                bold: true,
+                color: { argb: isLunas ? 'FF047857' : 'FFBE123C' },
+              };
+            }
+          });
+        }
+      }
     }
 
-    const wsLaba = wb.addWorksheet('Laba Rugi Operasional');
-    wsLaba.addRow(['Laporan Laba Rugi Operasional', `Periode: ${start} s/d ${end}`]);
-    wsLaba.addRow([]);
-    wsLaba.addRow(['Tipe', 'Kategori', 'Nominal']);
-    for (const p of data.laba_rugi.rincian_pemasukan) {
-      wsLaba.addRow(['PEMASUKAN', p.kategori, p.total]);
-    }
-    for (const k of data.laba_rugi.rincian_pengeluaran) {
-      wsLaba.addRow(['PENGELUARAN', k.kategori, k.total]);
-    }
-    wsLaba.addRow([]);
-    wsLaba.addRow(['TOTAL PEMASUKAN', '', data.laba_rugi.total_pemasukan]);
-    wsLaba.addRow(['TOTAL PENGELUARAN', '', data.laba_rugi.total_pengeluaran]);
-    wsLaba.addRow(['SURPLUS / DEFISIT', '', data.laba_rugi.surplus_defisit]);
+    ws.addRow([]);
+
+    const addSummaryRow = (label, value, bgArgb, textArgb) => {
+      const r = ws.addRow([label, '', '', '', '', '', value, '']);
+      r.height = 22;
+      ws.mergeCells(`A${r.number}:F${r.number}`);
+      for (let c = 1; c <= 8; c++) {
+        const cell = r.getCell(c);
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
+        cell.border = thinBorder;
+        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: textArgb } };
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: c <= 6 ? 'right' : c === 7 ? 'right' : 'center',
+        };
+      }
+      r.getCell(7).numFmt = '"Rp "#,##0';
+    };
+
+    addSummaryRow(
+      'TOTAL PENDAPATAN PANEN',
+      data.rincian_pendapatan_panen?.total_pendapatan || 0,
+      'FFEBF5D6',
+      'FF0F4C36'
+    );
+    addSummaryRow(
+      'PIUTANG SAAT INI (BELUM LUNAS)',
+      data.rincian_pendapatan_panen?.total_piutang || 0,
+      'FFFFF1F2',
+      'FFBE123C'
+    );
+    addSummaryRow(
+      'SALDO SAAT INI (SUDAH TERBAYAR)',
+      data.rincian_pendapatan_panen?.total_saldo_saat_ini || 0,
+      'FFECFDF5',
+      'FF047857'
+    );
 
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename="Laporan-Bumi-Hade-${start}-${end}.xlsx"`);
+    res.setHeader('Content-Disposition', `attachment; filename="Pendapatan-Panen-Bumi-Hade-${start}-${end}.xlsx"`);
     await wb.xlsx.write(res);
     return res.end();
   } catch (err) {

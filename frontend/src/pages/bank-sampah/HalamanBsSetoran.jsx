@@ -14,6 +14,7 @@ import {
   UserCheck,
   Check,
   ChevronDown,
+  MessageCircle,
 } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
 import patternGinkgoHijau from '../../assets/pattern-ginkgo-hijau.jpg';
@@ -186,7 +187,46 @@ export default function HalamanBsSetoran() {
         catatan: catatan.trim(),
         items: validItems,
       });
-      toast.success(`Setoran ${res.data?.data?.no_nota} berhasil! Saldo warga bertambah ${formatRupiah(totalNominal)}.`);
+      const saved = res.data?.data;
+      const noNota = saved?.no_nota || '-';
+      const saldoTerbaru =
+        saved?.saldo_warga_terbaru !== undefined
+          ? Number(saved.saldo_warga_terbaru)
+          : Number(selectedWarga?.saldo_bank_sampah || 0) + totalNominal;
+
+      toast.success(`Setoran ${noNota} berhasil! Saldo warga bertambah ${formatRupiah(totalNominal)}.`);
+
+      const digits = String(selectedWarga?.no_hp || '').replace(/\D/g, '');
+      if (digits) {
+        const intl = digits.startsWith('0')
+          ? `62${digits.slice(1)}`
+          : digits.startsWith('62')
+          ? digits
+          : `62${digits}`;
+        const rincianLines = selectedItems
+          .map((it) => {
+            const { kat, subtotal, isB3 } = hitungItem(it);
+            if (!kat) return null;
+            return `  - ${kat.nama_item} (${it.berat_qty} ${kat.satuan}): ${isB3 ? 'Donasi Rp 0' : formatRupiah(subtotal)}`;
+          })
+          .filter(Boolean);
+        const waMsg = [
+          `Halo *${selectedWarga.nama_warga}* (${selectedWarga.kode_warga}),`,
+          `Setoran Bank Sampah Bumi Hade RW 11 Anda telah dicatat:`,
+          `• No. Nota: *${noNota}*`,
+          `• Tanggal: ${formatTanggal(tanggal)}`,
+          ...rincianLines,
+          `• Total Berat/Vol: *${totalBerat.toFixed(2)} kg/L*`,
+          `• Tambahan Saldo: *+${formatRupiah(totalNominal)}*`,
+          `• Saldo Tabungan Sekarang: *${formatRupiah(saldoTerbaru)}*`,
+          ``,
+          `Terima kasih sudah memilah sampah!`,
+        ].join('\n');
+        window.open(`https://wa.me/${intl}?text=${encodeURIComponent(waMsg)}`, '_blank', 'noopener,noreferrer');
+      } else {
+        toast.info('Setoran tersimpan. Nomor WA warga belum tersedia untuk kirim notifikasi.');
+      }
+
       setSelectedItems([]);
       setCatatan('');
       loadAll();
@@ -598,8 +638,8 @@ export default function HalamanBsSetoran() {
               disabled={submitting || selectedItems.length === 0}
               className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#0F4C36] hover:bg-[#146346] disabled:opacity-50 text-white font-extrabold text-sm shadow-md transition-colors"
             >
-              <CheckCircle2 className="w-4 h-4 text-[#A3D929]" />
-              <span>{submitting ? 'Menyimpan...' : 'Simpan Setoran'}</span>
+              <MessageCircle className="w-4 h-4 text-[#A3D929]" />
+              <span>{submitting ? 'Menyimpan...' : 'Catat & Kirim'}</span>
             </button>
           </div>
         </form>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Download } from 'lucide-react';
+import { Download, FileSpreadsheet, FileText, Recycle, Sprout } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
 import FilterDropdown from '../../components/FilterDropdown';
 import KalenderInput from '../../components/KalenderInput';
@@ -27,6 +27,32 @@ export default function HalamanKasLaporan() {
   const [end, setEnd] = useState(today);
   const [laporan, setLaporan] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [downloadingExcel, setDownloadingExcel] = useState(false);
+  const [activeSheet, setActiveSheet] = useState('pos'); // pos | bank_sampah | panen
+
+  const handleDownloadExcel = async () => {
+    if (!laporan || downloadingExcel) return;
+    setDownloadingExcel(true);
+    try {
+      const res = await api.get('/kas/laporan/excel', {
+        params: { start, end },
+        responseType: 'blob',
+      });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Laporan-Bumi-Hade-${start}-${end}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success('File Excel berhasil diunduh.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Gagal mengunduh file Excel.'));
+    } finally {
+      setDownloadingExcel(false);
+    }
+  };
 
   const loadLaporan = async () => {
     setLoading(true);
@@ -48,36 +74,67 @@ export default function HalamanKasLaporan() {
     if (!laporan) return;
     try {
       const logoSrc = await fetchLogoDataUrl();
-      const pemasukanRows = laporan.laba_rugi.rincian_pemasukan.length
-        ? laporan.laba_rugi.rincian_pemasukan
+      const isBankSampah = activeSheet === 'bank_sampah';
+      const lr = isBankSampah ? laporan.laba_rugi_bank_sampah : laporan.laba_rugi_pos;
+      const arusList = isBankSampah ? (laporan.arus_kas_bank_sampah || []) : (laporan.arus_kas_pos || []);
+
+      const pemasukanRows = (lr?.rincian_pemasukan || []).length
+        ? lr.rincian_pemasukan
             .map((p) => `<tr><td>${p.kategori}</td><td style="text-align:right;color:#047857;">${formatRupiah(p.total)}</td></tr>`)
             .join('')
         : '<tr><td colspan="2" style="color:#64748b;">Tidak ada pemasukan.</td></tr>';
 
-      const pengeluaranRows = laporan.laba_rugi.rincian_pengeluaran.length
-        ? laporan.laba_rugi.rincian_pengeluaran
+      const pengeluaranRows = (lr?.rincian_pengeluaran || []).length
+        ? lr.rincian_pengeluaran
             .map((k) => `<tr><td>${k.kategori}</td><td style="text-align:right;color:#e11d48;">${formatRupiah(k.total)}</td></tr>`)
             .join('')
         : '<tr><td colspan="2" style="color:#64748b;">Tidak ada pengeluaran.</td></tr>';
 
-      const arusKasRows = laporan.arus_kas_akun
+      const arusKasRows = arusList
         .map(
           (a) => `
           <tr>
             <td><strong>${a.nama_akun}</strong> (${a.jenis})</td>
-            <td style="text-align:right;">${formatRupiah(a.saldo_awal)}</td>
             <td style="text-align:right;color:#047857;">+${formatRupiah(a.masuk)}</td>
             <td style="text-align:right;color:#e11d48;">-${formatRupiah(a.keluar)}</td>
-            <td style="text-align:right;"><strong>${formatRupiah(a.saldo_akhir)}</strong></td>
+            <td style="text-align:right;"><strong>${formatRupiah(a.selisih ?? (a.masuk - a.keluar))}</strong></td>
           </tr>`
         )
         .join('');
+
+      const docTitle = isBankSampah
+        ? 'LAPORAN KEUANGAN OPERASIONAL — BANK SAMPAH'
+        : 'LAPORAN KEUANGAN OPERASIONAL — POS BURUAN HADE';
+
+      const section3Html = isBankSampah
+        ? `
+          <h2>3. Rekap Aktivitas Setoran, Penarikan &amp; Pengepul</h2>
+          <table class="data">
+            <tbody>
+              <tr><td>Setoran Sampah Warga (${laporan.rekap_bank_sampah?.setoran_count || 0} transaksi • ${laporan.rekap_bank_sampah?.setoran_berat || 0} kg)</td><td style="text-align:right;font-weight:bold;color:#047857;">${formatRupiah(laporan.rekap_bank_sampah?.setoran_nominal || 0)}</td></tr>
+              <tr><td>Penarikan Tabungan Warga (${laporan.rekap_bank_sampah?.penarikan_count || 0} transaksi)</td><td style="text-align:right;font-weight:bold;color:#e11d48;">${formatRupiah(laporan.rekap_bank_sampah?.penarikan_nominal || 0)}</td></tr>
+              <tr><td>Penjualan ke Pengepul (${laporan.rekap_bank_sampah?.jual_pengepul_count || 0} transaksi • ${laporan.rekap_bank_sampah?.jual_pengepul_berat || 0} kg)</td><td style="text-align:right;font-weight:bold;">${formatRupiah(laporan.rekap_bank_sampah?.jual_pengepul_nominal || 0)}</td></tr>
+            </tbody>
+          </table>
+        `
+        : `
+          <h2>3. Rekap Pesanan &amp; Posisi Hutang Piutang</h2>
+          <table class="data">
+            <tbody>
+              <tr><td>Total Pesanan (${laporan.rekap_pesanan.total_pesanan})</td><td style="text-align:right;font-weight:bold;">${formatRupiah(laporan.rekap_pesanan.total_nilai)}</td></tr>
+              <tr><td>Sudah Terbayar (${laporan.rekap_pesanan.sudah_bayar_count} lunas)</td><td style="text-align:right;color:#047857;">${formatRupiah(laporan.rekap_pesanan.total_terbayar)}</td></tr>
+              <tr><td>Sisa Tagihan (${laporan.rekap_pesanan.belum_lunas_count} belum lunas)</td><td style="text-align:right;color:#e11d48;">${formatRupiah(laporan.rekap_pesanan.total_sisa_tagihan)}</td></tr>
+              <tr><td>Sisa Hutang ke Pihak Luar</td><td style="text-align:right;color:#e11d48;">${formatRupiah(laporan.rekap_hutang_piutang.hutang_aktif)}</td></tr>
+              <tr><td>Sisa Piutang (Tagihan Masuk)</td><td style="text-align:right;color:#b45309;">${formatRupiah(laporan.rekap_hutang_piutang.piutang_aktif)}</td></tr>
+            </tbody>
+          </table>
+        `;
 
       const html = `
         <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
         <head>
           <meta charset="utf-8" />
-          <title>Laporan Keuangan Bumi Hade</title>
+          <title>${docTitle}</title>
           <style>
             @page { size: A4; margin: 20mm; }
             body { font-family: 'Calibri', 'Arial', sans-serif; color: #151719; font-size: 11pt; line-height: 1.45; }
@@ -105,25 +162,24 @@ export default function HalamanKasLaporan() {
           <div class="kop-sub"></div>
 
           <div style="text-align:center;margin-bottom:18px;">
-            <div style="font-size:13pt;font-weight:bold;text-decoration:underline;color:#0F4C36;">LAPORAN KEUANGAN OPERASIONAL</div>
+            <div style="font-size:13pt;font-weight:bold;text-decoration:underline;color:#0F4C36;">${docTitle}</div>
             <div style="font-size:10pt;color:#436152;">Periode: ${formatTanggal(start)} s/d ${formatTanggal(end)}</div>
           </div>
 
-          <h2>1. Laporan Arus Kas per Dompet / Rekening</h2>
+          <h2>1. Arus Kas ${isBankSampah ? 'Bank Sampah' : 'POS Buruan Hade'} per Dompet / Rekening</h2>
           <table class="data">
             <thead>
               <tr>
                 <th>Dompet / Rekening</th>
-                <th style="text-align:right;">Saldo Awal</th>
-                <th style="text-align:right;">Kas Masuk</th>
-                <th style="text-align:right;">Kas Keluar</th>
-                <th style="text-align:right;">Saldo Akhir</th>
+                <th style="text-align:right;">Masuk</th>
+                <th style="text-align:right;">Keluar</th>
+                <th style="text-align:right;">Bersih</th>
               </tr>
             </thead>
             <tbody>${arusKasRows}</tbody>
           </table>
 
-          <h2>2. Laba Rugi Operasional</h2>
+          <h2>2. Pemasukan &amp; Pengeluaran ${isBankSampah ? 'Bank Sampah' : 'POS Buruan Hade'}</h2>
           <table class="data">
             <thead><tr><th colspan="2">Pemasukan</th></tr></thead>
             <tbody>${pemasukanRows}</tbody>
@@ -132,22 +188,13 @@ export default function HalamanKasLaporan() {
             <thead><tr><th colspan="2">Pengeluaran</th></tr></thead>
             <tbody>${pengeluaranRows}</tbody>
           </table>
-          <p style="font-weight:bold;font-size:11pt;">Surplus / Defisit Bersih: ${formatRupiah(laporan.laba_rugi.surplus_defisit)}</p>
+          <p style="font-weight:bold;font-size:11pt;">Surplus / Defisit: ${formatRupiah(lr?.surplus_defisit || 0)}</p>
 
-          <h2>3. Rekap Pesanan &amp; Posisi Hutang Piutang</h2>
-          <table class="data">
-            <tbody>
-              <tr><td>Total Pesanan (${laporan.rekap_pesanan.total_pesanan})</td><td style="text-align:right;font-weight:bold;">${formatRupiah(laporan.rekap_pesanan.total_nilai)}</td></tr>
-              <tr><td>Sudah Terbayar (${laporan.rekap_pesanan.sudah_bayar_count} lunas)</td><td style="text-align:right;color:#047857;">${formatRupiah(laporan.rekap_pesanan.total_terbayar)}</td></tr>
-              <tr><td>Sisa Tagihan (${laporan.rekap_pesanan.belum_lunas_count} belum lunas)</td><td style="text-align:right;color:#e11d48;">${formatRupiah(laporan.rekap_pesanan.total_sisa_tagihan)}</td></tr>
-              <tr><td>Sisa Hutang ke Pihak Luar</td><td style="text-align:right;color:#e11d48;">${formatRupiah(laporan.rekap_hutang_piutang.hutang_aktif)}</td></tr>
-              <tr><td>Sisa Piutang (Tagihan Masuk)</td><td style="text-align:right;color:#b45309;">${formatRupiah(laporan.rekap_hutang_piutang.piutang_aktif)}</td></tr>
-            </tbody>
-          </table>
+          ${section3Html}
 
           <div style="margin-top:36px;text-align:right;">
             <div>Bandung, ${formatTanggal(today)}</div>
-            <div style="font-weight:bold;margin-bottom:48px;">Pengurus Utama Bumi Hade RW 11</div>
+            <div style="font-weight:bold;margin-bottom:48px;">${isBankSampah ? 'Pengurus Bank Sampah Bumi Hade RW 11' : 'Pengurus Utama Bumi Hade RW 11'}</div>
             <div>( __________________________ )</div>
           </div>
         </body>
@@ -158,7 +205,9 @@ export default function HalamanKasLaporan() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Laporan-Keuangan-Bumi-Hade-${start}-${end}.doc`;
+      a.download = isBankSampah
+        ? `Laporan-Bank-Sampah-${start}-${end}.doc`
+        : `Laporan-POS-Buruan-Hade-${start}-${end}.doc`;
       a.click();
       window.URL.revokeObjectURL(url);
       toast.success('Laporan Word (.doc) berhasil diunduh.');
@@ -168,53 +217,130 @@ export default function HalamanKasLaporan() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
+      {/* Page Title & Desktop Download Button */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F4C36] tracking-tight">
+          <h1 className="font-display text-xl sm:text-3xl font-extrabold text-[#0F4C36] tracking-tight">
             Laporan Keuangan Bumi Hade
           </h1>
           <p className="text-xs sm:text-sm text-[#436152]">
-            Pratinjau dokumen laporan resmi A4 siap unduh dalam format Word.
+            Pratinjau dokumen resmi A4 siap unduh ({activeSheet === 'panen' ? 'Excel' : 'Word'}).
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={handleDownloadWord}
-            disabled={loading || !laporan}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F06418] hover:bg-[#D9530D] disabled:opacity-50 text-white text-xs font-extrabold shadow-sm transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            Unduh Word (.doc)
-          </button>
+        <div className="hidden sm:flex flex-wrap gap-2">
+          {activeSheet === 'panen' ? (
+            <button
+              type="button"
+              onClick={handleDownloadExcel}
+              disabled={loading || !laporan || downloadingExcel}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#0F4C36] hover:bg-[#146346] disabled:opacity-50 text-white text-xs font-extrabold shadow-sm transition-colors"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-[#A3D929]" />
+              <span>{downloadingExcel ? 'Menyiapkan Excel...' : 'Unduh Excel (.xlsx)'}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleDownloadWord}
+              disabled={loading || !laporan}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F06418] hover:bg-[#D9530D] disabled:opacity-50 text-white text-xs font-extrabold shadow-sm transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              Unduh Word (.doc)
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Period Filter Dropdown */}
-      <div className="py-3 border-y border-[#D6DFC8] flex flex-wrap items-center gap-3">
-        <FilterDropdown
-          label="Filter Periode"
-          activeCount={1}
-        >
-          <div className="space-y-2.5">
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-pink-700 mb-1">
-                Dari Tanggal
-              </label>
-              <KalenderInput value={start} onChange={setStart} />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-pink-700 mb-1">
-                Sampai Tanggal
-              </label>
-              <KalenderInput value={end} onChange={setEnd} />
-            </div>
+      {/* Toolbar: Filter Periode + Mobile Download + Segmented HVS Switcher */}
+      <div className="space-y-3 pb-3 border-b border-[#D6DFC8]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <FilterDropdown
+              label="Periode"
+              activeCount={1}
+            >
+              <div className="space-y-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-pink-700 mb-1">
+                    Dari Tanggal
+                  </label>
+                  <KalenderInput value={start} onChange={setStart} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-pink-700 mb-1">
+                    Sampai Tanggal
+                  </label>
+                  <KalenderInput value={end} onChange={setEnd} />
+                </div>
+              </div>
+            </FilterDropdown>
+            <span className="hidden sm:inline text-xs font-semibold text-[#436152]">
+              <strong className="text-[#0F4C36]">{formatTanggal(start)}</strong> s/d{' '}
+              <strong className="text-[#0F4C36]">{formatTanggal(end)}</strong>
+            </span>
           </div>
-        </FilterDropdown>
-        <span className="text-xs font-semibold text-[#436152]">
-          Periode: <strong className="text-[#0F4C36]">{formatTanggal(start)}</strong> s/d <strong className="text-[#0F4C36]">{formatTanggal(end)}</strong>
-        </span>
+
+          {/* Mobile Download Button (sebaris dengan Filter) */}
+          <div className="sm:hidden">
+            {activeSheet === 'panen' ? (
+              <button
+                type="button"
+                onClick={handleDownloadExcel}
+                disabled={loading || !laporan || downloadingExcel}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0F4C36] hover:bg-[#146346] disabled:opacity-50 text-white text-xs font-extrabold shadow-xs transition-colors"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#A3D929]" />
+                <span>{downloadingExcel ? 'Proses...' : 'Unduh Excel'}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleDownloadWord}
+                disabled={loading || !laporan}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F06418] hover:bg-[#D9530D] disabled:opacity-50 text-white text-xs font-extrabold shadow-xs transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Unduh Word</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Mobile Period Info */}
+        <p className="sm:hidden text-[11px] font-semibold text-[#577364]">
+          Periode: <strong className="text-[#0F4C36]">{formatTanggal(start)}</strong> s/d{' '}
+          <strong className="text-[#0F4C36]">{formatTanggal(end)}</strong>
+        </p>
+
+        {/* Segmented 3-Tab HVS Switcher (Rapi 1 Baris di Mobile & Desktop) */}
+        <div className="grid grid-cols-3 sm:inline-flex p-1 rounded-none bg-white border border-[#D6DFC8] shadow-2xs gap-1">
+          {[
+            { id: 'pos', label: 'POS Buruan Hade', shortLabel: 'POS Hade', icon: FileText },
+            { id: 'bank_sampah', label: 'Bank Sampah', shortLabel: 'Bank Sampah', icon: Recycle },
+            { id: 'panen', label: 'Pendapatan Panen', shortLabel: 'Panen', icon: Sprout },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = activeSheet === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveSheet(item.id)}
+                className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-2 rounded-none text-[11px] sm:text-xs font-extrabold transition-all text-center ${
+                  active
+                    ? 'bg-[#0F4C36] text-white shadow-xs'
+                    : 'text-[#436152] hover:text-[#0F4C36] hover:bg-[#FAF7E8]'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#A3D929]' : ''}`} />
+                <span className="sm:hidden leading-tight">{item.shortLabel}</span>
+                <span className="hidden sm:inline">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {loading || !laporan ? (
@@ -222,7 +348,9 @@ export default function HalamanKasLaporan() {
           Menyusun dokumen laporan A4...
         </div>
       ) : (
-        /* Kertas HVS A4 */
+        <>
+        {/* Kertas HVS A4 #1: POS Buruan Hade */}
+        {activeSheet === 'pos' && (
         <div className="max-w-[794px] mx-auto bg-white border border-[#D6DFC8] shadow-[0_14px_42px_-10px_rgba(15,76,54,0.16)] px-3.5 sm:px-12 py-5 sm:py-12 space-y-4 sm:space-y-6 text-[#151719]">
           {/* Kop Laporan Resmi */}
           <div>
@@ -250,17 +378,17 @@ export default function HalamanKasLaporan() {
           {/* Judul Dokumen */}
           <div className="text-center space-y-0.5 sm:space-y-1">
             <h3 className="font-display text-xs sm:text-base font-extrabold uppercase underline underline-offset-4 text-[#0F4C36]">
-              Laporan Keuangan Operasional
+              Laporan Keuangan Operasional — POS Buruan Hade
             </h3>
             <p className="text-[10px] sm:text-xs text-[#436152]">
               Periode: {formatTanggal(start)} s/d {formatTanggal(end)}
             </p>
           </div>
 
-          {/* 1. Arus Kas per Dompet */}
+          {/* 1. Arus Kas POS Buruan Hade per Dompet */}
           <div className="space-y-1.5 sm:space-y-2.5">
             <h4 className="font-display text-[11px] sm:text-sm font-extrabold text-[#0F4C36]">
-              1. Laporan Arus Kas per Dompet / Rekening
+              1. Arus Kas POS Buruan Hade per Dompet / Rekening
             </h4>
             <MobileScrollHint className="rounded-lg border border-pink-100" />
             <div className="overflow-x-auto">
@@ -268,23 +396,21 @@ export default function HalamanKasLaporan() {
                 <thead className="bg-slate-100 text-[8px] sm:text-[11px] font-bold uppercase text-[#0F4C36]">
                   <tr>
                     <th className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2">Dompet / Rekening</th>
-                    <th className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right whitespace-nowrap">Saldo Awal</th>
-                    <th className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right whitespace-nowrap">Masuk</th>
-                    <th className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right whitespace-nowrap">Keluar</th>
-                    <th className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right whitespace-nowrap">Saldo Akhir</th>
+                    <th className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right whitespace-nowrap">Masuk POS</th>
+                    <th className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right whitespace-nowrap">Keluar POS</th>
+                    <th className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right whitespace-nowrap">Bersih POS</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {laporan.arus_kas_akun.map((a) => (
+                  {(laporan.arus_kas_pos || laporan.arus_kas_akun).map((a) => (
                     <tr key={a.id}>
                       <td className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 font-semibold text-slate-900 leading-tight">
                         {a.nama_akun}{' '}
                         <span className="hidden sm:inline text-[11px] font-normal text-slate-500">({a.jenis})</span>
                       </td>
-                      <td className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right whitespace-nowrap">{formatRupiah(a.saldo_awal)}</td>
                       <td className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right text-emerald-700 font-semibold whitespace-nowrap">+{formatRupiah(a.masuk)}</td>
                       <td className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right text-rose-600 font-semibold whitespace-nowrap">-{formatRupiah(a.keluar)}</td>
-                      <td className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right font-extrabold text-[#0F4C36] whitespace-nowrap">{formatRupiah(a.saldo_akhir)}</td>
+                      <td className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right font-extrabold text-[#0F4C36] whitespace-nowrap">{formatRupiah(a.selisih ?? (a.masuk - a.keluar))}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -292,17 +418,17 @@ export default function HalamanKasLaporan() {
             </div>
           </div>
 
-          {/* 2. Laba Rugi */}
+          {/* 2. Laba Rugi POS Buruan Hade */}
           <div className="space-y-1.5 sm:space-y-2.5">
             <h4 className="font-display text-[11px] sm:text-sm font-extrabold text-[#0F4C36]">
-              2. Laporan Laba Rugi Operasional
+              2. Laporan Laba Rugi Operasional (POS Buruan Hade)
             </h4>
             <div className="border border-slate-300 p-3 sm:p-4 space-y-1.5 sm:space-y-2 text-[10px] sm:text-sm">
               <p className="text-[9px] sm:text-[11px] font-bold uppercase text-emerald-700">Pemasukan</p>
-              {laporan.laba_rugi.rincian_pemasukan.length === 0 ? (
-                <p className="text-[10px] sm:text-xs text-slate-400">Tidak ada pemasukan.</p>
+              {(laporan.laba_rugi_pos?.rincian_pemasukan || []).length === 0 ? (
+                <p className="text-[10px] sm:text-xs text-slate-400">Tidak ada pemasukan POS Buruan Hade.</p>
               ) : (
-                laporan.laba_rugi.rincian_pemasukan.map((p) => (
+                laporan.laba_rugi_pos.rincian_pemasukan.map((p) => (
                   <div key={p.kategori} className="flex justify-between gap-2">
                     <span>{p.kategori}</span>
                     <span className="font-bold text-emerald-700 whitespace-nowrap">{formatRupiah(p.total)}</span>
@@ -311,10 +437,10 @@ export default function HalamanKasLaporan() {
               )}
 
               <p className="text-[9px] sm:text-[11px] font-bold uppercase text-rose-700 pt-1.5 sm:pt-2">Pengeluaran</p>
-              {laporan.laba_rugi.rincian_pengeluaran.length === 0 ? (
-                <p className="text-[10px] sm:text-xs text-slate-400">Tidak ada pengeluaran.</p>
+              {(laporan.laba_rugi_pos?.rincian_pengeluaran || []).length === 0 ? (
+                <p className="text-[10px] sm:text-xs text-slate-400">Tidak ada pengeluaran POS Buruan Hade.</p>
               ) : (
-                laporan.laba_rugi.rincian_pengeluaran.map((k) => (
+                laporan.laba_rugi_pos.rincian_pengeluaran.map((k) => (
                   <div key={k.kategori} className="flex justify-between gap-2">
                     <span>{k.kategori}</span>
                     <span className="font-bold text-rose-600 whitespace-nowrap">{formatRupiah(k.total)}</span>
@@ -323,9 +449,9 @@ export default function HalamanKasLaporan() {
               )}
 
               <div className="pt-2 border-t border-slate-300 flex justify-between items-center">
-                <span className="font-extrabold text-[#0F4C36]">Surplus / Defisit Bersih</span>
-                <span className={`font-extrabold text-xs sm:text-base ${laporan.laba_rugi.surplus_defisit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
-                  {formatRupiah(laporan.laba_rugi.surplus_defisit)}
+                <span className="font-extrabold text-[#0F4C36]">Surplus / Defisit POS Buruan Hade</span>
+                <span className={`font-extrabold text-xs sm:text-base ${(laporan.laba_rugi_pos?.surplus_defisit || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                  {formatRupiah(laporan.laba_rugi_pos?.surplus_defisit || 0)}
                 </span>
               </div>
             </div>
@@ -372,6 +498,319 @@ export default function HalamanKasLaporan() {
             </div>
           </div>
         </div>
+        )}
+
+        {/* Kertas HVS A4 #2: Laporan Keuangan Operasional — Bank Sampah */}
+        {activeSheet === 'bank_sampah' && (
+        <div className="max-w-[794px] mx-auto bg-white border border-[#D6DFC8] shadow-[0_14px_42px_-10px_rgba(15,76,54,0.16)] px-3.5 sm:px-12 py-5 sm:py-12 space-y-4 sm:space-y-6 text-[#151719]">
+          {/* Kop Laporan Resmi */}
+          <div>
+            <div className="flex items-center gap-2.5 sm:gap-4 pb-2.5 sm:pb-3 border-b-[2px] sm:border-b-[3px] border-[#0F4C36]">
+              <img
+                src="/bh%201.png"
+                alt="Logo Bumi Hade"
+                className="w-11 h-11 sm:w-20 sm:h-20 object-contain shrink-0"
+              />
+              <div className="flex-1 text-center min-w-0">
+                <p className="text-[8px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest text-[#436152]">
+                  Kelompok Swadaya Masyarakat (KSM)
+                </p>
+                <h2 className="font-display text-sm sm:text-2xl font-extrabold text-[#0F4C36] tracking-tight leading-tight">
+                  BUMI HADE RW 11 — SAKUBUMI
+                </h2>
+                <p className="text-[8px] sm:text-xs text-[#577364] mt-0.5 leading-snug">
+                  Buruan SAE • Bank Sampah • Rumah Maggot • Pengelolaan Kas Warga
+                </p>
+              </div>
+            </div>
+            <div className="border-b border-[#0F4C36] mt-0.5" />
+          </div>
+
+          {/* Judul Dokumen Bank Sampah */}
+          <div className="text-center space-y-0.5 sm:space-y-1">
+            <h3 className="font-display text-xs sm:text-base font-extrabold uppercase underline underline-offset-4 text-[#0F4C36]">
+              Laporan Keuangan Operasional — Bank Sampah
+            </h3>
+            <p className="text-[10px] sm:text-xs text-[#436152]">
+              Periode: {formatTanggal(start)} s/d {formatTanggal(end)}
+            </p>
+          </div>
+
+          {/* 1. Arus Kas Bank Sampah per Dompet */}
+          <div className="space-y-1.5 sm:space-y-2.5">
+            <h4 className="font-display text-[11px] sm:text-sm font-extrabold text-[#0F4C36]">
+              1. Arus Kas Bank Sampah per Dompet / Rekening
+            </h4>
+            <div className="overflow-x-auto">
+              <table className="w-full text-[9px] sm:text-sm text-left border border-slate-300 border-collapse">
+                <thead className="bg-slate-100 text-[8px] sm:text-[11px] font-bold uppercase text-[#0F4C36]">
+                  <tr>
+                    <th className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2">Dompet / Rekening</th>
+                    <th className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right whitespace-nowrap">Masuk BS</th>
+                    <th className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right whitespace-nowrap">Keluar BS</th>
+                    <th className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right whitespace-nowrap">Bersih BS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(laporan.arus_kas_bank_sampah || []).map((a) => (
+                    <tr key={a.id}>
+                      <td className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 font-semibold text-slate-900 leading-tight">
+                        {a.nama_akun}{' '}
+                        <span className="hidden sm:inline text-[11px] font-normal text-slate-500">({a.jenis})</span>
+                      </td>
+                      <td className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right text-emerald-700 font-semibold whitespace-nowrap">+{formatRupiah(a.masuk)}</td>
+                      <td className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right text-rose-600 font-semibold whitespace-nowrap">-{formatRupiah(a.keluar)}</td>
+                      <td className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 text-right font-extrabold text-[#0F4C36] whitespace-nowrap">{formatRupiah(a.selisih ?? (a.masuk - a.keluar))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* 2. Laba Rugi Bank Sampah */}
+          <div className="space-y-1.5 sm:space-y-2.5">
+            <h4 className="font-display text-[11px] sm:text-sm font-extrabold text-[#0F4C36]">
+              2. Laporan Pemasukan &amp; Pengeluaran Bank Sampah
+            </h4>
+            <div className="border border-slate-300 p-3 sm:p-4 space-y-1.5 sm:space-y-2 text-[10px] sm:text-sm">
+              <p className="text-[9px] sm:text-[11px] font-bold uppercase text-emerald-700">Pemasukan Bank Sampah</p>
+              {(laporan.laba_rugi_bank_sampah?.rincian_pemasukan || []).length === 0 ? (
+                <p className="text-[10px] sm:text-xs text-slate-400">Tidak ada pemasukan Bank Sampah.</p>
+              ) : (
+                laporan.laba_rugi_bank_sampah.rincian_pemasukan.map((p) => (
+                  <div key={p.kategori} className="flex justify-between gap-2">
+                    <span>{p.kategori}</span>
+                    <span className="font-bold text-emerald-700 whitespace-nowrap">{formatRupiah(p.total)}</span>
+                  </div>
+                ))
+              )}
+
+              <p className="text-[9px] sm:text-[11px] font-bold uppercase text-rose-700 pt-1.5 sm:pt-2">Pengeluaran Bank Sampah</p>
+              {(laporan.laba_rugi_bank_sampah?.rincian_pengeluaran || []).length === 0 ? (
+                <p className="text-[10px] sm:text-xs text-slate-400">Tidak ada pengeluaran Bank Sampah.</p>
+              ) : (
+                laporan.laba_rugi_bank_sampah.rincian_pengeluaran.map((k) => (
+                  <div key={k.kategori} className="flex justify-between gap-2">
+                    <span>{k.kategori}</span>
+                    <span className="font-bold text-rose-600 whitespace-nowrap">{formatRupiah(k.total)}</span>
+                  </div>
+                ))
+              )}
+
+              <div className="pt-2 border-t border-slate-300 flex justify-between items-center">
+                <span className="font-extrabold text-[#0F4C36]">Surplus / Defisit Bank Sampah</span>
+                <span className={`font-extrabold text-xs sm:text-base ${(laporan.laba_rugi_bank_sampah?.surplus_defisit || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                  {formatRupiah(laporan.laba_rugi_bank_sampah?.surplus_defisit || 0)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Rekap Aktivitas Bank Sampah */}
+          <div className="space-y-1.5 sm:space-y-2.5">
+            <h4 className="font-display text-[11px] sm:text-sm font-extrabold text-[#0F4C36]">
+              3. Rekap Aktivitas Setoran, Penarikan &amp; Pengepul
+            </h4>
+            <table className="w-full text-[10px] sm:text-sm border border-slate-300 border-collapse">
+              <tbody>
+                <tr>
+                  <td className="border border-slate-300 px-2.5 sm:px-3 py-1.5 sm:py-2">
+                    Setoran Sampah Warga ({laporan.rekap_bank_sampah?.setoran_count || 0} transaksi • {laporan.rekap_bank_sampah?.setoran_berat || 0} kg)
+                  </td>
+                  <td className="border border-slate-300 px-2.5 sm:px-3 py-1.5 sm:py-2 text-right font-bold text-emerald-700 whitespace-nowrap">
+                    {formatRupiah(laporan.rekap_bank_sampah?.setoran_nominal || 0)}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="border border-slate-300 px-2.5 sm:px-3 py-1.5 sm:py-2">
+                    Penarikan Tabungan Warga ({laporan.rekap_bank_sampah?.penarikan_count || 0} transaksi)
+                  </td>
+                  <td className="border border-slate-300 px-2.5 sm:px-3 py-1.5 sm:py-2 text-right font-bold text-rose-600 whitespace-nowrap">
+                    {formatRupiah(laporan.rekap_bank_sampah?.penarikan_nominal || 0)}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="border border-slate-300 px-2.5 sm:px-3 py-1.5 sm:py-2">
+                    Penjualan ke Pengepul ({laporan.rekap_bank_sampah?.jual_pengepul_count || 0} transaksi • {laporan.rekap_bank_sampah?.jual_pengepul_berat || 0} kg)
+                  </td>
+                  <td className="border border-slate-300 px-2.5 sm:px-3 py-1.5 sm:py-2 text-right font-bold text-[#0F4C36] whitespace-nowrap">
+                    {formatRupiah(laporan.rekap_bank_sampah?.jual_pengepul_nominal || 0)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* Tanda Tangan Resmi Kertas Bank Sampah */}
+          <div className="pt-4 sm:pt-8 flex justify-end">
+            <div className="text-center text-[10px] sm:text-sm space-y-0.5 sm:space-y-1">
+              <p>Bandung, {formatTanggal(today)}</p>
+              <p className="font-bold text-[#0F4C36]">Pengurus Bank Sampah Bumi Hade RW 11</p>
+              <div className="h-10 sm:h-14" />
+              <p className="font-semibold">( __________________________ )</p>
+            </div>
+          </div>
+        </div>
+        )}
+
+        {/* Kertas HVS A4 #3: Rincian Pendapatan Panen (Terpisah dari Laporan Operasional) */}
+        {activeSheet === 'panen' && (
+        <div className="max-w-[794px] mx-auto bg-white border border-[#D6DFC8] shadow-[0_14px_42px_-10px_rgba(15,76,54,0.16)] px-3.5 sm:px-12 py-5 sm:py-12 space-y-4 sm:space-y-6 text-[#151719]">
+          {/* Kop Laporan Resmi */}
+          <div>
+            <div className="flex items-center gap-2.5 sm:gap-4 pb-2.5 sm:pb-3 border-b-[2px] sm:border-b-[3px] border-[#0F4C36]">
+              <img
+                src="/bh%201.png"
+                alt="Logo Bumi Hade"
+                className="w-11 h-11 sm:w-20 sm:h-20 object-contain shrink-0"
+              />
+              <div className="flex-1 text-center min-w-0">
+                <p className="text-[8px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest text-[#436152]">
+                  Kelompok Swadaya Masyarakat (KSM)
+                </p>
+                <h2 className="font-display text-sm sm:text-2xl font-extrabold text-[#0F4C36] tracking-tight leading-tight">
+                  BUMI HADE RW 11 — SAKUBUMI
+                </h2>
+                <p className="text-[8px] sm:text-xs text-[#577364] mt-0.5 leading-snug">
+                  Buruan SAE • Bank Sampah • Rumah Maggot • Pengelolaan Kas Warga
+                </p>
+              </div>
+            </div>
+            <div className="border-b border-[#0F4C36] mt-0.5" />
+          </div>
+
+          {/* Judul Dokumen Kertas #2 */}
+          <div className="text-center space-y-0.5 sm:space-y-1">
+            <h3 className="font-display text-xs sm:text-base font-extrabold uppercase underline underline-offset-4 text-[#0F4C36]">
+              Laporan Rincian Pendapatan Panen &amp; Penjualan
+            </h3>
+            <p className="text-[10px] sm:text-xs text-[#436152]">
+              Periode: {formatTanggal(start)} s/d {formatTanggal(end)}
+            </p>
+          </div>
+
+          {/* Tabel Buku Catatan Pendapatan Panen */}
+          {(laporan.rincian_pendapatan_panen?.hari || []).length === 0 ? (
+            <div className="border border-dashed border-slate-300 p-8 text-center text-xs sm:text-sm text-[#577364]">
+              Belum ada catatan penjualan/panen pada periode ini.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <MobileScrollHint />
+              <div className="overflow-x-auto">
+                <table className="w-full text-[10px] sm:text-xs border border-slate-300 border-collapse">
+                  <thead>
+                    <tr className="bg-slate-100 text-[#0F4C36]">
+                      <th className="border border-slate-300 px-2.5 py-2 text-left whitespace-nowrap">Tanggal</th>
+                      <th className="border border-slate-300 px-2.5 py-2 text-left">Produk Panen &amp; Pembeli</th>
+                      <th className="border border-slate-300 px-2.5 py-2 text-center whitespace-nowrap">Qty</th>
+                      <th className="border border-slate-300 px-2.5 py-2 text-right whitespace-nowrap">Nominal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {laporan.rincian_pendapatan_panen.hari.map((h) => {
+                      const totalRowsHari = h.produk.reduce((sum, pr) => sum + 1 + pr.items.length, 0);
+                      let renderedDateCell = false;
+
+                      return h.produk.flatMap((prod) => {
+                        const rows = [];
+                        // Baris Nama Produk (seperti "Panen Lele", "Panen Terong", "Jual Rimpang")
+                        rows.push(
+                          <tr key={`${h.tanggal}-${prod.nama_produk}-hdr`} className="bg-[#FAF7E8]/70">
+                            {!renderedDateCell && (
+                              <td
+                                rowSpan={totalRowsHari}
+                                className="border border-slate-300 px-2.5 py-2 font-bold text-[#0F4C36] align-top whitespace-nowrap bg-white"
+                              >
+                                {formatTanggal(h.tanggal)}
+                              </td>
+                            )}
+                            <td
+                              colSpan={2}
+                              className="border border-slate-300 px-2.5 py-1.5 font-extrabold text-[#0F4C36]"
+                            >
+                              {prod.nama_produk}
+                            </td>
+                            <td className="border border-slate-300 px-2.5 py-1.5 text-right font-extrabold text-[#0F4C36] whitespace-nowrap">
+                              {formatRupiah(prod.total_produk)}
+                            </td>
+                          </tr>
+                        );
+                        renderedDateCell = true;
+
+                        // Baris Pembeli per Produk (seperti "Asri 1 kg — Rp 27.500")
+                        prod.items.forEach((it, idx) => {
+                          rows.push(
+                            <tr key={`${h.tanggal}-${prod.nama_produk}-${idx}`}>
+                              <td className="border border-slate-300 pl-6 pr-2.5 py-1.5 text-[#436152]">
+                                {it.nama_pembeli}
+                                {it.status_bayar !== 'SUDAH_BAYAR' && (
+                                  <span className="ml-1.5 text-[9px] font-bold text-rose-600">(Belum Lunas)</span>
+                                )}
+                              </td>
+                              <td className="border border-slate-300 px-2.5 py-1.5 text-center whitespace-nowrap text-[#436152]">
+                                {it.qty} {it.satuan}
+                              </td>
+                              <td className="border border-slate-300 px-2.5 py-1.5 text-right font-semibold whitespace-nowrap text-[#151719]">
+                                {formatRupiah(it.subtotal)}
+                              </td>
+                            </tr>
+                          );
+                        });
+
+                        return rows;
+                      });
+                    })}
+                    <tr className="bg-slate-100 font-extrabold text-[#0F4C36]">
+                      <td colSpan={3} className="border border-slate-300 px-3 py-2 text-right uppercase">
+                        Total Pendapatan Panen
+                      </td>
+                      <td className="border border-slate-300 px-3 py-2 text-right text-[#0F4C36] whitespace-nowrap text-xs sm:text-sm">
+                        {formatRupiah(laporan.rincian_pendapatan_panen?.total_pendapatan || 0)}
+                      </td>
+                    </tr>
+                    <tr className="bg-rose-50/70 font-bold text-rose-700">
+                      <td colSpan={3} className="border border-slate-300 px-3 py-2 text-right uppercase">
+                        Piutang Saat Ini (Belum Lunas)
+                      </td>
+                      <td className="border border-slate-300 px-3 py-2 text-right whitespace-nowrap text-xs sm:text-sm">
+                        {formatRupiah(laporan.rincian_pendapatan_panen?.total_piutang ?? laporan.rekap_pesanan?.total_sisa_tagihan ?? 0)}
+                      </td>
+                    </tr>
+                    <tr className="bg-emerald-50 font-extrabold text-emerald-800">
+                      <td colSpan={3} className="border border-slate-300 px-3 py-2 text-right uppercase">
+                        Saldo Saat Ini (Sudah Terbayar)
+                      </td>
+                      <td className="border border-slate-300 px-3 py-2 text-right whitespace-nowrap text-xs sm:text-sm">
+                        {formatRupiah(
+                          laporan.rincian_pendapatan_panen?.total_saldo_saat_ini ??
+                            Math.max(
+                              0,
+                              (laporan.rincian_pendapatan_panen?.total_pendapatan || 0) -
+                                (laporan.rekap_pesanan?.total_sisa_tagihan || 0)
+                            )
+                        )}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Tanda Tangan Resmi Kertas #2 */}
+          <div className="pt-4 sm:pt-8 flex justify-end">
+            <div className="text-center text-[10px] sm:text-sm space-y-0.5 sm:space-y-1">
+              <p>Bandung, {formatTanggal(today)}</p>
+              <p className="font-bold text-[#0F4C36]">Pengurus Utama Bumi Hade RW 11</p>
+              <div className="h-10 sm:h-14" />
+              <p className="font-semibold">( __________________________ )</p>
+            </div>
+          </div>
+        </div>
+        )}
+        </>
       )}
     </div>
   );

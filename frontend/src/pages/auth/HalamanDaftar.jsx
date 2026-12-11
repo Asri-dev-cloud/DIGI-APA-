@@ -98,7 +98,7 @@ export default function SignUpPage() {
         <FormInput
           id="signup-nama"
           label="Nama Lengkap Warga"
-          placeholder="Contoh: Asri Hartini"
+          placeholder="Contoh: Fadzar Rusghana"
           error={errors.nama?.message}
           {...register('nama')}
         />
@@ -107,7 +107,7 @@ export default function SignUpPage() {
           <FormInput
             id="signup-hp"
             label="No. HP / WhatsApp"
-            placeholder="Contoh: 085156916211"
+            placeholder="Contoh: 08123456789"
             error={errors.no_hp?.message}
             {...register('no_hp')}
           />
@@ -124,7 +124,7 @@ export default function SignUpPage() {
           id="signup-email"
           label="Email"
           type="email"
-          placeholder="Contoh: hartiniasri32@gmail.com"
+          placeholder="Contoh: manif@gmail.com"
           autoComplete="email"
           error={errors.email?.message}
           {...register('email')}
