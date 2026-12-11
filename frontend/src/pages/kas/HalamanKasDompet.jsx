@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Wallet, Plus, ArrowLeftRight, Building2, Banknote, Smartphone } from 'lucide-react';
+import { Wallet, Plus, ArrowLeftRight, Building2, Banknote, Smartphone, Pencil, Trash2 } from 'lucide-react';
 import { api, formatRupiah, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
 
 export default function HalamanKasDompet() {
@@ -9,6 +9,10 @@ export default function HalamanKasDompet() {
 
   const [showAdd, setShowAdd] = useState(false);
   const [formAdd, setFormAdd] = useState({ nama_akun: '', jenis: 'TUNAI', nomor_rekening: '-', saldo_saat_ini: 0 });
+
+  const [editTarget, setEditTarget] = useState(null);
+  const [formEdit, setFormEdit] = useState({ nama_akun: '', jenis: 'TUNAI', nomor_rekening: '-' });
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const [showTransfer, setShowTransfer] = useState(false);
   const [formTransfer, setFormTransfer] = useState({
@@ -51,6 +55,32 @@ export default function HalamanKasDompet() {
     }
   };
 
+  const handleUpdateAkun = async (e) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    try {
+      await api.put(`/kas/akun/${editTarget.id}`, formEdit);
+      toast.success('Dompet/rekening berhasil diperbarui.');
+      setEditTarget(null);
+      loadData();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    }
+  };
+
+  const handleDeleteAkun = async () => {
+    if (!deleteTarget) return;
+    try {
+      await api.delete(`/kas/akun/${deleteTarget.id}`);
+      toast.success('Dompet/rekening berhasil dihapus.');
+      setDeleteTarget(null);
+      loadData();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+      setDeleteTarget(null);
+    }
+  };
+
   const handleTransfer = async (e) => {
     e.preventDefault();
     try {
@@ -73,20 +103,24 @@ export default function HalamanKasDompet() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Dompet & Rekening Kas</h1>
-          <p className="text-sm text-slate-500">Total Likuiditas: <span className="font-bold text-emerald-700">{formatRupiah(totalSaldo)}</span></p>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F4C36] tracking-tight">
+            Dompet &amp; Rekening Kas
+          </h1>
+          <p className="text-xs sm:text-sm text-[#436152]">
+            Total Likuiditas: <span className="font-extrabold text-[#0F4C36]">{formatRupiah(totalSaldo)}</span>
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setShowTransfer(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white border border-[#D6DFC8] hover:bg-[#EFEAD2] text-[#0F4C36] text-xs font-bold transition-colors"
           >
-            <ArrowLeftRight className="w-4 h-4 text-emerald-600" />
+            <ArrowLeftRight className="w-4 h-4 text-[#0F4C36]" />
             Transfer Antar Dompet
           </button>
           <button
             onClick={() => setShowAdd(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F06418] hover:bg-[#D9530D] text-white text-xs font-extrabold shadow-sm transition-colors"
           >
             <Plus className="w-4 h-4" />
             Tambah Dompet/Rekening
@@ -99,23 +133,87 @@ export default function HalamanKasDompet() {
           {[1, 2, 3, 4].map((i) => <div key={i} className="h-36 bg-white rounded-2xl border border-slate-200 animate-pulse" />)}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {akun.map((a) => {
             const Icon = a.jenis === 'BANK' ? Building2 : a.jenis === 'EWALLET' ? Smartphone : Banknote;
+            const palette =
+              a.jenis === 'BANK'
+                ? { body: 'bg-[#0F4C36]', flap: 'bg-[#0A3827]', badge: 'bg-[#A3D929] text-[#0F4C36]' }
+                : a.jenis === 'EWALLET'
+                ? { body: 'bg-[#1D5E45]', flap: 'bg-[#134632]', badge: 'bg-[#F06418] text-white' }
+                : { body: 'bg-[#16553E]', flap: 'bg-[#0E3D2C]', badge: 'bg-[#EBF5D6] text-[#0F4C36]' };
+
             return (
-              <div key={a.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-bold">
+              <div
+                key={a.id}
+                className={`relative rounded-[26px] ${palette.body} text-white shadow-md overflow-hidden flex flex-col justify-between transition-transform hover:-translate-y-0.5`}
+              >
+                {/* Stitched inner wallet border */}
+                <div className="pointer-events-none absolute inset-2 rounded-[20px] border border-dashed border-white/25" />
+
+                {/* Top Wallet Flap */}
+                <div className={`relative ${palette.flap} px-5 pt-4 pb-5 rounded-b-[28px] border-b border-dashed border-white/25`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold ${palette.badge}`}>
                       <Icon className="w-3.5 h-3.5" />
                       {a.jenis}
                     </span>
-                    <Wallet className="w-4 h-4 text-slate-400" />
+
+                    {/* Edit & Delete Actions */}
+                    <div className="relative z-10 flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditTarget(a);
+                          setFormEdit({
+                            nama_akun: a.nama_akun || '',
+                            jenis: a.jenis || 'TUNAI',
+                            nomor_rekening: a.nomor_rekening || '-',
+                          });
+                        }}
+                        title="Edit Dompet"
+                        className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 transition-colors"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(a)}
+                        title="Hapus Dompet"
+                        className="p-1.5 rounded-full bg-white/10 hover:bg-rose-500/80 text-white/90 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <h3 className="font-bold text-slate-900 text-base">{a.nama_akun}</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">No. Rek: {a.nomor_rekening || '-'}</p>
+
+                  {/* Center Magnetic Clasp Strap */}
+                  <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 -bottom-3.5 w-11 h-7 rounded-b-xl bg-[#A3D929] border-2 border-[#0F4C36] shadow-sm flex items-center justify-center">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#F06418] ring-2 ring-[#0F4C36]/40" />
+                  </div>
                 </div>
-                <p className="text-xl font-extrabold text-emerald-700 mt-4">{formatRupiah(a.saldo_saat_ini)}</p>
+
+                {/* Wallet Body */}
+                <div className="relative px-5 pt-6 pb-5 space-y-3">
+                  <div>
+                    <h3 className="font-display font-extrabold text-white text-base leading-snug">
+                      {a.nama_akun}
+                    </h3>
+                    <p className="text-xs text-white/65 mt-0.5">
+                      No. Rek: {a.nomor_rekening || '-'}
+                    </p>
+                  </div>
+
+                  <div className="pt-2.5 border-t border-white/15 flex items-end justify-between gap-2">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-white/60">Saldo Saat Ini</p>
+                      <p className="font-display text-xl sm:text-2xl font-extrabold text-[#A3D929] mt-0.5">
+                        {formatRupiah(a.saldo_saat_ini)}
+                      </p>
+                    </div>
+                    <Wallet className="w-5 h-5 text-white/30" />
+                  </div>
+                </div>
               </div>
             );
           })}
@@ -175,11 +273,100 @@ export default function HalamanKasDompet() {
               <button type="button" onClick={() => setShowAdd(false)} className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold">
                 Batal
               </button>
-              <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">
+              <button type="submit" className="px-5 py-2 rounded-xl bg-[#F06418] hover:bg-[#D9530D] text-white text-sm font-extrabold">
                 Simpan
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Modal Edit Dompet */}
+      {editTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+          <form onSubmit={handleUpdateAkun} className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+            <h2 className="font-display text-lg font-extrabold text-[#0F4C36]">Edit Dompet / Rekening</h2>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Nama Dompet / Rekening</label>
+              <input
+                type="text"
+                required
+                value={formEdit.nama_akun}
+                onChange={(e) => setFormEdit({ ...formEdit, nama_akun: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Jenis</label>
+              <select
+                value={formEdit.jenis}
+                onChange={(e) => setFormEdit({ ...formEdit, jenis: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] text-sm"
+              >
+                <option value="TUNAI">TUNAI</option>
+                <option value="BANK">BANK</option>
+                <option value="EWALLET">EWALLET</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Nomor Rekening / Akun</label>
+              <input
+                type="text"
+                value={formEdit.nomor_rekening}
+                onChange={(e) => setFormEdit({ ...formEdit, nomor_rekening: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] text-sm"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setEditTarget(null)} className="px-4 py-2 rounded-xl border border-[#D6DFC8] text-sm font-bold text-[#436152]">
+                Batal
+              </button>
+              <button type="submit" className="px-5 py-2 rounded-xl bg-[#F06418] hover:bg-[#D9530D] text-white text-sm font-extrabold">
+                Simpan Perubahan
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Hapus Dompet */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl border border-[#D6DFC8]">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="font-display text-base font-extrabold text-[#0F4C36]">
+                  Hapus Dompet?
+                </h2>
+                <p className="text-xs text-[#577364]">Tindakan ini tidak dapat dibatalkan.</p>
+              </div>
+            </div>
+
+            <p className="text-sm text-[#436152]">
+              Apakah Anda yakin ingin menghapus dompet{' '}
+              <strong className="text-[#0F4C36]">&ldquo;{deleteTarget.nama_akun}&rdquo;</strong>?
+            </p>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-full border border-[#D6DFC8] text-xs font-bold text-[#436152] hover:bg-[#FAF7E8]"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteAkun}
+                className="px-5 py-2 rounded-full bg-[#F06418] hover:bg-[#D9530D] text-white text-xs font-extrabold"
+              >
+                Ya, Yakin Hapus
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

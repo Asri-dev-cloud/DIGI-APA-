@@ -168,6 +168,33 @@ export async function updateAkun(req, res) {
   }
 }
 
+export async function deleteAkun(req, res) {
+  try {
+    const id = Number(req.params.id);
+    await withTransaction(async (tx) => {
+      const target = await tx.getById('kas_akun', id);
+      if (!target) throw new HttpError(404, 'Dompet/rekening tidak ditemukan.');
+
+      const [txList, pesananList] = await Promise.all([
+        tx.getAll('kas_transaksi'),
+        tx.getAll('kas_pesanan'),
+      ]);
+
+      const usedInTx = txList.some((t) => Number(t.akun_id) === id || Number(t.akun_tujuan_id) === id);
+      const usedInPesanan = pesananList.some((p) => Number(p.akun_kas_id) === id);
+      if (usedInTx || usedInPesanan) {
+        throw new HttpError(400, 'Dompet sudah memiliki riwayat transaksi atau pesanan sehingga tidak dapat dihapus.');
+      }
+
+      await tx.deleteById('kas_akun', id);
+    });
+
+    return res.json({ success: true, message: 'Dompet/rekening berhasil dihapus.' });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal menghapus dompet/rekening.');
+  }
+}
+
 export async function transferAntarAkun(req, res) {
   try {
     const { tanggal = todayDate(), akun_asal_id, akun_tujuan_id, nominal, keterangan = '' } = req.body;

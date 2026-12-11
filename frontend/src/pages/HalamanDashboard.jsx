@@ -10,7 +10,6 @@ import {
   ArrowDownRight,
   ArrowLeftRight,
   FileBarChart2,
-  Plus,
   TrendingUp,
   TrendingDown,
   BellRing,
@@ -19,6 +18,7 @@ import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianG
 import { api, formatRupiah, formatTanggal, getApiErrorMessage } from '../lib/klienApi';
 import { useAuth } from '../context/KonteksAutentikasi';
 import patternGinkgoHijau from '../assets/pattern-ginkgo-hijau.jpg';
+import FilterDropdown from '../components/FilterDropdown';
 
 export default function HalamanDashboard() {
   const { user, hasModule } = useAuth();
@@ -48,7 +48,7 @@ export default function HalamanDashboard() {
   const masuk = Number(r.masuk_bulan_ini || 0);
   const keluar = Number(r.keluar_bulan_ini || 0);
   const totalArus = masuk + keluar;
-  const pctMasuk = totalArus > 0 ? Math.round((masuk / totalArus) * 100) : 100;
+  const pctMasuk = totalArus > 0 ? Math.round((masuk / totalArus) * 100) : 0;
   const pctKeluar = totalArus > 0 ? 100 - pctMasuk : 0;
   const surplus = masuk - keluar;
 
@@ -61,26 +61,6 @@ export default function HalamanDashboard() {
           <p className="text-xs sm:text-sm text-[#436152]">
             Halo, <span className="italic font-semibold text-[#0F4C36]">{user?.nama}</span> • Pantau kas, pesanan, POS panen & bank sampah.
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {hasModule('KAS') && (
-            <Link
-              to="/kas/transaksi"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#A3D929] hover:bg-[#93C91E] text-[#0F4C36] text-xs font-extrabold shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              Catat Kas
-            </Link>
-          )}
-          {hasModule('POS') && (
-            <Link
-              to="/pos/kasir"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-[#D6DFC8] hover:bg-[#FAF7E8] text-[#0F4C36] text-xs font-bold"
-            >
-              <ShoppingCart className="w-4 h-4" />
-              Kasir POS
-            </Link>
-          )}
         </div>
       </div>
 
@@ -130,11 +110,11 @@ export default function HalamanDashboard() {
               </div>
               <span className="text-[11px] font-bold">Pesanan</span>
             </Link>
-            <Link to={hasModule('POS') ? '/pos/kasir' : '/dashboard'} className="flex flex-col items-center gap-1.5 group">
+            <Link to={hasModule('POS') ? '/pos/produk' : '/dashboard'} className="flex flex-col items-center gap-1.5 group">
               <div className="w-11 h-11 rounded-full bg-white/85 text-[#0F4C36] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
                 <ShoppingCart className="w-5 h-5" />
               </div>
-              <span className="text-[11px] font-bold">Kasir POS</span>
+              <span className="text-[11px] font-bold">Produk Panen</span>
             </Link>
             <Link to={hasModule('BANK_SAMPAH') ? '/bank-sampah/setoran' : '/dashboard'} className="flex flex-col items-center gap-1.5 group">
               <div className="w-11 h-11 rounded-full bg-white/85 text-[#0F4C36] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
@@ -203,7 +183,7 @@ export default function HalamanDashboard() {
               </span>
             </Link>
 
-            <Link to="/pos/kasir" className="bg-white rounded-2xl border border-[#E2E6D8] hover:border-[#A3D929] p-3 flex items-center justify-between">
+            <Link to="/kas/pesanan?tab=riwayat" className="bg-white rounded-2xl border border-[#E2E6D8] hover:border-[#A3D929] p-3 flex items-center justify-between">
               <div>
                 <p className="text-[10px] font-bold text-slate-400 uppercase">Omzet POS Hari Ini</p>
                 <p className="text-sm font-extrabold text-[#0F4C36]">{formatRupiah(r.omzet_pos_hari_ini)}</p>
@@ -230,24 +210,46 @@ export default function HalamanDashboard() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {[
-          { key: 'chart', label: 'Arus Kas' },
-          { key: 'dompet', label: `Saldo Dompet (${(data?.akun || []).length})` },
-          { key: 'aktivitas', label: `Aktivitas Terbaru (${(data?.transaksi_terbaru || []).length})` },
-        ].map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setActiveTab(t.key)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${activeTab === t.key
-              ? 'bg-[#A3D929] text-[#0F4C36] shadow-xs'
-              : 'bg-white border border-[#E2E6D8] text-[#436152] hover:bg-[#FAF7E8]'
-              }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* Filter Tampilan Ringkasan */}
+      <div className="flex items-center gap-3">
+        <FilterDropdown
+          label="Tampilan"
+          activeCount={activeTab !== 'chart' ? 1 : 0}
+          onReset={() => setActiveTab('chart')}
+        >
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-pink-700 mb-1.5">
+              Pilih Tampilan
+            </p>
+            <div className="flex flex-col gap-1.5">
+              {[
+                { key: 'chart', label: 'Arus Kas' },
+                { key: 'dompet', label: `Saldo Dompet (${(data?.akun || []).length})` },
+                { key: 'aktivitas', label: `Aktivitas Terbaru (${(data?.transaksi_terbaru || []).length})` },
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setActiveTab(t.key)}
+                  className={`w-full text-left px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                    activeTab === t.key
+                      ? 'bg-gradient-to-r from-pink-500 via-rose-500 to-pink-600 text-white shadow-sm'
+                      : 'bg-gradient-to-r from-pink-50 to-rose-50 text-pink-900 border border-pink-200 hover:from-pink-100 hover:to-rose-100'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </FilterDropdown>
+        <span className="text-xs font-semibold text-[#577364]">
+          {activeTab === 'chart'
+            ? 'Arus Kas'
+            : activeTab === 'dompet'
+            ? `Saldo Dompet (${(data?.akun || []).length})`
+            : `Aktivitas Terbaru (${(data?.transaksi_terbaru || []).length})`}
+        </span>
       </div>
 
       {/* Tab Content */}

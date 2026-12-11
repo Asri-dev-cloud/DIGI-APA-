@@ -1,9 +1,9 @@
 {
   "counters": {
-    "users": 2,
+    "users": 1,
     "warga": 3,
     "kontak": 6,
-    "kas_akun": 4,
+    "kas_akun": 8,
     "kas_transaksi": 0,
     "kas_pesanan": 0,
     "kas_pesanan_detail": 0,
@@ -37,21 +37,6 @@
       ],
       "status_aktif": true,
       "created_at": "2026-12-10T12:05:57.699Z"
-    },
-    {
-      "id": 2,
-      "nama": "Pendamping Lapangan",
-      "username": "pendamping",
-      "email": "pendamping@bumihade.id",
-      "password_hash": "$2a$10$yxeX8PJiTtPdNgKEAeRYo.NAuv/zzL775l7eALquH1XgZ.t1NUleK",
-      "no_hp": "081200000002",
-      "role": "PENDAMPING_ADMIN",
-      "izin_modul": [
-        "POS",
-        "BANK_SAMPAH"
-      ],
-      "status_aktif": true,
-      "created_at": "2026-12-10T12:05:57.700Z"
     }
   ],
   "warga": [
@@ -63,7 +48,7 @@
       "no_hp": "081234567801",
       "saldo_bank_sampah": 45000,
       "status_aktif": true,
-      "created_at": "2026-12-10T12:05:57.701Z"
+      "created_at": "2026-12-11T04:46:57.761Z"
     },
     {
       "id": 2,
@@ -73,7 +58,7 @@
       "no_hp": "081234567802",
       "saldo_bank_sampah": 32500,
       "status_aktif": true,
-      "created_at": "2026-12-10T12:05:57.701Z"
+      "created_at": "2026-12-11T04:46:57.761Z"
     },
     {
       "id": 3,
@@ -83,7 +68,7 @@
       "no_hp": "081234567803",
       "saldo_bank_sampah": 0,
       "status_aktif": true,
-      "created_at": "2026-12-10T12:05:57.701Z"
+      "created_at": "2026-12-11T04:46:57.761Z"
     }
   ],
   "kontak": [
@@ -95,7 +80,7 @@
       "no_hp": "081234567801",
       "alamat": "Blok A-01",
       "catatan": "Nasabah aktif Bank Sampah",
-      "created_at": "2026-12-10T12:05:57.701Z"
+      "created_at": "2026-12-11T04:46:57.761Z"
     },
     {
       "id": 2,
@@ -105,7 +90,7 @@
       "no_hp": "081234567802",
       "alamat": "Blok B-04",
       "catatan": "Nasabah aktif Bank Sampah",
-      "created_at": "2026-12-10T12:05:57.701Z"
+      "created_at": "2026-12-11T04:46:57.761Z"
     },
     {
       "id": 3,
@@ -115,7 +100,7 @@
       "no_hp": "081234567803",
       "alamat": "Blok C-12",
       "catatan": "Warga Blok C",
-      "created_at": "2026-12-10T12:05:57.701Z"
+      "created_at": "2026-12-11T04:46:57.761Z"
     },
     {
       "id": 4,
@@ -125,7 +110,7 @@
       "no_hp": "081399887766",
       "alamat": "Jl. Raya Kebun No. 12",
       "catatan": "Supplier bibit & pakan lele",
-      "created_at": "2026-12-10T12:05:57.701Z"
+      "created_at": "2026-12-11T04:46:57.761Z"
     },
     {
       "id": 5,
@@ -135,7 +120,7 @@
       "no_hp": "081377665544",
       "alamat": "Kawasan Industri Cikubang",
       "catatan": "Mitra angkut sampah terpilah",
-      "created_at": "2026-12-10T12:05:57.701Z"
+      "created_at": "2026-12-11T04:46:57.763Z"
     },
     {
       "id": 6,
@@ -145,41 +130,41 @@
       "no_hp": "081355443322",
       "alamat": "Pasar Minggu RW 05",
       "catatan": "Pelanggan tetap kangkung & lele",
-      "created_at": "2026-12-10T12:05:57.701Z"
+      "created_at": "2026-12-11T04:46:57.763Z"
     }
   ],
   "kas_akun": [
     {
-      "id": 1,
+      "id": 5,
       "nama_akun": "Kas Tunai Bendahara",
       "jenis": "TUNAI",
       "nomor_rekening": "-",
       "saldo_saat_ini": 2500000,
-      "created_at": "2026-12-10T12:05:57.700Z"
+      "created_at": "2026-12-11T04:46:57.759Z"
     },
     {
-      "id": 2,
+      "id": 6,
       "nama_akun": "Kas Kasir POS",
       "jenis": "TUNAI",
       "nomor_rekening": "-",
       "saldo_saat_ini": 500000,
-      "created_at": "2026-12-10T12:05:57.701Z"
+      "created_at": "2026-12-11T04:46:57.760Z"
     },
     {
-      "id": 3,
+      "id": 7,
       "nama_akun": "Kas Tabungan Bank Sampah",
       "jenis": "TUNAI",
       "nomor_rekening": "-",
       "saldo_saat_ini": 1500000,
-      "created_at": "2026-12-10T12:05:57.701Z"
+      "created_at": "2026-12-11T04:46:57.760Z"
     },
     {
-      "id": 4,
+      "id": 8,
       "nama_akun": "Rekening Bank BJB",
       "jenis": "BANK",
       "nomor_rekening": "0012-3456-7890",
       "saldo_saat_ini": 5000000,
-      "created_at": "2026-12-10T12:05:57.701Z"
+      "created_at": "2026-12-11T04:46:57.760Z"
     }
   ],
   "kas_transaksi": [],
@@ -197,7 +182,7 @@
       "tanggal_jatuh_tempo": 20,
       "status_bulan_ini": "BELUM_BAYAR",
       "periode_terakhir_dibayar": null,
-      "created_at": "2026-12-10T12:05:57.702Z"
+      "created_at": "2026-12-11T04:46:57.764Z"
     },
     {
       "id": 2,
@@ -207,7 +192,7 @@
       "tanggal_jatuh_tempo": 15,
       "status_bulan_ini": "BELUM_BAYAR",
       "periode_terakhir_dibayar": null,
-      "created_at": "2026-12-10T12:05:57.702Z"
+      "created_at": "2026-12-11T04:46:57.764Z"
     }
   ],
   "pos_produk": [

@@ -1,10 +1,18 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Plus, Trash2, CheckCircle2, Clock, XCircle, Banknote } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Clock, XCircle, Banknote, ClipboardList, Receipt } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
+import FilterDropdown from '../../components/FilterDropdown';
 
 export default function HalamanKasPesanan() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [viewMode, setViewMode] = useState(() =>
+    searchParams.get('tab') === 'riwayat' ? 'riwayat' : 'pesanan'
+  );
   const [pesanan, setPesanan] = useState([]);
+  const [sales, setSales] = useState([]);
+  const [loadingSales, setLoadingSales] = useState(true);
   const [akun, setAkun] = useState([]);
   const [kontak, setKontak] = useState([]);
   const [produk, setProduk] = useState([]);
@@ -30,22 +38,26 @@ export default function HalamanKasPesanan() {
 
   const loadAll = async () => {
     setLoading(true);
+    setLoadingSales(true);
     try {
       const params = tab === 'ALL' ? {} : { status_bayar: tab };
-      const [pRes, akRes, kRes, prRes] = await Promise.all([
+      const [pRes, akRes, kRes, prRes, sRes] = await Promise.all([
         api.get('/kas/pesanan', { params }),
         api.get('/kas/akun'),
         api.get('/kontak'),
         api.get('/pos/produk'),
+        api.get('/pos/penjualan'),
       ]);
       setPesanan(pRes.data?.data || []);
       setAkun(akRes.data?.data || []);
       setKontak(kRes.data?.data || []);
       setProduk(prRes.data?.data || []);
+      setSales(sRes.data?.data || []);
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     } finally {
       setLoading(false);
+      setLoadingSales(false);
     }
   };
 
@@ -127,54 +139,165 @@ export default function HalamanKasPesanan() {
     }
   };
 
+  const switchView = (mode) => {
+    setViewMode(mode);
+    if (mode === 'riwayat') {
+      setSearchParams({ tab: 'riwayat' }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Pencatatan Pesanan (Pre-Order)</h1>
-          <p className="text-sm text-slate-500">Catat pesanan panen/barang, pantau status bayar, dan lunasi otomatis ke kas & piutang.</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F4C36] tracking-tight">
+            Pencatatan Pesanan &amp; Riwayat Penjualan
+          </h1>
+          <p className="text-xs sm:text-sm text-[#436152]">
+            Catat pesanan warga/pre-order, pantau status bayar, dan lihat riwayat transaksi penjualan POS.
+          </p>
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm"
+          className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F06418] hover:bg-[#D9530D] text-white text-xs font-extrabold shadow-sm transition-colors self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Buat Pesanan Baru
         </button>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {[
-          { key: 'ALL', label: 'Semua Pesanan' },
-          { key: 'BELUM_LUNAS', label: 'Pesanan Belum Lunas' },
-          { key: 'SUDAH_BAYAR', label: 'Sudah Lunas' },
-        ].map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
-              tab === t.key ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* Tab Switcher: Pencatatan Pesanan vs Riwayat Penjualan */}
+      <div className="inline-flex p-1 rounded-full bg-white border border-[#D6DFC8] shadow-2xs">
+        <button
+          type="button"
+          onClick={() => switchView('pesanan')}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition-all ${
+            viewMode === 'pesanan'
+              ? 'bg-[#0F4C36] text-white shadow-xs'
+              : 'text-[#436152] hover:text-[#0F4C36]'
+          }`}
+        >
+          <ClipboardList className="w-3.5 h-3.5" />
+          <span>Pencatatan Pesanan ({pesanan.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => switchView('riwayat')}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition-all ${
+            viewMode === 'riwayat'
+              ? 'bg-[#0F4C36] text-white shadow-xs'
+              : 'text-[#436152] hover:text-[#0F4C36]'
+          }`}
+        >
+          <Receipt className="w-3.5 h-3.5" />
+          <span>Riwayat Penjualan ({sales.length})</span>
+        </button>
       </div>
 
-      {/* List */}
-      <div className="space-y-3">
+      {viewMode === 'riwayat' ? (
+        <div className="space-y-3">
+          {loadingSales ? (
+            <div className="bg-white rounded-2xl border border-[#D6DFC8] p-8 text-center text-sm text-[#577364]">
+              Memuat riwayat penjualan...
+            </div>
+          ) : sales.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-[#D6DFC8] p-8 text-center text-sm text-[#577364]">
+              Belum ada riwayat penjualan POS.
+            </div>
+          ) : (
+            sales.map((s) => (
+              <div key={s.id} className="bg-white rounded-2xl border border-[#D6DFC8] p-4 shadow-2xs space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Receipt className="w-4 h-4 text-[#0F4C36]" />
+                    <span className="font-extrabold text-sm text-[#0F4C36]">{s.no_struk}</span>
+                    <span className="text-xs text-[#577364]">{formatTanggal(s.tanggal)}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        s.metode_bayar === 'KASBON_BELUM_BAYAR'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      {s.metode_bayar}
+                    </span>
+                    <span className="font-display font-extrabold text-base text-[#F06418]">
+                      {formatRupiah(s.grand_total)}
+                    </span>
+                  </div>
+                </div>
+                <p className="text-xs font-semibold text-[#436152]">
+                  Pembeli: {s.nama_pembeli} {s.nama_akun ? `• Masuk ke: ${s.nama_akun}` : ''}
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {(s.items || []).map((it) => (
+                    <span key={it.id} className="text-xs bg-[#FAF7E8] border border-[#E2E6D8] text-[#0F4C36] px-2.5 py-1 rounded-lg">
+                      {it.nama_produk_snapshot}: {it.qty} {it.satuan_snapshot} ({formatRupiah(it.subtotal)})
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      ) : (
+        <>
+
+      {/* Filter Dropdown */}
+      <div className="flex items-center gap-3 pb-3 border-b border-[#D6DFC8]">
+        <FilterDropdown
+          label="Filter"
+          activeCount={tab !== 'ALL' ? 1 : 0}
+          onReset={() => setTab('ALL')}
+        >
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-pink-700 mb-1.5">
+              Status Pembayaran
+            </p>
+            <div className="flex flex-col gap-1.5">
+              {[
+                { key: 'ALL', label: 'Semua Pesanan' },
+                { key: 'BELUM_LUNAS', label: 'Pesanan Belum Lunas' },
+                { key: 'SUDAH_BAYAR', label: 'Sudah Lunas' },
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setTab(t.key)}
+                  className={`w-full text-left px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                    tab === t.key
+                      ? 'bg-gradient-to-r from-pink-500 via-rose-500 to-pink-600 text-white shadow-sm'
+                      : 'bg-gradient-to-r from-pink-50 to-rose-50 text-pink-900 border border-pink-200 hover:from-pink-100 hover:to-rose-100'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </FilterDropdown>
+        <span className="text-xs font-semibold text-[#577364]">
+          {tab === 'ALL' ? 'Semua Pesanan' : tab === 'BELUM_LUNAS' ? 'Pesanan Belum Lunas' : 'Sudah Lunas'}
+        </span>
+      </div>
+
+      {/* List (Garis Pemisah Bersih Tanpa Kotak Berat) */}
+      <div className="divide-y divide-[#D6DFC8]">
         {loading ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Memuat pesanan...</div>
+          <div className="py-10 text-center text-sm text-[#577364]">Memuat pesanan...</div>
         ) : pesanan.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Tidak ada data pesanan.</div>
+          <div className="py-10 text-center text-sm text-[#577364]">Tidak ada data pesanan.</div>
         ) : (
           pesanan.map((p) => (
-            <div key={p.id} className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+            <div key={p.id} className="py-4 sm:py-5 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-extrabold text-emerald-800 text-sm">{p.no_pesanan}</span>
+                    <span className="font-extrabold text-[#0F4C36] text-sm">{p.no_pesanan}</span>
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                         p.status_bayar === 'SUDAH_BAYAR'
@@ -186,21 +309,21 @@ export default function HalamanKasPesanan() {
                     >
                       {p.status_bayar}
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white border border-[#D6DFC8] text-[#436152]">
                       {p.status_pesanan}
                     </span>
                   </div>
-                  <p className="text-base font-bold text-slate-900 mt-1">
+                  <p className="text-base font-bold text-[#0F4C36] mt-1">
                     {p.nama_pemesan} {p.no_hp_pemesan ? `(${p.no_hp_pemesan})` : ''}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[#577364]">
                     Pesan: {formatTanggal(p.tanggal_pesan)} • Ambil/Kirim: {formatTanggal(p.tanggal_ambil_kirim)}
                   </p>
                 </div>
 
                 <div className="text-left sm:text-right">
-                  <p className="text-xs text-slate-500">Total Pesanan</p>
-                  <p className="text-lg font-extrabold text-slate-900">{formatRupiah(p.total_nominal)}</p>
+                  <p className="text-xs text-[#577364]">Total Pesanan</p>
+                  <p className="font-display text-lg font-extrabold text-[#0F4C36]">{formatRupiah(p.total_nominal)}</p>
                   {Number(p.sisa_tagihan) > 0 && (
                     <p className="text-xs font-bold text-rose-600">Sisa Tagihan: {formatRupiah(p.sisa_tagihan)}</p>
                   )}
@@ -208,13 +331,13 @@ export default function HalamanKasPesanan() {
               </div>
 
               {/* Items */}
-              <div className="bg-slate-50 rounded-xl p-3 text-xs space-y-1">
+              <div className="pl-3 border-l-2 border-[#A3D929] text-xs space-y-1">
                 {(p.items || []).map((it) => (
                   <div key={it.id} className="flex justify-between">
-                    <span className="font-semibold text-slate-700">
+                    <span className="font-semibold text-[#436152]">
                       {it.nama_item} ({it.qty} {it.satuan} × {formatRupiah(it.harga_satuan)})
                     </span>
-                    <span className="font-bold text-slate-900">{formatRupiah(it.subtotal)}</span>
+                    <span className="font-bold text-[#0F4C36]">{formatRupiah(it.subtotal)}</span>
                   </div>
                 ))}
               </div>
@@ -226,14 +349,14 @@ export default function HalamanKasPesanan() {
                     <>
                       <button
                         onClick={() => handleStatusChange(p.id, 'SELESAI_DIAMBIL')}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#EBF5D6] hover:bg-[#dcedbc] text-[#0F4C36] text-xs font-bold"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Tandai Selesai Diambil
                       </button>
                       <button
                         onClick={() => handleStatusChange(p.id, 'DIBATALKAN')}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 text-xs font-bold"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-[#D6DFC8] hover:bg-rose-50 text-[#577364] hover:text-rose-700 text-xs font-bold"
                       >
                         <XCircle className="w-3.5 h-3.5" />
                         Batalkan
@@ -252,7 +375,7 @@ export default function HalamanKasPesanan() {
                         tanggal: todayYmd(),
                       });
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F06418] hover:bg-[#D9530D] text-white text-xs font-extrabold shadow-xs"
                   >
                     <Banknote className="w-4 h-4" />
                     Lunasi Pembayaran
@@ -544,6 +667,8 @@ export default function HalamanKasPesanan() {
             </div>
           </form>
         </div>
+      )}
+        </>
       )}
     </div>
   );

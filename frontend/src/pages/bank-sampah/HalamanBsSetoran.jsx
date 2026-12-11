@@ -1,20 +1,52 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Plus, Trash2, Scale, CheckCircle2 } from 'lucide-react';
+import {
+  Trash2,
+  Scale,
+  CheckCircle2,
+  Recycle,
+  Wallet,
+  Search,
+  Tags,
+  Banknote,
+  Calendar,
+  UserCheck,
+  Check,
+} from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
+import patternGinkgoHijau from '../../assets/pattern-ginkgo-hijau.jpg';
+import FilterDropdown from '../../components/FilterDropdown';
+
+const KATEGORI_LIST = ['Semua', 'Plastik', 'Kertas', 'Logam', 'Kaca', 'Lain-lain'];
+
+const KATEGORI_BADGE = {
+  Plastik: 'bg-emerald-100 text-emerald-800',
+  Kertas: 'bg-amber-100 text-amber-800',
+  Logam: 'bg-sky-100 text-sky-800',
+  Kaca: 'bg-cyan-100 text-cyan-800',
+  'Lain-lain': 'bg-purple-100 text-purple-800',
+};
 
 export default function HalamanBsSetoran() {
   const [warga, setWarga] = useState([]);
   const [kategori, setKategori] = useState([]);
   const [setoranList, setSetoranList] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const [searchItem, setSearchItem] = useState('');
+  const [kategoriFilter, setKategoriFilter] = useState('Semua');
+  const [searchRiwayat, setSearchRiwayat] = useState('');
 
   const [wargaId, setWargaId] = useState('');
   const [tanggal, setTanggal] = useState(todayYmd());
   const [catatan, setCatatan] = useState('');
-  const [items, setItems] = useState([{ kategori_id: '', berat_qty: '' }]);
+  // Selected items: [{ kategori_id, berat_qty }]
+  const [selectedItems, setSelectedItems] = useState([]);
   const [submitting, setSubmitting] = useState(false);
 
   const loadAll = async () => {
+    setLoading(true);
     try {
       const [wRes, kRes, sRes] = await Promise.all([
         api.get('/warga', { params: { aktif: 'true' } }),
@@ -26,26 +58,80 @@ export default function HalamanBsSetoran() {
       setSetoranList(sRes.data?.data || []);
     } catch (err) {
       toast.error(getApiErrorMessage(err));
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
     loadAll();
+    const onFocus = () => loadAll();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
   }, []);
 
   const selectedWarga = warga.find((w) => String(w.id) === String(wargaId));
+  const kategoriMap = useMemo(() => new Map(kategori.map((k) => [String(k.id), k])), [kategori]);
+  const selectedIds = useMemo(() => new Set(selectedItems.map((it) => String(it.kategori_id))), [selectedItems]);
+
+  const filteredKategori = useMemo(() => {
+    const q = searchItem.trim().toLowerCase();
+    return kategori.filter((k) => {
+      if (kategoriFilter !== 'Semua' && k.kategori_utama !== kategoriFilter) return false;
+      if (!q) return true;
+      return (
+        String(k.kode || '').toLowerCase().includes(q) ||
+        String(k.nama_item || '').toLowerCase().includes(q)
+      );
+    });
+  }, [kategori, kategoriFilter, searchItem]);
+
+  const toggleItem = (katId) => {
+    const idStr = String(katId);
+    setSelectedItems((prev) => {
+      if (prev.some((it) => String(it.kategori_id) === idStr)) {
+        return prev.filter((it) => String(it.kategori_id) !== idStr);
+      }
+      return [...prev, { kategori_id: idStr, berat_qty: '' }];
+    });
+  };
+
+  const updateBerat = (katId, val) => {
+    const idStr = String(katId);
+    setSelectedItems((prev) =>
+      prev.map((it) => (String(it.kategori_id) === idStr ? { ...it, berat_qty: val } : it))
+    );
+  };
 
   const hitungItem = (it) => {
-    const kat = kategori.find((k) => String(k.id) === String(it.kategori_id));
-    if (!kat) return { kat: null, subtotal: 0 };
+    const kat = kategoriMap.get(String(it.kategori_id));
+    if (!kat) return { kat: null, subtotal: 0, isB3: false };
     const isB3 = kat.kode === 'B3-ELEKTRONIK';
     const qty = Number(it.berat_qty || 0);
     const subtotal = isB3 ? 0 : Math.round(qty * Number(kat.harga_warga || 0));
     return { kat, subtotal, isB3 };
   };
 
-  const totalBerat = items.reduce((s, it) => s + Number(it.berat_qty || 0), 0);
-  const totalNominal = items.reduce((s, it) => s + hitungItem(it).subtotal, 0);
+  const totalBerat = selectedItems.reduce((s, it) => s + Number(it.berat_qty || 0), 0);
+  const totalNominal = selectedItems.reduce((s, it) => s + hitungItem(it).subtotal, 0);
+
+  const stats = useMemo(() => {
+    const totalSetoran = setoranList.length;
+    const totalKg = setoranList.reduce((s, x) => s + Number(x.total_berat || 0), 0);
+    const totalSaldo = setoranList.reduce((s, x) => s + Number(x.total_nominal_warga || 0), 0);
+    return { totalSetoran, totalKg, totalSaldo };
+  }, [setoranList]);
+
+  const filteredRiwayat = useMemo(() => {
+    const q = searchRiwayat.trim().toLowerCase();
+    if (!q) return setoranList;
+    return setoranList.filter(
+      (s) =>
+        String(s.no_nota || '').toLowerCase().includes(q) ||
+        String(s.nama_warga || '').toLowerCase().includes(q) ||
+        String(s.kode_warga || '').toLowerCase().includes(q)
+    );
+  }, [setoranList, searchRiwayat]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -53,12 +139,16 @@ export default function HalamanBsSetoran() {
       toast.error('Pilih warga penyetor terlebih dahulu.');
       return;
     }
-    const validItems = items
-      .filter((it) => it.kategori_id && Number(it.berat_qty) > 0)
+    if (selectedItems.length === 0) {
+      toast.error('Pencet minimal 1 item sampah yang dibawa warga.');
+      return;
+    }
+    const validItems = selectedItems
+      .filter((it) => Number(it.berat_qty) > 0)
       .map((it) => ({ kategori_id: Number(it.kategori_id), berat_qty: Number(it.berat_qty) }));
 
-    if (validItems.length === 0) {
-      toast.error('Masukkan minimal 1 item sampah dengan berat > 0.');
+    if (validItems.length !== selectedItems.length) {
+      toast.error('Masukkan berat (> 0) untuk semua item sampah yang dipilih.');
       return;
     }
 
@@ -67,11 +157,11 @@ export default function HalamanBsSetoran() {
       const res = await api.post('/bank-sampah/setoran', {
         warga_id: Number(wargaId),
         tanggal,
-        catatan,
+        catatan: catatan.trim(),
         items: validItems,
       });
       toast.success(`Setoran ${res.data?.data?.no_nota} berhasil! Saldo warga bertambah ${formatRupiah(totalNominal)}.`);
-      setItems([{ kategori_id: '', berat_qty: '' }]);
+      setSelectedItems([]);
       setCatatan('');
       loadAll();
     } catch (err) {
@@ -83,169 +173,417 @@ export default function HalamanBsSetoran() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-slate-900">Input Setoran Sampah Warga</h1>
-        <p className="text-sm text-slate-500">Catat setoran multi-item untuk menambah saldo tabungan Bank Sampah warga.</p>
+      {/* Hero Banner with Ginkgo Pattern */}
+      <div className="rounded-3xl bg-[#A3D929] text-[#0F4C36] p-5 sm:p-6 shadow-sm relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-55"
+          style={{ backgroundImage: `url(${patternGinkgoHijau})` }}
+        />
+
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F4C36]">
+              Input Setoran Sampah Warga
+            </h1>
+            <p className="text-xs sm:text-sm font-medium text-[#0F4C36]/85 max-w-2xl">
+              Pilih warga, pencet item sampah yang dibawa, lalu masukkan hasil timbangannya.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Link
+              to="/bank-sampah/harga"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/85 hover:bg-white text-[#0F4C36] text-xs font-extrabold shadow-xs transition-colors"
+            >
+              <Tags className="w-4 h-4" />
+              <span>Kelola Item &amp; Harga</span>
+            </Link>
+            <Link
+              to="/bank-sampah/penarikan"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0F4C36] hover:bg-[#146346] text-white text-xs font-extrabold shadow-sm transition-colors"
+            >
+              <Banknote className="w-4 h-4 text-[#A3D929]" />
+              <span>Penarikan Saldo</span>
+            </Link>
+          </div>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-bold text-slate-700 mb-1">Pilih Warga Penyetor</label>
-            <select
-              required
-              value={wargaId}
-              onChange={(e) => setWargaId(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold"
-            >
-              <option value="">-- Pilih Warga --</option>
-              {warga.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.kode_warga} - {w.nama_warga} ({w.alamat_blok}) • Saldo: {formatRupiah(w.saldo_bank_sampah)}
-                </option>
-              ))}
-            </select>
-            {selectedWarga && (
-              <p className="text-xs text-emerald-700 font-bold mt-1.5">
-                Saldo Tabungan Saat Ini: {formatRupiah(selectedWarga.saldo_bank_sampah)}
-              </p>
+      {/* Clean Open Stats Strip */}
+      <div className="grid grid-cols-3 divide-x divide-[#D6DFC8] px-1">
+        <div className="pr-3">
+          <p className="text-[11px] sm:text-xs font-bold text-[#577364]">Total Transaksi</p>
+          <p className="font-display text-lg sm:text-2xl font-extrabold text-[#0F4C36]">{stats.totalSetoran}x</p>
+        </div>
+        <div className="px-3 sm:px-5">
+          <p className="text-[11px] sm:text-xs font-bold text-[#577364]">Total Berat/Vol</p>
+          <p className="font-display text-lg sm:text-2xl font-extrabold text-emerald-700">{stats.totalKg.toFixed(1)} kg/L</p>
+        </div>
+        <div className="pl-3 sm:pl-5">
+          <p className="text-[11px] sm:text-xs font-bold text-[#577364]">Saldo Disalurkan</p>
+          <p className="font-display text-base sm:text-2xl font-extrabold text-[#F06418]">{formatRupiah(stats.totalSaldo)}</p>
+        </div>
+      </div>
+
+      {/* Stacked Full-Width Layout */}
+      <div className="space-y-6">
+        {/* Form Input Setoran (Tap-to-Select + Weigh) */}
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white rounded-3xl border border-[#E2E6D8] p-5 sm:p-6 shadow-xs space-y-5"
+        >
+          {/* 1. Pilih Warga & Tanggal */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
+                1. Warga Penyetor
+              </label>
+              <select
+                required
+                value={wargaId}
+                onChange={(e) => setWargaId(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] bg-[#FAF7E8] text-sm font-semibold text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
+              >
+                <option value="">-- Pilih Warga Penyetor --</option>
+                {warga.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.kode_warga} - {w.nama_warga} ({w.alamat_blok})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
+                Tanggal Setor
+              </label>
+              <input
+                type="date"
+                required
+                value={tanggal}
+                onChange={(e) => setTanggal(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] bg-[#FAF7E8] text-sm font-semibold text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
+              />
+            </div>
+          </div>
+
+          {selectedWarga && (
+            <div className="rounded-2xl bg-[#EBF5D6]/70 border border-[#A3D929] p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-[#0F4C36] text-[#A3D929] flex items-center justify-center">
+                  <UserCheck className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-extrabold text-[#0F4C36]">
+                    {selectedWarga.nama_warga} • {selectedWarga.kode_warga}
+                  </p>
+                  <p className="text-[11px] text-[#436152]">{selectedWarga.alamat_blok || 'RW 11'}</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#436152]">
+                  Saldo Saat Ini
+                </p>
+                <p className="font-display text-sm font-extrabold text-emerald-700 flex items-center gap-1 justify-end">
+                  <Wallet className="w-3.5 h-3.5" />
+                  <span>{formatRupiah(selectedWarga.saldo_bank_sampah)}</span>
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* 2. Pencet Item Sampah */}
+          <div className="space-y-3 pt-1 border-t border-[#F1F3EA]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <label className="text-xs font-extrabold text-[#0F4C36] uppercase tracking-wider">
+                2. Pencet Item Sampah yang Dibawa
+              </label>
+              <span className="text-[11px] font-bold text-[#577364]">
+                {selectedItems.length} item dipilih
+              </span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-[#577364] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchItem}
+                  onChange={(e) => setSearchItem(e.target.value)}
+                  placeholder="Cari kode (P5, K1...) atau nama sampah..."
+                  className="w-full pl-9 pr-3 py-2 rounded-full bg-[#FAF7E8] border border-[#D6DFC8] text-xs text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
+                />
+              </div>
+
+              <FilterDropdown
+                label="Filter"
+                activeCount={kategoriFilter !== 'Semua' ? 1 : 0}
+                align="right"
+                onReset={() => setKategoriFilter('Semua')}
+              >
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-pink-700 mb-1.5">
+                    Kategori Sampah
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {KATEGORI_LIST.map((kat) => (
+                      <button
+                        key={kat}
+                        type="button"
+                        onClick={() => setKategoriFilter(kat)}
+                        className={`text-left px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+                          kategoriFilter === kat
+                            ? 'bg-gradient-to-r from-pink-500 via-rose-500 to-pink-600 text-white shadow-sm'
+                            : 'bg-gradient-to-r from-pink-50 to-rose-50 text-pink-900 border border-pink-200 hover:from-pink-100 hover:to-rose-100'
+                        }`}
+                      >
+                        {kat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </FilterDropdown>
+            </div>
+
+            {/* Tap-to-select Grid (4 columns, pink theme) */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 max-h-64 overflow-y-auto pr-1">
+              {filteredKategori.map((k) => {
+                const isSelected = selectedIds.has(String(k.id));
+                const isB3 = k.kode === 'B3-ELEKTRONIK';
+                return (
+                  <button
+                    key={k.id}
+                    type="button"
+                    onClick={() => toggleItem(k.id)}
+                    className={`relative text-left p-3 border transition-all flex flex-col justify-between gap-1.5 ${
+                      isSelected
+                        ? 'bg-gradient-to-r from-pink-500 via-rose-500 to-pink-600 text-white border-pink-600 shadow-sm'
+                        : 'bg-gradient-to-br from-pink-50 to-rose-50/80 border-pink-200 text-pink-950 hover:from-pink-100 hover:to-rose-100 hover:border-pink-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span
+                        className={`text-[10px] font-extrabold px-1.5 py-0.5 border ${
+                          isSelected
+                            ? 'bg-white/20 text-white border-white/30'
+                            : 'bg-white text-pink-800 border-pink-200'
+                        }`}
+                      >
+                        {k.kode}
+                      </span>
+                      {isSelected ? (
+                        <span className="w-4 h-4 rounded-full bg-white text-pink-600 flex items-center justify-center">
+                          <Check className="w-3 h-3" strokeWidth={3} />
+                        </span>
+                      ) : (
+                        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-pink-100 text-pink-800">
+                          {k.kategori_utama}
+                        </span>
+                      )}
+                    </div>
+
+                    <p className={`text-xs font-extrabold line-clamp-2 leading-snug ${isSelected ? 'text-white' : 'text-pink-950'}`}>
+                      {k.nama_item}
+                    </p>
+
+                    <p className={`text-[11px] font-bold ${isSelected ? 'text-pink-100' : 'text-rose-600'}`}>
+                      {isB3 ? 'Donasi Rp 0' : `${formatRupiah(k.harga_warga)}/${k.satuan}`}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 3. Masukkan Hasil Timbangan */}
+          <div className="space-y-2.5 pt-2 border-t border-[#F1F3EA]">
+            <label className="block text-xs font-extrabold text-[#0F4C36] uppercase tracking-wider">
+              3. Masukkan Berat / Timbangan
+            </label>
+
+            {selectedItems.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-[#D6DFC8] bg-[#FAF7E8]/50 p-5 text-center text-xs text-[#577364]">
+                Belum ada item dipilih. Pencet item sampah di atas untuk mulai menimbang.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {selectedItems.map((it) => {
+                  const { kat, subtotal, isB3 } = hitungItem(it);
+                  if (!kat) return null;
+                  return (
+                    <div
+                      key={it.kategori_id}
+                      className="grid grid-cols-12 gap-2.5 items-center bg-[#FAF7E8] border border-[#E2E6D8] p-3 rounded-2xl"
+                    >
+                      <div className="col-span-12 sm:col-span-5 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-extrabold text-[#0F4C36] bg-white px-1.5 py-0.5 border border-[#D6DFC8]">
+                            {kat.kode}
+                          </span>
+                          <p className="text-xs font-extrabold text-[#0F4C36] truncate">{kat.nama_item}</p>
+                        </div>
+                        <p className="text-[11px] text-[#577364] mt-0.5">
+                          {isB3 ? 'Donasi Rp 0' : `${formatRupiah(kat.harga_warga)} / ${kat.satuan}`}
+                        </p>
+                      </div>
+
+                      <div className="col-span-6 sm:col-span-3 relative">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0.01"
+                          required
+                          autoFocus
+                          value={it.berat_qty}
+                          onChange={(e) => updateBerat(it.kategori_id, e.target.value)}
+                          placeholder="0.0"
+                          className="w-full px-3 py-2 pr-10 rounded-xl border border-[#0F4C36]/40 text-sm font-extrabold text-[#0F4C36] bg-white focus:outline-none focus:border-[#0F4C36]"
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#577364]">
+                          {kat.satuan}
+                        </span>
+                      </div>
+
+                      <div className="col-span-4 sm:col-span-3 text-right">
+                        {isB3 ? (
+                          <span className="inline-block text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full">
+                            Donasi Rp 0
+                          </span>
+                        ) : (
+                          <span className="text-sm font-extrabold text-[#0F4C36]">
+                            {formatRupiah(subtotal)}
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleItem(it.kategori_id)}
+                        className="col-span-2 sm:col-span-1 flex justify-center p-1.5 rounded-lg text-rose-500 hover:bg-rose-50"
+                        title="Hapus item"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
+
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Tanggal Setor</label>
+            <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
+              Catatan <span className="font-normal text-[#577364]">(Opsional)</span>
+            </label>
             <input
-              type="date"
-              required
-              value={tanggal}
-              onChange={(e) => setTanggal(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              type="text"
+              value={catatan}
+              onChange={(e) => setCatatan(e.target.value)}
+              placeholder="Contoh: Botol bersih tanpa tutup, kardus kering..."
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] bg-[#FAF7E8] text-xs text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
             />
           </div>
-        </div>
 
-        {/* Multi-Item */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-slate-700 uppercase">Daftar Sampah Terpilah</label>
+          {/* Summary & Submit */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[#E2E6D8]">
+            <div>
+              <p className="text-xs text-[#577364]">
+                Total Berat/Volume:{' '}
+                <span className="font-extrabold text-[#0F4C36]">{totalBerat.toFixed(2)} kg/L</span>
+              </p>
+              <p className="font-display text-xl font-extrabold text-[#F06418]">
+                + {formatRupiah(totalNominal)}{' '}
+                <span className="text-xs font-semibold text-[#577364]">ke tabungan</span>
+              </p>
+            </div>
             <button
-              type="button"
-              onClick={() => setItems([...items, { kategori_id: '', berat_qty: '' }])}
-              className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline"
+              type="submit"
+              disabled={submitting || selectedItems.length === 0}
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#0F4C36] hover:bg-[#146346] disabled:opacity-50 text-white font-extrabold text-sm shadow-md transition-colors"
             >
-              <Plus className="w-3.5 h-3.5" />
-              Tambah Baris
+              <CheckCircle2 className="w-4 h-4 text-[#A3D929]" />
+              <span>{submitting ? 'Menyimpan...' : 'Simpan Setoran'}</span>
             </button>
           </div>
+        </form>
 
-          {items.map((it, idx) => {
-            const { kat, subtotal, isB3 } = hitungItem(it);
-            return (
-              <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-slate-50 p-3 rounded-xl">
-                <select
-                  required
-                  value={it.kategori_id}
-                  onChange={(e) => {
-                    const next = [...items];
-                    next[idx].kategori_id = e.target.value;
-                    setItems(next);
-                  }}
-                  className="col-span-12 sm:col-span-6 px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-white"
-                >
-                  <option value="">-- Pilih Kode Sampah --</option>
-                  {kategori.map((k) => (
-                    <option key={k.id} value={k.id}>
-                      [{k.kode}] {k.nama_item} ({k.kode === 'B3-ELEKTRONIK' ? 'Donasi Rp 0' : `${formatRupiah(k.harga_warga)}/${k.satuan}`})
-                    </option>
-                  ))}
-                </select>
-                <div className="col-span-5 sm:col-span-2 relative">
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    required
-                    value={it.berat_qty}
-                    onChange={(e) => {
-                      const next = [...items];
-                      next[idx].berat_qty = e.target.value;
-                      setItems(next);
-                    }}
-                    placeholder="Berat"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold bg-white"
-                  />
-                  {kat && (
-                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">
-                      {kat.satuan}
-                    </span>
-                  )}
-                </div>
-                <div className="col-span-5 sm:col-span-3 text-right">
-                  {isB3 ? (
-                    <span className="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-1 rounded-lg">Donasi Rp 0</span>
-                  ) : (
-                    <span className="text-sm font-extrabold text-emerald-700">{formatRupiah(subtotal)}</span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  disabled={items.length === 1}
-                  onClick={() => setItems(items.filter((_, i) => i !== idx))}
-                  className="col-span-2 sm:col-span-1 flex justify-center text-rose-500 disabled:opacity-30"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            );
-          })}
-        </div>
+        {/* Riwayat Setoran Terbaru */}
+        <div className="bg-white rounded-3xl border border-[#E2E6D8] p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 className="font-display text-base font-extrabold text-[#0F4C36] flex items-center gap-2">
+              <Scale className="w-4 h-4 text-[#F06418]" />
+              <span>Riwayat Setoran Terbaru</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#FAF7E8] border border-[#E2E6D8] text-[11px] font-bold text-[#436152]">
+                {filteredRiwayat.length}
+              </span>
+            </h2>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-200">
-          <div>
-            <p className="text-xs text-slate-500">Total Berat/Volume: <span className="font-bold text-slate-800">{totalBerat.toFixed(2)} kg/L</span></p>
-            <p className="text-lg font-extrabold text-emerald-700">Total Masuk Tabungan: {formatRupiah(totalNominal)}</p>
+            <div className="relative sm:w-72">
+              <Search className="w-4 h-4 text-[#577364] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchRiwayat}
+                onChange={(e) => setSearchRiwayat(e.target.value)}
+                placeholder="Cari no nota atau nama warga..."
+                className="w-full pl-10 pr-4 py-2 rounded-full bg-[#FAF7E8] border border-[#D6DFC8] text-xs text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
+              />
+            </div>
           </div>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md"
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            {submitting ? 'Menyimpan...' : 'Simpan Setoran'}
-          </button>
-        </div>
-      </form>
 
-      {/* Riwayat Setoran */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-        <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-          <Scale className="w-4 h-4 text-emerald-600" />
-          Riwayat Setoran Terbaru
-        </h2>
-        {setoranList.length === 0 ? (
-          <p className="text-sm text-slate-500 text-center py-6">Belum ada setoran sampah.</p>
-        ) : (
-          <div className="space-y-2.5">
-            {setoranList.map((s) => (
-              <div key={s.id} className="p-3.5 rounded-xl border border-slate-200 space-y-1.5">
-                <div className="flex flex-wrap justify-between items-center gap-2">
-                  <div>
-                    <span className="text-xs font-extrabold text-emerald-800">{s.no_nota}</span>
-                    <span className="text-sm font-bold text-slate-900 ml-2">{s.nama_warga} ({s.kode_warga})</span>
-                    <span className="text-xs text-slate-500 ml-2">{formatTanggal(s.tanggal)}</span>
+          {loading ? (
+            <div className="py-10 text-center text-xs text-[#577364]">Memuat riwayat setoran...</div>
+          ) : filteredRiwayat.length === 0 ? (
+            <div className="py-10 text-center space-y-2">
+              <Recycle className="w-8 h-8 text-[#96AA9E] mx-auto" />
+              <p className="text-xs text-[#577364]">Belum ada setoran sampah yang cocok.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[520px] overflow-y-auto pr-1">
+              {filteredRiwayat.map((s) => (
+                <div
+                  key={s.id}
+                  className="p-3.5 rounded-2xl bg-[#FAF7E8]/70 border border-[#E2E6D8] hover:border-[#A3D929] transition-colors space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded-md bg-white border border-[#D6DFC8] text-[10px] font-extrabold text-[#0F4C36]">
+                          {s.no_nota}
+                        </span>
+                        <span className="text-[11px] text-[#577364] inline-flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          {formatTanggal(s.tanggal)}
+                        </span>
+                      </div>
+                      <p className="text-sm font-extrabold text-[#0F4C36] mt-1 truncate">
+                        {s.nama_warga}{' '}
+                        <span className="text-xs font-semibold text-[#577364]">({s.kode_warga})</span>
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="font-display text-sm font-extrabold text-emerald-700">
+                        + {formatRupiah(s.total_nominal_warga)}
+                      </span>
+                      <p className="text-[10px] font-bold text-[#577364]">{s.total_berat} kg/L</p>
+                    </div>
                   </div>
-                  <span className="text-sm font-extrabold text-emerald-700">+ {formatRupiah(s.total_nominal_warga)}</span>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {(s.items || []).map((it) => (
+                      <span
+                        key={it.id}
+                        className="text-[10px] font-bold bg-white border border-[#E2E6D8] text-[#436152] px-2 py-0.5 rounded-full"
+                      >
+                        {it.kode_snapshot}: {it.berat_qty} {it.satuan_snapshot}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {(s.items || []).map((it) => (
-                    <span key={it.id} className="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">
-                      {it.kode_snapshot}: {it.berat_qty} {it.satuan_snapshot}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

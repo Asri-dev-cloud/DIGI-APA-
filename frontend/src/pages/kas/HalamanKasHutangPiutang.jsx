@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Plus, Banknote } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
+import FilterDropdown from '../../components/FilterDropdown';
+import MobileScrollHint from '../../components/MobileScrollHint';
 
 export default function HalamanKasHutangPiutang() {
   const [rows, setRows] = useState([]);
@@ -86,128 +88,152 @@ export default function HalamanKasHutangPiutang() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Hutang & Piutang</h1>
-          <p className="text-sm text-slate-500">Kelola kewajiban ke supplier dan tagihan ke warga/pembeli (termasuk kasbon POS & pesanan).</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F4C36] tracking-tight">
+            Hutang &amp; Piutang
+          </h1>
+          <p className="text-xs sm:text-sm text-[#436152]">
+            Kelola kewajiban ke supplier dan tagihan ke warga/pembeli (termasuk kasbon POS &amp; pesanan).
+          </p>
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm"
+          className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F06418] hover:bg-[#D9530D] text-white text-xs font-extrabold shadow-sm transition-colors self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Catat Hutang / Piutang
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4">
-          <p className="text-xs font-bold text-rose-700 uppercase">Total Sisa Hutang Bumi Hade</p>
-          <p className="text-2xl font-extrabold text-rose-900 mt-1">{formatRupiah(totalHutang)}</p>
+      {/* Ringkasan Garis (Tanpa Kotak) */}
+      <div className="grid grid-cols-2 gap-4 py-3.5 border-y border-[#D6DFC8]">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-rose-700">Total Sisa Hutang Bumi Hade</p>
+          <p className="font-display text-xl sm:text-2xl font-extrabold text-rose-700 mt-0.5">{formatRupiah(totalHutang)}</p>
         </div>
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
-          <p className="text-xs font-bold text-amber-700 uppercase">Total Sisa Piutang (Tagihan Masuk)</p>
-          <p className="text-2xl font-extrabold text-amber-900 mt-1">{formatRupiah(totalPiutang)}</p>
+        <div className="border-l border-[#D6DFC8] pl-4">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Total Sisa Piutang (Tagihan Masuk)</p>
+          <p className="font-display text-xl sm:text-2xl font-extrabold text-amber-700 mt-0.5">{formatRupiah(totalPiutang)}</p>
         </div>
       </div>
 
-      <div className="flex gap-2">
-        {[
-          { k: '', l: 'Semua' },
-          { k: 'PIUTANG', l: 'Piutang (Tagihan)' },
-          { k: 'HUTANG', l: 'Hutang (Kewajiban)' },
-        ].map((t) => (
-          <button
-            key={t.k}
-            onClick={() => setFilterJenis(t.k)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold ${
-              filterJenis === t.k ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-700'
-            }`}
-          >
-            {t.l}
-          </button>
-        ))}
+      <div className="flex items-center gap-3">
+        <FilterDropdown
+          label="Filter"
+          activeCount={filterJenis ? 1 : 0}
+          onReset={() => setFilterJenis('')}
+        >
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-pink-700 mb-1.5">
+              Jenis Catatan
+            </p>
+            <div className="flex flex-col gap-1.5">
+              {[
+                { k: '', l: 'Semua' },
+                { k: 'PIUTANG', l: 'Piutang (Tagihan)' },
+                { k: 'HUTANG', l: 'Hutang (Kewajiban)' },
+              ].map((t) => (
+                <button
+                  key={t.k}
+                  type="button"
+                  onClick={() => setFilterJenis(t.k)}
+                  className={`w-full text-left px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                    filterJenis === t.k
+                      ? 'bg-gradient-to-r from-pink-500 via-rose-500 to-pink-600 text-white shadow-sm'
+                      : 'bg-gradient-to-r from-pink-50 to-rose-50 text-pink-900 border border-pink-200 hover:from-pink-100 hover:to-rose-100'
+                  }`}
+                >
+                  {t.l}
+                </button>
+              ))}
+            </div>
+          </div>
+        </FilterDropdown>
+        <span className="text-xs font-semibold text-[#577364]">
+          {filterJenis === 'PIUTANG' ? 'Piutang (Tagihan)' : filterJenis === 'HUTANG' ? 'Hutang (Kewajiban)' : 'Semua Catatan'}
+        </span>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-600 border-b border-slate-200">
-              <tr>
-                <th className="px-4 py-3">Jenis</th>
-                <th className="px-4 py-3">Kontak</th>
-                <th className="px-4 py-3">Tanggal / Tempo</th>
-                <th className="px-4 py-3">Keterangan</th>
-                <th className="px-4 py-3 text-right">Total</th>
-                <th className="px-4 py-3 text-right">Sisa</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr><td colSpan="8" className="px-4 py-8 text-center text-slate-500">Memuat data...</td></tr>
-              ) : rows.length === 0 ? (
-                <tr><td colSpan="8" className="px-4 py-8 text-center text-slate-500">Belum ada catatan hutang/piutang.</td></tr>
-              ) : (
-                rows.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                          r.jenis === 'HUTANG' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
-                        }`}
+      {/* Open Table (Tanpa Kotak Pembungkus) */}
+      <MobileScrollHint className="rounded-xl border border-pink-100" />
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm text-left">
+          <thead className="text-[11px] font-extrabold uppercase tracking-wider text-[#577364] border-b-2 border-[#D6DFC8] whitespace-nowrap">
+            <tr>
+              <th className="py-3 pr-3">Jenis</th>
+              <th className="py-3 px-3">Kontak</th>
+              <th className="py-3 px-3">Tanggal / Tempo</th>
+              <th className="py-3 px-3">Keterangan</th>
+              <th className="py-3 px-3 text-right">Total</th>
+              <th className="py-3 px-3 text-right">Sisa</th>
+              <th className="py-3 px-3">Status</th>
+              <th className="py-3 pl-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E2E8D6]">
+            {loading ? (
+              <tr><td colSpan="8" className="py-10 text-center text-[#577364]">Memuat data...</td></tr>
+            ) : rows.length === 0 ? (
+              <tr><td colSpan="8" className="py-10 text-center text-[#577364]">Belum ada catatan hutang/piutang.</td></tr>
+            ) : (
+              rows.map((r) => (
+                <tr key={r.id} className="hover:bg-white/60">
+                  <td className="py-3.5 pr-3">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        r.jenis === 'HUTANG' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {r.jenis}
+                    </span>
+                  </td>
+                  <td className="py-3.5 px-3 font-bold text-[#0F4C36]">{r.nama_kontak}</td>
+                  <td className="py-3.5 px-3 text-xs text-[#436152]">
+                    <p>{formatTanggal(r.tanggal)}</p>
+                    {r.jatuh_tempo && <p className="text-rose-600">Tempo: {formatTanggal(r.jatuh_tempo)}</p>}
+                  </td>
+                  <td className="py-3.5 px-3 text-xs text-[#436152]">
+                    <p>{r.keterangan || '-'}</p>
+                    <span className="text-[10px] font-bold text-[#577364]">{r.sumber_modul}</span>
+                  </td>
+                  <td className="py-3.5 px-3 text-right font-semibold text-[#436152]">{formatRupiah(r.total_nominal)}</td>
+                  <td className="py-3.5 px-3 text-right font-extrabold text-[#0F4C36]">{formatRupiah(r.sisa_nominal)}</td>
+                  <td className="py-3.5 px-3">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        r.status === 'LUNAS'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : r.status === 'CICILAN'
+                          ? 'bg-sky-100 text-sky-800'
+                          : 'bg-white text-[#436152] border border-[#D6DFC8]'
+                      }`}
+                    >
+                      {r.status}
+                    </span>
+                  </td>
+                  <td className="py-3.5 pl-3 text-right">
+                    {r.status !== 'LUNAS' && (
+                      <button
+                        onClick={() => {
+                          setBayarTarget(r);
+                          setBayarForm({
+                            nominal: r.sisa_nominal,
+                            akun_id: akun[0]?.id || '',
+                            tanggal: todayYmd(),
+                            keterangan: '',
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#F06418] hover:bg-[#D9530D] text-white text-xs font-bold"
                       >
-                        {r.jenis}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 font-bold text-slate-900">{r.nama_kontak}</td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
-                      <p>{formatTanggal(r.tanggal)}</p>
-                      {r.jatuh_tempo && <p className="text-rose-600">Tempo: {formatTanggal(r.jatuh_tempo)}</p>}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
-                      <p>{r.keterangan || '-'}</p>
-                      <span className="text-[10px] font-bold text-slate-400">{r.sumber_modul}</span>
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold">{formatRupiah(r.total_nominal)}</td>
-                    <td className="px-4 py-3 text-right font-extrabold text-slate-900">{formatRupiah(r.sisa_nominal)}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                          r.status === 'LUNAS'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : r.status === 'CICILAN'
-                            ? 'bg-sky-100 text-sky-800'
-                            : 'bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        {r.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {r.status !== 'LUNAS' && (
-                        <button
-                          onClick={() => {
-                            setBayarTarget(r);
-                            setBayarForm({
-                              nominal: r.sisa_nominal,
-                              akun_id: akun[0]?.id || '',
-                              tanggal: todayYmd(),
-                              keterangan: '',
-                            });
-                          }}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
-                        >
-                          <Banknote className="w-3.5 h-3.5" />
-                          Bayar
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                        <Banknote className="w-3.5 h-3.5" />
+                        Bayar
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
 
       {/* Modal Create */}

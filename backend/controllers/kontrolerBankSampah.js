@@ -112,6 +112,32 @@ export async function updateKategoriSampah(req, res) {
   }
 }
 
+export async function deleteKategoriSampah(req, res) {
+  try {
+    const id = Number(req.params.id);
+    if (!id) throw new HttpError(400, 'ID item sampah tidak valid.');
+
+    await withTransaction(async (tx) => {
+      const target = await tx.getById('bs_kategori_sampah', id);
+      if (!target) throw new HttpError(404, 'Item sampah tidak ditemukan.');
+
+      const usedInSetoran = await tx.getAll('bs_setoran_detail', { kategori_id: id });
+      if (usedInSetoran.length > 0) {
+        throw new HttpError(
+          400,
+          `Item "${target.nama_item}" sudah pernah tercatat di setoran sampah. Nonaktifkan saja statusnya jika tidak digunakan lagi.`
+        );
+      }
+
+      await tx.deleteById('bs_kategori_sampah', id);
+    });
+
+    return res.json({ success: true, message: 'Item sampah berhasil dihapus.' });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal menghapus item sampah.');
+  }
+}
+
 // ============================================================================
 // 2. SETORAN SAMPAH WARGA (bs_setoran & bs_setoran_detail)
 // ============================================================================

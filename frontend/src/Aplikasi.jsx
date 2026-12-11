@@ -20,9 +20,7 @@ const HalamanKasHutangPiutang = lazy(() => import('./pages/kas/HalamanKasHutangP
 const HalamanKasAnggaranTagihan = lazy(() => import('./pages/kas/HalamanKasAnggaranTagihan'));
 const HalamanKasLaporan = lazy(() => import('./pages/kas/HalamanKasLaporan'));
 
-const HalamanPosKasir = lazy(() => import('./pages/pos/HalamanPosKasir'));
 const HalamanPosProduk = lazy(() => import('./pages/pos/HalamanPosProduk'));
-const HalamanPosRiwayat = lazy(() => import('./pages/pos/HalamanPosRiwayat'));
 
 const HalamanBsSetoran = lazy(() => import('./pages/bank-sampah/HalamanBsSetoran'));
 const HalamanBsPenarikan = lazy(() => import('./pages/bank-sampah/HalamanBsPenarikan'));
@@ -131,15 +129,15 @@ export default function App() {
               {/* Kas & Keuangan */}
               <Route path="/kas/transaksi" element={<ModuleRoute modul="KAS"><HalamanKasTransaksi /></ModuleRoute>} />
               <Route path="/kas/pesanan" element={<ModuleRoute modul="KAS"><HalamanKasPesanan /></ModuleRoute>} />
-              <Route path="/kas/dompet" element={<ModuleRoute modul="KAS"><HalamanKasDompet /></ModuleRoute>} />
+              <Route path="/kas/dompet" element={<HalamanKasDompet />} />
               <Route path="/kas/hutang-piutang" element={<ModuleRoute modul="KAS"><HalamanKasHutangPiutang /></ModuleRoute>} />
               <Route path="/kas/anggaran-tagihan" element={<ModuleRoute modul="KAS"><HalamanKasAnggaranTagihan /></ModuleRoute>} />
               <Route path="/kas/laporan" element={<ModuleRoute modul="KAS"><HalamanKasLaporan /></ModuleRoute>} />
 
               {/* POS Buruan Hade */}
-              <Route path="/pos/kasir" element={<ModuleRoute modul="POS"><HalamanPosKasir /></ModuleRoute>} />
+              <Route path="/pos/kasir" element={<Navigate to="/pos/produk" replace />} />
               <Route path="/pos/produk" element={<ModuleRoute modul="POS"><HalamanPosProduk /></ModuleRoute>} />
-              <Route path="/pos/riwayat" element={<ModuleRoute modul="POS"><HalamanPosRiwayat /></ModuleRoute>} />
+              <Route path="/pos/riwayat" element={<Navigate to="/kas/pesanan?tab=riwayat" replace />} />
 
               {/* Bank Sampah */}
               <Route path="/bank-sampah/setoran" element={<ModuleRoute modul="BANK_SAMPAH"><HalamanBsSetoran /></ModuleRoute>} />

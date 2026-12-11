@@ -10,7 +10,6 @@ import {
   FileBarChart2,
   ShoppingCart,
   Package,
-  Receipt,
   Recycle,
   Scale,
   Banknote,
@@ -22,7 +21,6 @@ import {
   LogOut,
   Menu,
   X,
-  ExternalLink,
   ChevronRight,
   ChevronDown,
   Plus,
@@ -61,9 +59,7 @@ export default function KerangkaAplikasi() {
       prefix: '/pos/',
       show: hasModule('POS'),
       items: [
-        { to: '/pos/kasir', label: 'Kasir Penjualan', icon: ShoppingCart },
         { to: '/pos/produk', label: 'Stok Produk Panen', icon: Package },
-        { to: '/pos/riwayat', label: 'Riwayat Penjualan', icon: Receipt },
       ],
     },
     {
@@ -74,7 +70,7 @@ export default function KerangkaAplikasi() {
       show: hasModule('BANK_SAMPAH'),
       items: [
         { to: '/bank-sampah/setoran', label: 'Input Setoran Sampah', icon: Scale },
-        { to: '/bank-sampah/penarikan', label: 'Penarikan Tabungan', icon: Banknote },
+        { to: '/bank-sampah/penarikan', label: 'Saldo & Penarikan', icon: Banknote },
         { to: '/bank-sampah/jual-pengepul', label: 'Jual ke Pengepul', icon: Truck },
         { to: '/bank-sampah/harga', label: 'Master Harga Sampah', icon: Tags },
       ],
@@ -126,7 +122,7 @@ export default function KerangkaAplikasi() {
 
   const initial = String(user?.nama || 'B').charAt(0).toUpperCase();
 
-  const SidebarContent = () => (
+  const renderSidebarContent = () => (
     <div className="flex flex-col h-full bg-white border-r border-[#E2E6D8] text-[#151719]">
       {/* Brand */}
       <div className="relative px-4 py-6 border-b border-[#EEF1E6] flex flex-col items-center text-center">
@@ -166,6 +162,23 @@ export default function KerangkaAplikasi() {
           <LayoutDashboard className="w-4 h-4 shrink-0" />
           <span className="truncate">Dashboard</span>
         </NavLink>
+
+        {!hasModule('KAS') && (
+          <NavLink
+            to="/kas/dompet"
+            onClick={() => setMobileOpen(false)}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all ${
+                isActive
+                  ? 'bg-[#A3D929] text-[#0F4C36] font-bold shadow-xs'
+                  : 'text-[#436152] font-semibold hover:bg-[#FAF7E8] hover:text-[#0F4C36]'
+              }`
+            }
+          >
+            <Wallet className="w-4 h-4 shrink-0" />
+            <span className="truncate">Dompet &amp; Rekening</span>
+          </NavLink>
+        )}
 
         <p className="px-3 pt-3 mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
           Modul Sistem
@@ -227,21 +240,6 @@ export default function KerangkaAplikasi() {
             );
           })}
         </div>
-
-        <div className="pt-3 mt-2 border-t border-[#EEF1E6]">
-          <a
-            href="/cek-tabungan"
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-[#436152] hover:bg-[#FAF7E8] hover:text-[#0F4C36] transition-all"
-          >
-            <span className="flex items-center gap-2">
-              <Recycle className="w-4 h-4 text-[#0F4C36]" />
-              Portal Cek Tabungan
-            </span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        </div>
       </nav>
 
       {/* User Profile & Logout */}
@@ -276,7 +274,7 @@ export default function KerangkaAplikasi() {
     <div className="min-h-screen flex bg-[#FAF7E8] text-[#151719]">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen no-print">
-        <SidebarContent />
+        {renderSidebarContent()}
       </aside>
 
       {/* Mobile Drawer */}
@@ -284,7 +282,7 @@ export default function KerangkaAplikasi() {
         <div className="fixed inset-0 z-[60] lg:hidden flex no-print">
           <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" onClick={() => setMobileOpen(false)} />
           <div className="relative w-72 max-w-[85vw] h-full shadow-2xl z-10">
-            <SidebarContent />
+            {renderSidebarContent()}
           </div>
         </div>
       )}
@@ -359,12 +357,12 @@ export default function KerangkaAplikasi() {
                 type="button"
                 onClick={() => {
                   setQuickKasOpen(false);
-                  navigate(hasModule('BANK_SAMPAH') ? '/bank-sampah/setoran' : '/pos/kasir');
+                  navigate(hasModule('BANK_SAMPAH') ? '/bank-sampah/setoran' : '/pos/produk');
                 }}
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0F4C36] text-white text-xs font-extrabold shadow-lg"
               >
                 <Plus className="w-4 h-4 text-[#A3D929]" />
-                <span>{hasModule('BANK_SAMPAH') ? 'Catat Setoran Sampah' : 'Buka Kasir POS'}</span>
+                <span>{hasModule('BANK_SAMPAH') ? 'Catat Setoran Sampah' : 'Kelola Produk Panen'}</span>
               </button>
             )}
           </div>
@@ -413,9 +411,9 @@ export default function KerangkaAplikasi() {
             </button>
           </div>
 
-          {/* 4. Kasir Penjualan */}
+          {/* 4. Stok Produk Panen */}
           <NavLink
-            to={hasModule('POS') ? '/pos/kasir' : '/bank-sampah/penarikan'}
+            to={hasModule('POS') ? '/pos/produk' : '/bank-sampah/penarikan'}
             onClick={() => setQuickKasOpen(false)}
             className={({ isActive }) =>
               `flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold transition-colors ${
@@ -423,8 +421,8 @@ export default function KerangkaAplikasi() {
               }`
             }
           >
-            <ShoppingCart className="w-5 h-5" />
-            <span>{hasModule('POS') ? 'Kasir' : 'Penarikan'}</span>
+            <Package className="w-5 h-5" />
+            <span>{hasModule('POS') ? 'Produk' : 'Penarikan'}</span>
           </NavLink>
 
           {/* 5. Menu Hamburger */}

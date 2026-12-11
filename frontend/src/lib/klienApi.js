@@ -50,7 +50,14 @@ export function formatTanggal(dateStr) {
   if (!dateStr) return '-';
   const d = new Date(String(dateStr).length === 10 ? `${dateStr}T00:00:00` : dateStr);
   if (Number.isNaN(d.getTime())) return String(dateStr);
-  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
+export function formatBulanTahun(ymStr) {
+  if (!ymStr) return '-';
+  const d = new Date(`${String(ymStr).slice(0, 7)}-01T00:00:00`);
+  if (Number.isNaN(d.getTime())) return String(ymStr);
+  return d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
 }
 
 export function todayYmd() {

@@ -35,7 +35,16 @@ export async function listProduk(req, res) {
 
 export async function createProduk(req, res) {
   try {
-    const { kode_produk, nama_produk, kategori = 'Sayuran', satuan = 'ikat', harga_jual, stok = 0, status_aktif = true } = req.body;
+    const {
+      kode_produk,
+      nama_produk,
+      kategori = 'Sayuran',
+      satuan = 'ikat',
+      harga_jual,
+      stok = 0,
+      gambar_url = null,
+      status_aktif = true,
+    } = req.body;
     if (!nama_produk || toNum(harga_jual) < 0) {
       throw new HttpError(400, 'Nama produk dan harga jual wajib diisi.');
     }
@@ -65,6 +74,7 @@ export async function createProduk(req, res) {
         satuan: String(satuan).trim(),
         harga_jual: Math.round(toNum(harga_jual)),
         stok: toNum(stok),
+        gambar_url: gambar_url ? String(gambar_url).trim() : null,
         status_aktif: Boolean(status_aktif),
       });
     });
@@ -78,7 +88,7 @@ export async function createProduk(req, res) {
 export async function updateProduk(req, res) {
   try {
     const id = Number(req.params.id);
-    const { kode_produk, nama_produk, kategori, satuan, harga_jual, stok, status_aktif } = req.body;
+    const { kode_produk, nama_produk, kategori, satuan, harga_jual, stok, gambar_url, status_aktif } = req.body;
 
     const updated = await withTransaction(async (tx) => {
       const target = await tx.getById('pos_produk', id);
@@ -100,6 +110,7 @@ export async function updateProduk(req, res) {
         satuan: satuan !== undefined ? String(satuan).trim() : target.satuan,
         harga_jual: harga_jual !== undefined ? Math.round(toNum(harga_jual)) : target.harga_jual,
         stok: stok !== undefined ? toNum(stok) : target.stok,
+        gambar_url: gambar_url !== undefined ? (gambar_url ? String(gambar_url).trim() : null) : (target.gambar_url ?? null),
         status_aktif: status_aktif !== undefined ? Boolean(status_aktif) : Boolean(target.status_aktif),
       });
     });
@@ -107,6 +118,32 @@ export async function updateProduk(req, res) {
     return res.json({ success: true, data: updated, message: 'Produk berhasil diperbarui.' });
   } catch (err) {
     return handleControllerError(res, err, 'Gagal memperbarui produk.');
+  }
+}
+
+export async function deleteProduk(req, res) {
+  try {
+    const id = Number(req.params.id);
+    if (!id) throw new HttpError(400, 'ID produk tidak valid.');
+
+    await withTransaction(async (tx) => {
+      const target = await tx.getById('pos_produk', id);
+      if (!target) throw new HttpError(404, 'Produk tidak ditemukan.');
+
+      const usedInPenjualan = await tx.getAll('pos_penjualan_detail', { produk_id: id });
+      if (usedInPenjualan.length > 0) {
+        throw new HttpError(
+          400,
+          `Produk "${target.nama_produk}" sudah tercatat di riwayat penjualan. Nonaktifkan statusnya saja jika tidak dijual lagi.`
+        );
+      }
+
+      await tx.deleteById('pos_produk', id);
+    });
+
+    return res.json({ success: true, message: 'Produk berhasil dihapus.' });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal menghapus produk.');
   }
 }
 

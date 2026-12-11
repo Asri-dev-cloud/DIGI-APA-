@@ -19,6 +19,7 @@ import {
   createPesanan,
   createTagihanRutin,
   createTransaksi,
+  deleteAkun,
   deleteAnggaran,
   exportLaporanExcel,
   getDashboardSummary,
@@ -35,12 +36,13 @@ import {
   updateStatusPesanan,
   upsertAnggaran,
 } from '../controllers/kontrolerKas.js';
-import { checkoutPos, createProduk, listPenjualan, listProduk, updateProduk } from '../controllers/kontrolerPos.js';
+import { checkoutPos, createProduk, deleteProduk, listPenjualan, listProduk, updateProduk } from '../controllers/kontrolerPos.js';
 import {
   createJualPengepul,
   createKategoriSampah,
   createPenarikan,
   createSetoran,
+  deleteKategoriSampah,
   listJualPengepul,
   listKategoriSampah,
   listPenarikan,
@@ -95,9 +97,10 @@ router.delete('/kontak/:id', requireModule('KAS', 'POS', 'BANK_SAMPAH'), deleteK
 
 // Kas & Keuangan
 router.get('/kas/akun', requireModule('KAS', 'POS', 'BANK_SAMPAH'), listAkun);
-router.post('/kas/akun', requireModule('KAS'), createAkun);
-router.put('/kas/akun/:id', requireModule('KAS'), updateAkun);
-router.post('/kas/akun/transfer', requireModule('KAS'), transferAntarAkun);
+router.post('/kas/akun', requireModule('KAS', 'POS', 'BANK_SAMPAH'), createAkun);
+router.put('/kas/akun/:id', requireModule('KAS', 'POS', 'BANK_SAMPAH'), updateAkun);
+router.delete('/kas/akun/:id', requireModule('KAS', 'POS', 'BANK_SAMPAH'), deleteAkun);
+router.post('/kas/akun/transfer', requireModule('KAS', 'POS', 'BANK_SAMPAH'), transferAntarAkun);
 
 router.get('/kas/transaksi', requireModule('KAS'), listTransaksi);
 router.post('/kas/transaksi', requireModule('KAS'), createTransaksi);
@@ -126,13 +129,15 @@ router.get('/kas/laporan/excel', requireModule('KAS'), exportLaporanExcel);
 router.get('/pos/produk', requireModule('POS', 'KAS'), listProduk);
 router.post('/pos/produk', requireModule('POS'), createProduk);
 router.put('/pos/produk/:id', requireModule('POS'), updateProduk);
+router.delete('/pos/produk/:id', requireModule('POS'), deleteProduk);
 router.post('/pos/checkout', requireModule('POS'), checkoutPos);
-router.get('/pos/penjualan', requireModule('POS'), listPenjualan);
+router.get('/pos/penjualan', requireModule('POS', 'KAS'), listPenjualan);
 
 // Bank Sampah
 router.get('/bank-sampah/kategori', requireModule('BANK_SAMPAH'), listKategoriSampah);
 router.post('/bank-sampah/kategori', requireModule('BANK_SAMPAH'), createKategoriSampah);
 router.put('/bank-sampah/kategori/:id', requireModule('BANK_SAMPAH'), updateKategoriSampah);
+router.delete('/bank-sampah/kategori/:id', requireModule('BANK_SAMPAH'), deleteKategoriSampah);
 
 router.get('/bank-sampah/setoran', requireModule('BANK_SAMPAH'), listSetoran);
 router.post('/bank-sampah/setoran', requireModule('BANK_SAMPAH'), createSetoran);
