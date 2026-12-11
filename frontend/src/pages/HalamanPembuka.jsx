@@ -68,7 +68,7 @@ export default function SplashScreenPage({ onFinish }) {
           if (onFinish) {
             onFinish();
           } else {
-            navigate('/home', { replace: true });
+            navigate('/home', { replace: true, state: { showBrochure: true } });
           }
         }, 1500);
       }
@@ -82,7 +82,7 @@ export default function SplashScreenPage({ onFinish }) {
     if (onFinish) {
       onFinish();
     } else {
-      navigate('/home', { replace: true });
+      navigate('/home', { replace: true, state: { showBrochure: true } });
     }
   };
 

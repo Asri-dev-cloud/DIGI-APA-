@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -18,6 +18,7 @@ import { useAuth } from '../context/KonteksAutentikasi';
 import logoDigitech from '../assets/logo-digitech.png';
 import KolaseTokoUmkm from '../components/KolaseTokoUmkm';
 import CaraKerjaInfografis from '../components/CaraKerjaInfografis';
+import BrosurModal from '../components/BrosurModal';
 
 const NAV_LINKS = [
   { href: '#tentang', label: 'Tentang Bumi Hade' },
@@ -106,12 +107,23 @@ function BrandMark() {
 
 export default function LandingPage() {
   const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showBrochure, setShowBrochure] = useState(
+    () => Boolean(location.state?.showBrochure) || !sessionStorage.getItem('sakubumi_brosur_dismissed')
+  );
+
+  const handleCloseBrochure = () => {
+    setShowBrochure(false);
+    sessionStorage.setItem('sakubumi_brosur_dismissed', '1');
+  };
+
   const dashboardPath = user?.role === 'WARGA' ? '/portal-warga' : '/dashboard';
   const dashboardLabel = user?.role === 'WARGA' ? 'Buka Portal Warga' : 'Buka Dashboard';
 
   return (
     <div className="min-h-screen bg-[#FAF7E8] text-[#0F4C36] font-sans overflow-x-hidden">
+      <BrosurModal isOpen={showBrochure} onClose={handleCloseBrochure} />
       {/* Sticky Clean Navbar */}
       <header className="sticky top-0 z-50 bg-[#FAF7E8]/90 backdrop-blur-md border-b border-[#D6DFC8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
