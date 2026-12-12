@@ -5,6 +5,11 @@ import SmoothImage from './SmoothImage';
 
 export default function BrosurModal({ isOpen, onClose }) {
   useEffect(() => {
+    const preload = new Image();
+    preload.src = '/poster.jpg';
+  }, []);
+
+  useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
@@ -20,20 +25,20 @@ export default function BrosurModal({ isOpen, onClose }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.25 }}
+          transition={{ duration: 0.22, ease: 'easeOut' }}
           onClick={onClose}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 sm:p-6"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-label="Brosur Edukasi SakuBumi dan Bumi Hade"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.92, y: 16 }}
+            initial={{ opacity: 0, scale: 0.94, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 12 }}
-            transition={{ type: 'spring', damping: 24, stiffness: 300 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md rounded-2xl bg-white p-1.5 shadow-2xl ring-1 ring-white/20"
+            className="relative w-full max-w-md rounded-2xl bg-white p-1.5 shadow-2xl ring-1 ring-white/20 will-change-transform"
           >
             <button
               type="button"
@@ -44,12 +49,12 @@ export default function BrosurModal({ isOpen, onClose }) {
               <X className="h-5 w-5" strokeWidth={2.5} />
             </button>
 
-            <div className="relative overflow-hidden rounded-xl brosur-glossy">
+            <div className="relative overflow-hidden rounded-xl brosur-glossy bg-[#FAF7E8] aspect-[3/4] max-h-[84dvh] mx-auto">
               <SmoothImage
-                src="/poster.png"
+                src="/poster.jpg"
                 alt="Brosur Resmi SakuBumi x Bumi Hade - Waspada Link Palsu"
                 eager
-                className="w-full h-auto max-h-[84dvh] rounded-xl object-contain block"
+                className="w-full h-full object-contain block"
               />
             </div>
           </motion.div>
