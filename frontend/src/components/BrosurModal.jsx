@@ -44,12 +44,14 @@ export default function BrosurModal({ isOpen, onClose }) {
               <X className="h-5 w-5" strokeWidth={2.5} />
             </button>
 
-            <SmoothImage
-              src="/poster.png"
-              alt="Brosur Resmi SakuBumi x Bumi Hade - Waspada Link Palsu"
-              eager
-              className="w-full h-auto max-h-[84dvh] rounded-xl object-contain block"
-            />
+            <div className="relative overflow-hidden rounded-xl brosur-glossy">
+              <SmoothImage
+                src="/poster.png"
+                alt="Brosur Resmi SakuBumi x Bumi Hade - Waspada Link Palsu"
+                eager
+                className="w-full h-auto max-h-[84dvh] rounded-xl object-contain block"
+              />
+            </div>
           </motion.div>
         </motion.div>
       )}
