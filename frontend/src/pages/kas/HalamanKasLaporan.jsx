@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Download, FileSpreadsheet, FileText, Recycle, Sprout } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
@@ -27,8 +27,10 @@ export default function HalamanKasLaporan() {
   const [end, setEnd] = useState(today);
   const [laporan, setLaporan] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
   const [downloadingExcel, setDownloadingExcel] = useState(false);
   const [activeSheet, setActiveSheet] = useState('pos'); // pos | bank_sampah | panen
+  const reqIdRef = useRef(0);
 
   const handleDownloadExcel = async () => {
     if (!laporan || downloadingExcel) return;
@@ -55,14 +57,22 @@ export default function HalamanKasLaporan() {
   };
 
   const loadLaporan = async () => {
+    const myId = ++reqIdRef.current;
     setLoading(true);
+    setErrorMsg('');
     try {
       const res = await api.get('/kas/laporan', { params: { start, end } });
-      setLaporan(res.data?.data);
+      if (myId !== reqIdRef.current) return;
+      setLaporan(res.data?.data || null);
     } catch (err) {
-      toast.error(getApiErrorMessage(err));
+      if (myId !== reqIdRef.current) return;
+      const msg = getApiErrorMessage(err, 'Gagal memuat laporan keuangan.');
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
-      setLoading(false);
+      if (myId === reqIdRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -121,11 +131,11 @@ export default function HalamanKasLaporan() {
           <h2>3. Rekap Pesanan &amp; Posisi Hutang Piutang</h2>
           <table class="data">
             <tbody>
-              <tr><td>Total Pesanan (${laporan.rekap_pesanan.total_pesanan})</td><td style="text-align:right;font-weight:bold;">${formatRupiah(laporan.rekap_pesanan.total_nilai)}</td></tr>
-              <tr><td>Sudah Terbayar (${laporan.rekap_pesanan.sudah_bayar_count} lunas)</td><td style="text-align:right;color:#047857;">${formatRupiah(laporan.rekap_pesanan.total_terbayar)}</td></tr>
-              <tr><td>Sisa Tagihan (${laporan.rekap_pesanan.belum_lunas_count} belum lunas)</td><td style="text-align:right;color:#e11d48;">${formatRupiah(laporan.rekap_pesanan.total_sisa_tagihan)}</td></tr>
-              <tr><td>Sisa Hutang ke Pihak Luar</td><td style="text-align:right;color:#e11d48;">${formatRupiah(laporan.rekap_hutang_piutang.hutang_aktif)}</td></tr>
-              <tr><td>Sisa Piutang (Tagihan Masuk)</td><td style="text-align:right;color:#b45309;">${formatRupiah(laporan.rekap_hutang_piutang.piutang_aktif)}</td></tr>
+              <tr><td>Total Pesanan (${laporan.rekap_pesanan?.total_pesanan || 0})</td><td style="text-align:right;font-weight:bold;">${formatRupiah(laporan.rekap_pesanan?.total_nilai || 0)}</td></tr>
+              <tr><td>Sudah Terbayar (${laporan.rekap_pesanan?.sudah_bayar_count || 0} lunas)</td><td style="text-align:right;color:#047857;">${formatRupiah(laporan.rekap_pesanan?.total_terbayar || 0)}</td></tr>
+              <tr><td>Sisa Tagihan (${laporan.rekap_pesanan?.belum_lunas_count || 0} belum lunas)</td><td style="text-align:right;color:#e11d48;">${formatRupiah(laporan.rekap_pesanan?.total_sisa_tagihan || 0)}</td></tr>
+              <tr><td>Sisa Hutang ke Pihak Luar</td><td style="text-align:right;color:#e11d48;">${formatRupiah(laporan.rekap_hutang_piutang?.hutang_aktif || 0)}</td></tr>
+              <tr><td>Sisa Piutang (Tagihan Masuk)</td><td style="text-align:right;color:#b45309;">${formatRupiah(laporan.rekap_hutang_piutang?.piutang_aktif || 0)}</td></tr>
             </tbody>
           </table>
         `;
@@ -343,9 +353,22 @@ export default function HalamanKasLaporan() {
         </div>
       </div>
 
-      {loading || !laporan ? (
+      {loading ? (
         <div className="max-w-[794px] mx-auto bg-white border border-[#D6DFC8] p-12 text-center text-sm text-[#577364] shadow-sm">
           Menyusun dokumen laporan A4...
+        </div>
+      ) : errorMsg || !laporan ? (
+        <div className="max-w-[794px] mx-auto bg-white border border-[#D6DFC8] p-10 text-center space-y-3 shadow-sm">
+          <p className="text-sm font-bold text-rose-600">
+            {errorMsg || 'Data laporan belum tersedia untuk periode ini.'}
+          </p>
+          <button
+            type="button"
+            onClick={loadLaporan}
+            className="px-5 py-2 rounded-full bg-[#0F4C36] hover:bg-[#146346] text-white text-xs font-extrabold"
+          >
+            Muat Ulang Laporan
+          </button>
         </div>
       ) : (
         <>
@@ -402,7 +425,7 @@ export default function HalamanKasLaporan() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(laporan.arus_kas_pos || laporan.arus_kas_akun).map((a) => (
+                  {(laporan.arus_kas_pos || []).map((a) => (
                     <tr key={a.id}>
                       <td className="border border-slate-300 px-1.5 sm:px-3 py-1.5 sm:py-2 font-semibold text-slate-900 leading-tight">
                         {a.nama_akun}{' '}

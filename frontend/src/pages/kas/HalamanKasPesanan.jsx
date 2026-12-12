@@ -101,7 +101,8 @@ export default function HalamanKasPesanan() {
         api.get('/pos/penjualan'),
       ]);
       setPesanan(pRes.data?.data || []);
-      setAkun(akRes.data?.data || []);
+      const allAkun = akRes.data?.data || [];
+      setAkun(allAkun.filter((a) => (a.unit_usaha ? a.unit_usaha === 'MART' : !/sampah/i.test(String(a.nama_akun || '')))));
       setKontak(kRes.data?.data || []);
       setProduk(prRes.data?.data || []);
       setSales(sRes.data?.data || []);

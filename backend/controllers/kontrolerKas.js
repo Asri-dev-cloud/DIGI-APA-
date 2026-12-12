@@ -1,12 +1,17 @@
 import ExcelJS from 'exceljs';
 import { withRead, withTransaction } from '../config/basisData.js';
 import {
+  assertAkunUnitUsaha,
   currentPeriod,
   handleControllerError,
   HttpError,
+  inferAkunUnitUsaha,
+  inferTxUnitUsaha,
+  isDefaultAkun,
   recordKasTransaction,
   todayDate,
   toNum,
+  VALID_UNIT_USAHA,
 } from '../utils/helpers.js';
 
 // ============================================================================
@@ -28,7 +33,9 @@ export async function getDashboardSummary(req, res) {
         tx.getAll('kas_hutang_piutang'),
       ]);
 
-      const totalSaldoKas = akun.reduce((s, a) => s + toNum(a.saldo_saat_ini), 0);
+      const normalizedAkun = akun.map((a) => ({ ...a, unit_usaha: inferAkunUnitUsaha(a) }));
+      const akunObjMap = new Map(normalizedAkun.map((a) => [Number(a.id), a]));
+      const totalSaldoKas = normalizedAkun.reduce((s, a) => s + toNum(a.saldo_saat_ini), 0);
 
       const pesananBelumLunas = pesanan.filter(
         (p) => p.status_pesanan !== 'DIBATALKAN' && p.status_bayar !== 'SUDAH_BAYAR' && toNum(p.sisa_tagihan) > 0
@@ -45,6 +52,21 @@ export async function getDashboardSummary(req, res) {
       const txBulanIni = transaksi.filter((t) => String(t.tanggal || '').slice(0, 7) === period);
       const masukBulanIni = txBulanIni.filter((t) => t.jenis === 'MASUK').reduce((s, t) => s + toNum(t.nominal), 0);
       const keluarBulanIni = txBulanIni.filter((t) => t.jenis === 'KELUAR').reduce((s, t) => s + toNum(t.nominal), 0);
+
+      const martTxBulanIni = txBulanIni.filter((t) => inferTxUnitUsaha(t, akunObjMap) === 'MART');
+      const bsTxBulanIni = txBulanIni.filter((t) => inferTxUnitUsaha(t, akunObjMap) === 'BANK_SAMPAH');
+      const ringkasanUnit = {
+        mart: {
+          saldo: normalizedAkun.filter((a) => a.unit_usaha === 'MART').reduce((s, a) => s + toNum(a.saldo_saat_ini), 0),
+          masuk_bulan_ini: martTxBulanIni.filter((t) => t.jenis === 'MASUK').reduce((s, t) => s + toNum(t.nominal), 0),
+          keluar_bulan_ini: martTxBulanIni.filter((t) => t.jenis === 'KELUAR').reduce((s, t) => s + toNum(t.nominal), 0),
+        },
+        bank_sampah: {
+          saldo: normalizedAkun.filter((a) => a.unit_usaha === 'BANK_SAMPAH').reduce((s, a) => s + toNum(a.saldo_saat_ini), 0),
+          masuk_bulan_ini: bsTxBulanIni.filter((t) => t.jenis === 'MASUK').reduce((s, t) => s + toNum(t.nominal), 0),
+          keluar_bulan_ini: bsTxBulanIni.filter((t) => t.jenis === 'KELUAR').reduce((s, t) => s + toNum(t.nominal), 0),
+        },
+      };
 
       // Grafik 7 hari terakhir
       const chart7Hari = [];
@@ -97,7 +119,8 @@ export async function getDashboardSummary(req, res) {
           total_hutang: totalHutang,
           total_piutang: totalPiutang,
         },
-        akun,
+        ringkasan_unit: ringkasanUnit,
+        akun: normalizedAkun,
         chart_7_hari: chart7Hari,
         transaksi_terbaru: transaksiTerbaru,
         pesanan_belum_lunas: pesananBelumLunas.slice(0, 5),
@@ -117,7 +140,12 @@ export async function getDashboardSummary(req, res) {
 export async function listAkun(_req, res) {
   try {
     const rows = await withRead((tx) => tx.getAll('kas_akun', {}, { orderBy: 'id', orderDir: 'ASC' }));
-    return res.json({ success: true, data: rows });
+    const data = rows.map((a) => ({
+      ...a,
+      unit_usaha: inferAkunUnitUsaha(a),
+      is_default: isDefaultAkun(a),
+    }));
+    return res.json({ success: true, data });
   } catch (err) {
     return handleControllerError(res, err, 'Gagal memuat daftar dompet/rekening.');
   }
@@ -125,19 +153,25 @@ export async function listAkun(_req, res) {
 
 export async function createAkun(req, res) {
   try {
-    const { nama_akun, jenis = 'TUNAI', nomor_rekening = '-', saldo_saat_ini = 0 } = req.body;
+    const { nama_akun, jenis = 'TUNAI', unit_usaha = 'MART', nomor_rekening = '-', saldo_saat_ini = 0 } = req.body;
     if (!nama_akun || !String(nama_akun).trim()) {
       throw new HttpError(400, 'Nama dompet/rekening wajib diisi.');
     }
     if (!['TUNAI', 'BANK', 'EWALLET'].includes(jenis)) {
       throw new HttpError(400, 'Jenis akun harus TUNAI, BANK, atau EWALLET.');
     }
+    const cleanUnit = String(unit_usaha || 'MART').toUpperCase();
+    if (!VALID_UNIT_USAHA.includes(cleanUnit)) {
+      throw new HttpError(400, 'Unit usaha dompet harus MART atau BANK_SAMPAH.');
+    }
     const created = await withTransaction((tx) =>
       tx.insert('kas_akun', {
         nama_akun: String(nama_akun).trim(),
         jenis,
+        unit_usaha: cleanUnit,
         nomor_rekening: String(nomor_rekening || '-').trim(),
         saldo_saat_ini: toNum(saldo_saat_ini),
+        is_default: false,
       })
     );
     return res.status(201).json({ success: true, data: created, message: 'Dompet/rekening berhasil ditambahkan.' });
@@ -149,16 +183,24 @@ export async function createAkun(req, res) {
 export async function updateAkun(req, res) {
   try {
     const id = Number(req.params.id);
-    const { nama_akun, jenis, nomor_rekening } = req.body;
+    const { nama_akun, jenis, unit_usaha, nomor_rekening } = req.body;
     const updated = await withTransaction(async (tx) => {
       const target = await tx.getById('kas_akun', id);
       if (!target) throw new HttpError(404, 'Dompet/rekening tidak ditemukan.');
+      if (isDefaultAkun(target)) {
+        throw new HttpError(400, `Dompet utama "${target.nama_akun}" adalah dompet bawaan sistem dan tidak dapat dihapus.`);
+      }
       if (jenis && !['TUNAI', 'BANK', 'EWALLET'].includes(jenis)) {
         throw new HttpError(400, 'Jenis akun tidak valid.');
+      }
+      const nextUnit = unit_usaha ? String(unit_usaha).toUpperCase() : inferAkunUnitUsaha(target);
+      if (!VALID_UNIT_USAHA.includes(nextUnit)) {
+        throw new HttpError(400, 'Unit usaha dompet harus MART atau BANK_SAMPAH.');
       }
       return tx.updateById('kas_akun', id, {
         nama_akun: nama_akun !== undefined ? String(nama_akun).trim() : target.nama_akun,
         jenis: jenis || target.jenis,
+        unit_usaha: nextUnit,
         nomor_rekening: nomor_rekening !== undefined ? String(nomor_rekening).trim() : target.nomor_rekening,
       });
     });
@@ -174,6 +216,9 @@ export async function deleteAkun(req, res) {
     await withTransaction(async (tx) => {
       const target = await tx.getById('kas_akun', id);
       if (!target) throw new HttpError(404, 'Dompet/rekening tidak ditemukan.');
+      if (isDefaultAkun(target)) {
+        throw new HttpError(400, `Dompet utama "${target.nama_akun}" adalah dompet bawaan sistem dan tidak dapat dihapus.`);
+      }
 
       const [txList, pesananList] = await Promise.all([
         tx.getAll('kas_transaksi'),
@@ -222,20 +267,28 @@ export async function transferAntarAkun(req, res) {
 // ============================================================================
 export async function listTransaksi(req, res) {
   try {
-    const { start, end, jenis, akun_id, sumber_modul, q } = req.query;
+    const { start, end, jenis, akun_id, sumber_modul, unit_usaha, q } = req.query;
     const data = await withRead(async (tx) => {
       const [rows, akun, users] = await Promise.all([
         tx.getAll('kas_transaksi', {}, { orderBy: 'id', orderDir: 'DESC' }),
         tx.getAll('kas_akun'),
         tx.getAll('users'),
       ]);
+      const akunObjMap = new Map(akun.map((a) => [Number(a.id), a]));
       const akunMap = new Map(akun.map((a) => [a.id, a.nama_akun]));
       const userMap = new Map(users.map((u) => [u.id, u.nama]));
 
-      let filtered = rows;
+      let filtered = rows.map((r) => ({
+        ...r,
+        unit_usaha: inferTxUnitUsaha(r, akunObjMap),
+      }));
       if (start) filtered = filtered.filter((r) => String(r.tanggal).slice(0, 10) >= start);
       if (end) filtered = filtered.filter((r) => String(r.tanggal).slice(0, 10) <= end);
       if (jenis) filtered = filtered.filter((r) => r.jenis === jenis);
+      if (unit_usaha) {
+        const uFilter = String(unit_usaha).toUpperCase();
+        filtered = filtered.filter((r) => r.unit_usaha === uFilter);
+      }
       if (akun_id) {
         const aid = Number(akun_id);
         filtered = filtered.filter((r) => r.akun_id === aid || r.akun_tujuan_id === aid);
@@ -266,7 +319,7 @@ export async function listTransaksi(req, res) {
 
 export async function createTransaksi(req, res) {
   try {
-    const { tanggal = todayDate(), jenis, akun_id, akun_tujuan_id, kategori_kas, nominal, keterangan = '' } = req.body;
+    const { tanggal = todayDate(), jenis, akun_id, akun_tujuan_id, kategori_kas, unit_usaha, nominal, keterangan = '' } = req.body;
     if (!kategori_kas || !String(kategori_kas).trim()) {
       throw new HttpError(400, 'Kategori kas wajib diisi.');
     }
@@ -277,6 +330,7 @@ export async function createTransaksi(req, res) {
         akun_id,
         akun_tujuan_id,
         kategori_kas: String(kategori_kas).trim(),
+        unit_usaha: unit_usaha || null,
         sumber_modul: 'MANUAL',
         nominal,
         keterangan,
@@ -422,6 +476,10 @@ export async function createPesanan(req, res) {
       if (dibayar > 0 && !akun_kas_id) {
         throw new HttpError(400, 'Pilih dompet/rekening penerima untuk pembayaran/DP pesanan.');
       }
+      if (dibayar > 0) {
+        const akunKas = await tx.getById('kas_akun', Number(akun_kas_id));
+        assertAkunUnitUsaha(akunKas, 'MART', 'pembayaran/DP pesanan Mart');
+      }
 
       // Jika ada sisa tagihan > 0 dan belum punya kontak_id, buat kontak pembeli luar otomatis agar terhubung ke Piutang
       if (sisaTagihan > 0 && !resolvedKontakId) {
@@ -523,6 +581,9 @@ export async function lunasiPesanan(req, res) {
     }
 
     const updated = await withTransaction(async (tx) => {
+      const akunKas = await tx.getById('kas_akun', Number(akun_kas_id));
+      assertAkunUnitUsaha(akunKas, 'MART', 'pelunasan pesanan Mart');
+
       const pesanan = await tx.getById('kas_pesanan', id);
       if (!pesanan) throw new HttpError(404, 'Pesanan tidak ditemukan.');
       if (pesanan.status_pesanan === 'DIBATALKAN') {
@@ -699,7 +760,8 @@ export async function updateStatusPesanan(req, res) {
         return tx.updateById('kas_pesanan', id, { status_pesanan });
       }
 
-      const akunList = await tx.getAll('kas_akun');
+      const allAkun = await tx.getAll('kas_akun');
+      const akunList = allAkun.filter((a) => inferAkunUnitUsaha(a) === 'MART');
       const tunaiAkun =
         akunList.find((a) => a.jenis === 'TUNAI' || /tunai|kas/i.test(String(a.nama_akun || ''))) ||
         akunList[0] ||
@@ -868,6 +930,10 @@ export async function bayarCicilanHutangPiutang(req, res) {
     const updated = await withTransaction(async (tx) => {
       const hp = await tx.getById('kas_hutang_piutang', id);
       if (!hp) throw new HttpError(404, 'Data hutang/piutang tidak ditemukan.');
+      if (hp.sumber_modul === 'PESANAN' || hp.sumber_modul === 'POS_PANEN') {
+        const akunKas = await tx.getById('kas_akun', Number(akun_id));
+        assertAkunUnitUsaha(akunKas, 'MART', 'pelunasan piutang Mart');
+      }
       const sisa = toNum(hp.sisa_nominal);
       if (sisa <= 0 || hp.status === 'LUNAS') {
         throw new HttpError(400, 'Hutang/piutang ini sudah lunas.');
@@ -1074,7 +1140,13 @@ export async function bayarTagihanRutin(req, res) {
 // ============================================================================
 // 7. LAPORAN KEUANGAN & EXPORT EXCEL
 // ============================================================================
-async function buildLaporanData(start, end) {
+async function buildLaporanData(rawStart, rawEnd) {
+  let start = String(rawStart || '').slice(0, 10) || `${currentPeriod()}-01`;
+  let end = String(rawEnd || '').slice(0, 10) || todayDate();
+  if (start > end) {
+    [start, end] = [end, start];
+  }
+
   return withRead(async (tx) => {
     const [
       akun,
@@ -1108,55 +1180,60 @@ async function buildLaporanData(start, end) {
       return d >= start && d <= end;
     });
 
-    const buildArusKasByFilter = (predicate) =>
-      akun.map((a) => {
-        let masuk = 0;
-        let keluar = 0;
-        let deltaSetelahEnd = 0;
+    const buildArusKasByFilter = (predicate, unitFilter = null) =>
+      akun
+        .filter((a) => !unitFilter || inferAkunUnitUsaha(a) === unitFilter)
+        .map((a) => {
+          let masuk = 0;
+          let keluar = 0;
+          let deltaSetelahEnd = 0;
 
-        for (const t of transaksi) {
-          if (!predicate(t)) continue;
-          const d = String(t.tanggal || '').slice(0, 10);
-          const nom = toNum(t.nominal);
-          const inPeriod = d >= start && d <= end;
-          const afterEnd = d > end;
+          for (const t of transaksi) {
+            if (!predicate(t)) continue;
+            const d = String(t.tanggal || '').slice(0, 10);
+            const nom = toNum(t.nominal);
+            const inPeriod = d >= start && d <= end;
+            const afterEnd = d > end;
 
-          if (t.jenis === 'MASUK' && t.akun_id === a.id) {
-            if (inPeriod) masuk += nom;
-            if (afterEnd) deltaSetelahEnd += nom;
-          } else if (t.jenis === 'KELUAR' && t.akun_id === a.id) {
-            if (inPeriod) keluar += nom;
-            if (afterEnd) deltaSetelahEnd -= nom;
-          } else if (t.jenis === 'TRANSFER') {
-            if (t.akun_id === a.id) {
-              if (inPeriod) keluar += nom;
-              if (afterEnd) deltaSetelahEnd -= nom;
-            }
-            if (t.akun_tujuan_id === a.id) {
+            if (t.jenis === 'MASUK' && Number(t.akun_id) === Number(a.id)) {
               if (inPeriod) masuk += nom;
               if (afterEnd) deltaSetelahEnd += nom;
+            } else if (t.jenis === 'KELUAR' && Number(t.akun_id) === Number(a.id)) {
+              if (inPeriod) keluar += nom;
+              if (afterEnd) deltaSetelahEnd -= nom;
+            } else if (t.jenis === 'TRANSFER') {
+              if (Number(t.akun_id) === Number(a.id)) {
+                if (inPeriod) keluar += nom;
+                if (afterEnd) deltaSetelahEnd -= nom;
+              }
+              if (Number(t.akun_tujuan_id) === Number(a.id)) {
+                if (inPeriod) masuk += nom;
+                if (afterEnd) deltaSetelahEnd += nom;
+              }
             }
           }
-        }
 
-        const saldoAkhir = toNum(a.saldo_saat_ini) - deltaSetelahEnd;
-        const saldoAwal = saldoAkhir - (masuk - keluar);
-        return {
-          id: a.id,
-          nama_akun: a.nama_akun,
-          jenis: a.jenis,
-          saldo_awal: saldoAwal,
-          masuk,
-          keluar,
-          selisih: masuk - keluar,
-          saldo_akhir: saldoAkhir,
-        };
-      });
+          const saldoAkhir = toNum(a.saldo_saat_ini) - deltaSetelahEnd;
+          const saldoAwal = saldoAkhir - (masuk - keluar);
+          return {
+            id: a.id,
+            nama_akun: a.nama_akun,
+            jenis: a.jenis,
+            unit_usaha: inferAkunUnitUsaha(a),
+            saldo_awal: saldoAwal,
+            masuk,
+            keluar,
+            selisih: masuk - keluar,
+            saldo_akhir: saldoAkhir,
+          };
+        });
 
-    // Arus Kas Gabungan, Khusus POS Buruan Hade, dan Khusus Bank Sampah
+    const akunObjMap = new Map(akun.map((a) => [Number(a.id), a]));
+
+    // Arus Kas Gabungan, Khusus POS Buruan Hade / Mart, dan Khusus Bank Sampah
     const arusKasAkun = buildArusKasByFilter(() => true);
-    const arusKasPos = buildArusKasByFilter((t) => t.sumber_modul !== 'BANK_SAMPAH');
-    const arusKasBankSampah = buildArusKasByFilter((t) => t.sumber_modul === 'BANK_SAMPAH');
+    const arusKasPos = buildArusKasByFilter((t) => inferTxUnitUsaha(t, akunObjMap) === 'MART', 'MART');
+    const arusKasBankSampah = buildArusKasByFilter((t) => inferTxUnitUsaha(t, akunObjMap) === 'BANK_SAMPAH', 'BANK_SAMPAH');
 
     // Helper ringkasan Laba Rugi
     const summarizeLabaRugi = (list) => {
@@ -1186,10 +1263,10 @@ async function buildLaporanData(start, end) {
 
     const labaRugiAll = summarizeLabaRugi(txPeriode);
     const labaRugiPos = summarizeLabaRugi(
-      txPeriode.filter((t) => ['PESANAN', 'POS_PANEN'].includes(t.sumber_modul))
+      txPeriode.filter((t) => inferTxUnitUsaha(t, akunObjMap) === 'MART')
     );
     const labaRugiBankSampah = summarizeLabaRugi(
-      txPeriode.filter((t) => t.sumber_modul === 'BANK_SAMPAH')
+      txPeriode.filter((t) => inferTxUnitUsaha(t, akunObjMap) === 'BANK_SAMPAH')
     );
 
     const setoranPeriode = bsSetoran.filter((s) => {
@@ -1257,18 +1334,21 @@ async function buildLaporanData(start, end) {
     // Rincian Pendapatan Panen (gaya buku catatan: per Tanggal -> Produk -> Pembeli & Qty -> Nominal)
     const pesananDetailMap = new Map();
     for (const d of pesananDetail) {
-      if (!pesananDetailMap.has(d.pesanan_id)) pesananDetailMap.set(d.pesanan_id, []);
-      pesananDetailMap.get(d.pesanan_id).push(d);
+      const pid = Number(d.pesanan_id);
+      if (!pesananDetailMap.has(pid)) pesananDetailMap.set(pid, []);
+      pesananDetailMap.get(pid).push(d);
     }
     const posDetailMap = new Map();
     for (const d of penjualanPosDetail) {
-      if (!posDetailMap.has(d.penjualan_id)) posDetailMap.set(d.penjualan_id, []);
-      posDetailMap.get(d.penjualan_id).push(d);
+      const sid = Number(d.penjualan_id);
+      if (!posDetailMap.has(sid)) posDetailMap.set(sid, []);
+      posDetailMap.get(sid).push(d);
     }
 
     const hariMap = new Map();
     const addPanenEntry = (tanggal, namaProduk, entry) => {
       const tgl = String(tanggal || '').slice(0, 10);
+      if (!tgl) return;
       if (!hariMap.has(tgl)) hariMap.set(tgl, new Map());
       const prodMap = hariMap.get(tgl);
       const prodKey = String(namaProduk || 'Produk').trim();
@@ -1277,7 +1357,7 @@ async function buildLaporanData(start, end) {
     };
 
     for (const p of pesananPeriode) {
-      const items = pesananDetailMap.get(p.id) || [];
+      const items = pesananDetailMap.get(Number(p.id)) || [];
       for (const it of items) {
         addPanenEntry(p.tanggal_pesan, it.nama_item, {
           nama_pembeli: p.nama_pemesan || 'Warga',
@@ -1294,7 +1374,7 @@ async function buildLaporanData(start, end) {
     for (const s of penjualanPos) {
       const d = String(s.tanggal || '').slice(0, 10);
       if (d < start || d > end) continue;
-      const items = posDetailMap.get(s.id) || [];
+      const items = posDetailMap.get(Number(s.id)) || [];
       for (const it of items) {
         addPanenEntry(d, it.nama_produk_snapshot, {
           nama_pembeli: s.nama_pembeli || 'Pembeli POS',

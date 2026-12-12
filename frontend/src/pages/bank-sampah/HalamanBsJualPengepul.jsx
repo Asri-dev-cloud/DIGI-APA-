@@ -51,11 +51,12 @@ export default function HalamanBsJualPengepul() {
         api.get('/bank-sampah/kategori', { params: { aktif: 'true' } }),
       ]);
       setKontak(kRes.data?.data || []);
-      const akunList = aRes.data?.data || [];
+      const allAkun = aRes.data?.data || [];
+      const akunList = allAkun.filter((a) => (a.unit_usaha ? a.unit_usaha === 'BANK_SAMPAH' : /sampah/i.test(String(a.nama_akun || ''))));
       setAkun(akunList);
       setList(jRes.data?.data || []);
       setKategori(katRes.data?.data || []);
-      const defaultBs = akunList.find((a) => a.nama_akun.toLowerCase().includes('sampah')) || akunList[0];
+      const defaultBs = akunList[0];
       if (defaultBs && !form.akun_kas_id) {
         setForm((f) => ({ ...f, akun_kas_id: String(defaultBs.id) }));
       }

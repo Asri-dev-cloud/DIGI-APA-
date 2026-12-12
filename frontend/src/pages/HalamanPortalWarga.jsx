@@ -13,6 +13,7 @@ import {
   ClipboardList,
   Clock,
   Cookie,
+  Download,
   Fish,
   Leaf,
   LogOut,
@@ -1611,7 +1612,29 @@ export default function HalamanPortalWarga() {
                     </p>
                   </div>
                 )}
-                <p className="text-[11px] text-[#577364] mt-3">
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (qrisImgError) {
+                      toast.info('Gambar QRIS belum tersedia di frontend/public/qris.png.');
+                      return;
+                    }
+                    const link = document.createElement('a');
+                    link.href = '/qris.png';
+                    link.download = 'QRIS-SakuBumi.png';
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    toast.success('Mengunduh gambar QRIS...');
+                  }}
+                  className="mt-3 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#EBF5D6] border border-[#D6DFC8] text-xs font-extrabold text-[#0F4C36] shadow-2xs transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#F06418]" />
+                  <span>Unduh QRIS</span>
+                </button>
+
+                <p className="text-[11px] text-[#577364] mt-2.5">
                   Scan QRIS di atas untuk langsung lunas, atau pilih bayar cash nanti saat ambil/antar.
                 </p>
               </div>

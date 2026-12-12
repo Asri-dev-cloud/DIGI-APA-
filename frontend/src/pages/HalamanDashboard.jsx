@@ -25,6 +25,7 @@ export default function HalamanDashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('chart'); // chart | dompet | aktivitas
+  const [activeSaldoUnit, setActiveSaldoUnit] = useState(null); // null | 'MART' | 'BANK_SAMPAH'
 
   useEffect(() => {
     api
@@ -53,6 +54,11 @@ export default function HalamanDashboard() {
   const surplus = masuk - keluar;
   const chartData = data?.chart_7_hari || [];
   const hasChartActivity = chartData.some((d) => Number(d.masuk || 0) > 0 || Number(d.keluar || 0) > 0);
+  const akunList = data?.akun || [];
+  const akunMart = akunList.filter((a) => (a.unit_usaha ? a.unit_usaha === 'MART' : !/sampah/i.test(String(a.nama_akun || ''))));
+  const akunBankSampah = akunList.filter((a) => (a.unit_usaha ? a.unit_usaha === 'BANK_SAMPAH' : /sampah/i.test(String(a.nama_akun || ''))));
+  const saldoMart = data?.ringkasan_unit?.mart?.saldo ?? akunMart.reduce((s, a) => s + Number(a.saldo_saat_ini || 0), 0);
+  const saldoBankSampah = data?.ringkasan_unit?.bank_sampah?.saldo ?? akunBankSampah.reduce((s, a) => s + Number(a.saldo_saat_ini || 0), 0);
 
   const formatYAxis = (v) => {
     const num = Number(v || 0);
@@ -86,20 +92,16 @@ export default function HalamanDashboard() {
 
           <div className="relative z-10 flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F4C36]/80">Total Saldo Aktif</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F4C36]/80">
+                Total Saldo Aktif (Mart + Tabungan)
+              </p>
               <p className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">
                 {formatRupiah(r.total_saldo_kas)}
               </p>
+              <p className="text-[11px] font-semibold text-[#0F4C36]/75 mt-1">
+                Gabungan dompet belanja Mart &amp; dompet tabungan Bank Sampah
+              </p>
             </div>
-            {hasModule('KAS') && (
-              <Link
-                to="/kas/dompet"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0F4C36]/10 hover:bg-[#0F4C36]/20 text-xs font-bold text-[#0F4C36]"
-              >
-                <Wallet className="w-3.5 h-3.5" />
-                {(data?.akun || []).length} Dompet ›
-              </Link>
-            )}
           </div>
 
           <div className="relative z-10 my-5 space-y-1.5">
@@ -118,27 +120,86 @@ export default function HalamanDashboard() {
               <div className="w-11 h-11 rounded-full bg-[#0F4C36] text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
                 <ClipboardList className="w-5 h-5" />
               </div>
-              <span className="text-[11px] font-bold">Pesanan</span>
+              <span className="text-[11px] font-bold text-center leading-tight">Pesanan</span>
             </Link>
-            <Link to={hasModule('POS') ? '/pos/produk' : '/dashboard'} className="flex flex-col items-center gap-1.5 group">
-              <div className="w-11 h-11 rounded-full bg-white/85 text-[#0F4C36] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+            <button
+              type="button"
+              onClick={() => setActiveSaldoUnit((prev) => (prev === 'MART' ? null : 'MART'))}
+              className="flex flex-col items-center gap-1.5 group"
+            >
+              <div
+                className={`w-11 h-11 rounded-full flex items-center justify-center shadow-xs group-hover:scale-105 transition-all ${
+                  activeSaldoUnit === 'MART'
+                    ? 'bg-[#0F4C36] text-white ring-2 ring-white'
+                    : 'bg-white/85 text-[#0F4C36]'
+                }`}
+              >
                 <ShoppingCart className="w-5 h-5" />
               </div>
-              <span className="text-[11px] font-bold">Produk Panen</span>
-            </Link>
-            <Link to={hasModule('BANK_SAMPAH') ? '/bank-sampah/setoran' : '/dashboard'} className="flex flex-col items-center gap-1.5 group">
-              <div className="w-11 h-11 rounded-full bg-white/85 text-[#0F4C36] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <span className="text-[11px] font-bold text-center leading-tight">Saldo Buruan Hade</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSaldoUnit((prev) => (prev === 'BANK_SAMPAH' ? null : 'BANK_SAMPAH'))}
+              className="flex flex-col items-center gap-1.5 group"
+            >
+              <div
+                className={`w-11 h-11 rounded-full flex items-center justify-center shadow-xs group-hover:scale-105 transition-all ${
+                  activeSaldoUnit === 'BANK_SAMPAH'
+                    ? 'bg-[#0F4C36] text-white ring-2 ring-white'
+                    : 'bg-white/85 text-[#0F4C36]'
+                }`}
+              >
                 <Recycle className="w-5 h-5" />
               </div>
-              <span className="text-[11px] font-bold">Bank Sampah</span>
-            </Link>
+              <span className="text-[11px] font-bold text-center leading-tight">Saldo Bank Sampah</span>
+            </button>
             <Link to={hasModule('KAS') ? '/kas/laporan' : '/dashboard'} className="flex flex-col items-center gap-1.5 group">
               <div className="w-11 h-11 rounded-full bg-white/85 text-[#0F4C36] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
                 <FileBarChart2 className="w-5 h-5" />
               </div>
-              <span className="text-[11px] font-bold">Laporan</span>
+              <span className="text-[11px] font-bold text-center leading-tight">Laporan</span>
             </Link>
           </div>
+
+          {activeSaldoUnit && (
+            <div className="relative z-10 mt-4 rounded-2xl bg-white/85 backdrop-blur-[2px] p-4 space-y-2.5 border border-white/60 shadow-xs">
+              <div className="flex items-center justify-between gap-2 border-b border-[#0F4C36]/15 pb-2">
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#0F4C36]/75">
+                    {activeSaldoUnit === 'MART' ? 'Saldo Buruan Hade (Mart)' : 'Saldo Bank Sampah'}
+                  </p>
+                  <p className="text-lg sm:text-xl font-extrabold text-[#0F4C36]">
+                    {formatRupiah(activeSaldoUnit === 'MART' ? saldoMart : saldoBankSampah)}
+                  </p>
+                </div>
+                {hasModule('KAS') && (
+                  <Link
+                    to="/kas/dompet"
+                    className="text-[11px] font-extrabold text-[#0F4C36] underline underline-offset-2"
+                  >
+                    Kelola Dompet ›
+                  </Link>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {(activeSaldoUnit === 'MART' ? akunMart : akunBankSampah).map((a) => (
+                  <div
+                    key={a.id}
+                    className="rounded-xl bg-[#FAF7E8]/90 px-3 py-2 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-[#0F4C36] truncate">{a.nama_akun}</p>
+                      <p className="text-[10px] font-bold text-[#577364]">{a.jenis}</p>
+                    </div>
+                    <p className="text-xs sm:text-sm font-extrabold text-[#0F4C36] shrink-0">
+                      {formatRupiah(a.saldo_saat_ini)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right Summary Column */}

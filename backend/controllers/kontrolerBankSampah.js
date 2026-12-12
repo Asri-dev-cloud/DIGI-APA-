@@ -1,5 +1,6 @@
 import { withRead, withTransaction } from '../config/basisData.js';
 import {
+  assertAkunUnitUsaha,
   generateDocNo,
   handleControllerError,
   HttpError,
@@ -329,6 +330,9 @@ export async function createPenarikan(req, res) {
     }
 
     const result = await withTransaction(async (tx) => {
+      const akunKas = await tx.getById('kas_akun', Number(akun_kas_id));
+      assertAkunUnitUsaha(akunKas, 'BANK_SAMPAH', 'penarikan tabungan Bank Sampah');
+
       const warga = await tx.getById('warga', Number(warga_id));
       if (!warga) throw new HttpError(404, 'Data warga tidak ditemukan.');
 
@@ -429,6 +433,9 @@ export async function createJualPengepul(req, res) {
     }
 
     const created = await withTransaction(async (tx) => {
+      const akunKas = await tx.getById('kas_akun', Number(akun_kas_id));
+      assertAkunUnitUsaha(akunKas, 'BANK_SAMPAH', 'penjualan sampah ke pengepul');
+
       let resolvedNama = String(nama_pengepul || '').trim();
       let resolvedKontakId = kontak_id ? Number(kontak_id) : null;
       if (resolvedKontakId) {

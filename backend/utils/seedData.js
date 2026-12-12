@@ -62,8 +62,10 @@ export const POS_PRODUK_DEFAULT = [
 ];
 
 export const KAS_AKUN_DEFAULT = [
-  { nama_akun: 'Kas Tunai Buruan Hade', jenis: 'TUNAI', nomor_rekening: '-', saldo_saat_ini: 0 },
-  { nama_akun: 'QRIS / Rekening Bumi Hade', jenis: 'EWALLET', nomor_rekening: 'QRIS-BUMIHADE', saldo_saat_ini: 0 },
+  { nama_akun: 'Tunai Mart', jenis: 'TUNAI', unit_usaha: 'MART', nomor_rekening: '-', saldo_saat_ini: 0, is_default: true },
+  { nama_akun: 'QRIS Mart', jenis: 'EWALLET', unit_usaha: 'MART', nomor_rekening: 'QRIS-MART', saldo_saat_ini: 0, is_default: true },
+  { nama_akun: 'Tunai Bank Sampah', jenis: 'TUNAI', unit_usaha: 'BANK_SAMPAH', nomor_rekening: '-', saldo_saat_ini: 0, is_default: true },
+  { nama_akun: 'QRIS Bank Sampah', jenis: 'EWALLET', unit_usaha: 'BANK_SAMPAH', nomor_rekening: 'QRIS-BANKSAMPAH', saldo_saat_ini: 0, is_default: true },
 ];
 
 export async function ensureSeeded() {

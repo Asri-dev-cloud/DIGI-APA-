@@ -3,6 +3,7 @@ import {
   generateDocNo,
   handleControllerError,
   HttpError,
+  inferAkunUnitUsaha,
   recordKasTransaction,
   todayDate,
   toNum,
@@ -101,7 +102,8 @@ export async function tarikDanaWarga(req, res) {
         );
       }
 
-      const akunList = await tx.getAll('kas_akun');
+      const allAkun = await tx.getAll('kas_akun');
+      const akunList = allAkun.filter((a) => inferAkunUnitUsaha(a) === 'BANK_SAMPAH');
       const preferTransfer = metode === 'Transfer';
       const targetAkun =
         akunList.find((a) =>
@@ -115,7 +117,7 @@ export async function tarikDanaWarga(req, res) {
       if (!targetAkun) {
         throw new HttpError(
           400,
-          'Saldo kas bendahara belum mencukupi untuk pencairan dana ini. Silakan hubungi pengurus.'
+          'Saldo dompet Bank Sampah belum mencukupi untuk pencairan dana ini. Silakan hubungi pengurus.'
         );
       }
 
@@ -286,16 +288,20 @@ export async function createPesananWarga(req, res) {
 
       let qrisAkun = null;
       if (isQris) {
-        const akunList = await tx.getAll('kas_akun');
+        const allAkun = await tx.getAll('kas_akun');
+        const martAkun = allAkun.filter((a) => inferAkunUnitUsaha(a) === 'MART');
         qrisAkun =
-          akunList.find(
+          martAkun.find(
             (a) =>
               a.jenis === 'EWALLET' ||
               a.jenis === 'BANK' ||
               /qris|bank|transfer|rekening/i.test(String(a.nama_akun || ''))
           ) ||
-          akunList[0] ||
+          martAkun[0] ||
           null;
+        if (!qrisAkun) {
+          throw new HttpError(400, 'Dompet QRIS Mart belum tersedia. Hubungi pengurus.');
+        }
       }
 
       const pesanan = await tx.insert('kas_pesanan', {

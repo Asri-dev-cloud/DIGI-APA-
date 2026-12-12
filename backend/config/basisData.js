@@ -28,17 +28,17 @@ if (usePostgres) {
 const mysqlPool = usePostgres
   ? null
   : mysql.createPool({
-      host: process.env.DB_HOST || '127.0.0.1',
-      port: Number(process.env.DB_PORT) || 3306,
-      user: process.env.DB_USER || 'root',
-      password: process.env.DB_PASSWORD || '',
-      database: process.env.DB_NAME || 'bumi_hade',
-      waitForConnections: true,
-      connectionLimit: 10,
-      queueLimit: 0,
-      decimalNumbers: true,
-      dateStrings: true,
-    });
+    host: process.env.DB_HOST || '127.0.0.1',
+    port: Number(process.env.DB_PORT) || 3306,
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '',
+    database: process.env.DB_NAME || 'bumi_hade',
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0,
+    decimalNumbers: true,
+    dateStrings: true,
+  });
 
 let useLocalFallback = false;
 let fallbackNoticePrinted = false;
@@ -304,6 +304,12 @@ export async function ensureSchemaCompat() {
       ALTER TABLE kontak ADD COLUMN IF NOT EXISTS catatan TEXT;
       ALTER TABLE kas_hutang_piutang ADD COLUMN IF NOT EXISTS sumber_modul VARCHAR(30) NOT NULL DEFAULT 'MANUAL';
       ALTER TABLE kas_hutang_piutang ADD COLUMN IF NOT EXISTS referensi_id INTEGER;
+      ALTER TABLE kas_akun ADD COLUMN IF NOT EXISTS unit_usaha VARCHAR(30) NOT NULL DEFAULT 'MART';
+      ALTER TABLE kas_akun ADD COLUMN IF NOT EXISTS is_default BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE kas_transaksi ADD COLUMN IF NOT EXISTS unit_usaha VARCHAR(30) NOT NULL DEFAULT 'MART';
+      UPDATE kas_akun SET unit_usaha = 'BANK_SAMPAH' WHERE LOWER(nama_akun) LIKE '%sampah%' AND unit_usaha <> 'BANK_SAMPAH';
+      UPDATE kas_akun SET is_default = TRUE WHERE LOWER(nama_akun) IN ('tunai mart', 'qris mart', 'tunai bank sampah', 'qris bank sampah');
+      UPDATE kas_transaksi SET unit_usaha = 'BANK_SAMPAH' WHERE sumber_modul = 'BANK_SAMPAH' AND unit_usaha <> 'BANK_SAMPAH';
     `);
     await pgPool.query(`
       DO $$

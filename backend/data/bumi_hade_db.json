@@ -3,7 +3,7 @@
     "users": 2,
     "warga": 1,
     "kontak": 1,
-    "kas_akun": 10,
+    "kas_akun": 12,
     "kas_transaksi": 4,
     "kas_pesanan": 3,
     "kas_pesanan_detail": 16,
@@ -78,19 +78,39 @@
   "kas_akun": [
     {
       "id": 9,
-      "nama_akun": "Kas Tunai Buruan Hade",
+      "nama_akun": "Tunai Mart",
       "jenis": "TUNAI",
       "nomor_rekening": "-",
       "saldo_saat_ini": 32500,
-      "created_at": "2026-12-11T06:05:35.915Z"
+      "created_at": "2026-12-11T06:05:35.915Z",
+      "unit_usaha": "MART"
     },
     {
       "id": 10,
-      "nama_akun": "QRIS / Rekening Bumi Hade",
+      "nama_akun": "QRIS Mart",
       "jenis": "EWALLET",
-      "nomor_rekening": "QRIS-BUMIHADE",
+      "nomor_rekening": "QRIS-MART",
       "saldo_saat_ini": 149000,
-      "created_at": "2026-12-11T06:05:35.917Z"
+      "created_at": "2026-12-11T06:05:35.917Z",
+      "unit_usaha": "MART"
+    },
+    {
+      "id": 11,
+      "nama_akun": "Tunai Bank Sampah",
+      "jenis": "TUNAI",
+      "unit_usaha": "BANK_SAMPAH",
+      "nomor_rekening": "-",
+      "saldo_saat_ini": 0,
+      "created_at": "2026-12-12T11:02:30.247Z"
+    },
+    {
+      "id": 12,
+      "nama_akun": "QRIS Bank Sampah",
+      "jenis": "EWALLET",
+      "unit_usaha": "BANK_SAMPAH",
+      "nomor_rekening": "QRIS-BANKSAMPAH",
+      "saldo_saat_ini": 0,
+      "created_at": "2026-12-12T11:02:30.248Z"
     }
   ],
   "kas_transaksi": [
@@ -107,7 +127,8 @@
       "nominal": 52500,
       "keterangan": "Pelunasan Pesanan PSN-20261211-002 (Asri Hartini (BH-001))",
       "user_id": 1,
-      "created_at": "2026-12-11T06:07:57.066Z"
+      "created_at": "2026-12-11T06:07:57.066Z",
+      "unit_usaha": "MART"
     },
     {
       "id": 2,
@@ -122,7 +143,8 @@
       "nominal": 149000,
       "keterangan": "Pembayaran QRIS Pesanan PSN-20261211-001 (Asri Hartini (BH-001))",
       "user_id": 2,
-      "created_at": "2026-12-11T06:09:42.401Z"
+      "created_at": "2026-12-11T06:09:42.401Z",
+      "unit_usaha": "MART"
     },
     {
       "id": 3,
@@ -137,7 +159,8 @@
       "nominal": 10000,
       "keterangan": "Pencairan Tabungan BH-001 (Asri Hartini) - TRK-20261211-001",
       "user_id": 2,
-      "created_at": "2026-12-11T06:43:23.899Z"
+      "created_at": "2026-12-11T06:43:23.899Z",
+      "unit_usaha": "BANK_SAMPAH"
     },
     {
       "id": 4,
@@ -152,7 +175,8 @@
       "nominal": 10000,
       "keterangan": "Pencairan Tabungan BH-001 (Asri Hartini) - TRK-20261211-002",
       "user_id": 2,
-      "created_at": "2026-12-11T06:54:08.178Z"
+      "created_at": "2026-12-11T06:54:08.178Z",
+      "unit_usaha": "BANK_SAMPAH"
     }
   ],
   "kas_pesanan": [

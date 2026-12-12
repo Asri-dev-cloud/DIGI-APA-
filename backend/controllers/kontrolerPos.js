@@ -1,5 +1,6 @@
 import { withRead, withTransaction } from '../config/basisData.js';
 import {
+  assertAkunUnitUsaha,
   generateDocNo,
   handleControllerError,
   HttpError,
@@ -185,6 +186,10 @@ export async function checkoutPos(req, res) {
       }
       if (metode_bayar !== 'KASBON_BELUM_BAYAR' && !akun_kas_id) {
         throw new HttpError(400, 'Pilih dompet/rekening kasir penerima pembayaran.');
+      }
+      if (metode_bayar !== 'KASBON_BELUM_BAYAR') {
+        const akunKas = await tx.getById('kas_akun', Number(akun_kas_id));
+        assertAkunUnitUsaha(akunKas, 'MART', 'pembayaran belanja Mart / POS');
       }
 
       let totalBelanja = 0;

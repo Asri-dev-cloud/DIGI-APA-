@@ -47,10 +47,11 @@ export default function HalamanBsPenarikan() {
         api.get('/bank-sampah/penarikan'),
       ]);
       setWarga(wRes.data?.data || []);
-      const akunList = aRes.data?.data || [];
+      const allAkun = aRes.data?.data || [];
+      const akunList = allAkun.filter((a) => (a.unit_usaha ? a.unit_usaha === 'BANK_SAMPAH' : /sampah/i.test(String(a.nama_akun || ''))));
       setAkun(akunList);
       setPenarikanList(pRes.data?.data || []);
-      const defaultBs = akunList.find((a) => a.nama_akun.toLowerCase().includes('sampah')) || akunList[0];
+      const defaultBs = akunList[0];
       if (defaultBs && !form.akun_kas_id) {
         setForm((f) => ({ ...f, akun_kas_id: String(defaultBs.id) }));
       }

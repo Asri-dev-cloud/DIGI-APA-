@@ -382,9 +382,15 @@ export default function HalamanKasHutangPiutang() {
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
               >
                 <option value="">-- Pilih Dompet --</option>
-                {akun.map((a) => (
-                  <option key={a.id} value={a.id}>{a.nama_akun} ({formatRupiah(a.saldo_saat_ini)})</option>
-                ))}
+                {akun
+                  .filter((a) => {
+                    const isMartOnly = bayarTarget?.sumber_modul === 'PESANAN' || bayarTarget?.sumber_modul === 'POS_PANEN';
+                    if (!isMartOnly) return true;
+                    return a.unit_usaha ? a.unit_usaha === 'MART' : !/sampah/i.test(String(a.nama_akun || ''));
+                  })
+                  .map((a) => (
+                    <option key={a.id} value={a.id}>{a.nama_akun} ({formatRupiah(a.saldo_saat_ini)})</option>
+                  ))}
               </select>
             </div>
             <div>
