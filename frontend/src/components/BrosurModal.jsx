@@ -45,7 +45,7 @@ export default function BrosurModal({ isOpen, onClose }) {
             </button>
 
             <SmoothImage
-              src="/brosur-sakubumi.jpg"
+              src="/poster.png"
               alt="Brosur Resmi SakuBumi x Bumi Hade - Waspada Link Palsu"
               eager
               className="w-full h-auto max-h-[84dvh] rounded-xl object-contain block"
