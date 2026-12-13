@@ -19,7 +19,7 @@ export async function login(req, res) {
     );
 
     if (!user) {
-      throw new HttpError(401, 'Username/email atau kata sandi salah.');
+      throw new HttpError(401, 'Akun anda belum terdaftar di SakuBumi.');
     }
     if (!user.status_aktif) {
       throw new HttpError(403, 'Akun Anda nonaktif. Hubungi Admin utama Bumi Hade.');
@@ -27,7 +27,7 @@ export async function login(req, res) {
 
     const match = await bcrypt.compare(String(password), user.password_hash);
     if (!match) {
-      throw new HttpError(401, 'Username/email atau kata sandi salah.');
+      throw new HttpError(401, 'Kata sandi salah.');
     }
 
     const token = signToken(user);
