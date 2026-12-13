@@ -1,4 +1,51 @@
--- Seed 33 Item Sampah Bank Sampah Bumi Hade (PostgreSQL / Supabase)
+-- ============================================================================
+-- SEED AWAL SAKUBUMI (POSTGRESQL / SUPABASE)
+-- Aman dijalankan ulang — tidak akan membuat data duplikat.
+-- Berisi:
+--   1. 4 Dompet default (saldo Rp 0)
+--   2. 12 Produk Panen Buruan Hade
+--   3. 33 Jenis Sampah Bank Sampah Bumi Hade
+--
+-- Catatan: Akun role ADMIN & PENDAMPING_ADMIN dibuat lewat aplikasi/seed.js
+--          (karena password di-hash dengan bcrypt).
+-- ============================================================================
+-- 1. DOMPET DEFAULT (4 dompet, semua saldo mulai Rp 0)
+BEGIN;
+
+INSERT INTO dompet (nama_akun, jenis, unit_usaha, nomor_rekening, saldo_saat_ini, is_default)
+SELECT 'Tunai Mart', 'TUNAI', 'MART', '-', 0, TRUE
+WHERE NOT EXISTS (SELECT 1 FROM dompet WHERE nama_akun = 'Tunai Mart');
+
+INSERT INTO dompet (nama_akun, jenis, unit_usaha, nomor_rekening, saldo_saat_ini, is_default)
+SELECT 'QRIS Mart', 'EWALLET', 'MART', 'QRIS-MART', 0, TRUE
+WHERE NOT EXISTS (SELECT 1 FROM dompet WHERE nama_akun = 'QRIS Mart');
+
+INSERT INTO dompet (nama_akun, jenis, unit_usaha, nomor_rekening, saldo_saat_ini, is_default)
+SELECT 'Tunai Bank Sampah', 'TUNAI', 'BANK_SAMPAH', '-', 0, TRUE
+WHERE NOT EXISTS (SELECT 1 FROM dompet WHERE nama_akun = 'Tunai Bank Sampah');
+
+INSERT INTO dompet (nama_akun, jenis, unit_usaha, nomor_rekening, saldo_saat_ini, is_default)
+SELECT 'QRIS Bank Sampah', 'EWALLET', 'BANK_SAMPAH', 'QRIS-BANKSAMPAH', 0, TRUE
+WHERE NOT EXISTS (SELECT 1 FROM dompet WHERE nama_akun = 'QRIS Bank Sampah');
+
+-- 2. PRODUK PANEN BURUAN HADE (12 item)
+INSERT INTO produk (kode_produk, nama_produk, kategori, satuan, harga_jual, stok, gambar_url, status_aktif)
+VALUES
+  ('PRD-001', 'Terong', 'Sayuran', 'Kg', 15000, 10, NULL, TRUE),
+  ('PRD-002', 'Ayam', 'Olahan', 'Kg', 72000, 10, NULL, TRUE),
+  ('PRD-003', 'Jagung Ketan', 'Sayuran', 'Bungkus', 20000, 10, NULL, TRUE),
+  ('PRD-004', 'Pepaya', 'Buah', 'Kg', 15000, 10, NULL, TRUE),
+  ('PRD-005', 'Cabe', 'Sayuran', 'Ons', 7000, 10, NULL, TRUE),
+  ('PRD-006', 'Pakcoy', 'Sayuran', 'Bungkus', 10000, 10, NULL, TRUE),
+  ('PRD-007', 'Bayam', 'Sayuran', 'Bungkus', 10000, 10, NULL, TRUE),
+  ('PRD-008', 'Selada Romaine', 'Sayuran', 'Bungkus', 10000, 10, NULL, TRUE),
+  ('PRD-010', 'Bawang Merah', 'Sayuran', 'Bungkus', 15000, 10, NULL, TRUE),
+  ('PRD-011', 'Rimpang', 'Olahan', 'Botol', 12500, 10, NULL, TRUE),
+  ('PRD-012', 'Lele', 'Perikanan', 'Kg', 27500, 10, NULL, TRUE),
+  ('PRD-013', 'Kangkung', 'Sayuran', 'Bungkus', 10000, 10, NULL, TRUE)
+ON CONFLICT (kode_produk) DO NOTHING;
+
+-- 3. MASTER JENIS & HARGA SAMPAH BANK SAMPAH (33 item)
 INSERT INTO jenis_sampah (kode, nama_item, kategori_utama, satuan, harga_warga, harga_pengepul, panduan_pilah, status_aktif)
 VALUES
   -- Plastik (19)
@@ -44,3 +91,5 @@ VALUES
   ('JELANTAH', 'Minyak Jelantah', 'Lain-lain', 'liter', 5500, 7500, 'Minyak goreng bekas disaring, masukkan ke botol/jerigen tertutup.', TRUE),
   ('B3-ELEKTRONIK', 'Baterai, Kabel, Lampu (Donasi B3)', 'Lain-lain', 'kg', 0, 0, 'Limbah B3 rumah tangga (Donasi Rp 0 untuk pengelolaan aman).', TRUE)
 ON CONFLICT (kode) DO NOTHING;
+
+COMMIT;

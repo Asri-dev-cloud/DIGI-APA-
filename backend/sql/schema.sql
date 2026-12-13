@@ -1,328 +1,289 @@
 -- ============================================================================
--- SISTEM MANAJEMEN BUMI HADE - MYSQL SCHEMA
+-- SISTEM MANAJEMEN BUMI HADE - POSTGRESQL / SUPABASE SCHEMA
 -- Terpadu: RBAC & Warga, Kas & Keuangan, POS Buruan Hade, Bank Sampah
 -- ============================================================================
 
-SET FOREIGN_KEY_CHECKS = 0;
+-- 1. MANAJEMEN PENGGUNA, WARGA & HAK AKSES (RBAC)
 
 -- [1] Akun login pengguna & pengaturan hak akses (RBAC) per modul (ADMIN, PENDAMPING_ADMIN, WARGA)
 CREATE TABLE IF NOT EXISTS akun (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   nama VARCHAR(120) NOT NULL,
   username VARCHAR(60) NOT NULL UNIQUE,
   email VARCHAR(120) UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   no_hp VARCHAR(30),
-  role ENUM('ADMIN', 'PENDAMPING_ADMIN', 'WARGA') NOT NULL DEFAULT 'WARGA',
-  warga_id INT NULL,
-  izin_modul JSON NOT NULL,
+  role VARCHAR(30) NOT NULL DEFAULT 'WARGA' CHECK (role IN ('ADMIN', 'PENDAMPING_ADMIN', 'WARGA')),
+  warga_id INTEGER,
+  izin_modul JSONB NOT NULL DEFAULT '[]'::jsonb,
   status_aktif BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- [2] Data induk warga anggota Bumi Hade beserta saldo tabungan bank sampah terkini
 CREATE TABLE IF NOT EXISTS warga (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   kode_warga VARCHAR(30) NOT NULL UNIQUE,
   nama_warga VARCHAR(120) NOT NULL,
   alamat_blok VARCHAR(150),
   no_hp VARCHAR(30),
-  saldo_bank_sampah DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+  saldo_bank_sampah NUMERIC(15, 2) NOT NULL DEFAULT 0,
   status_aktif BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- [3] Buku kontak relasi (warga, pembeli luar, supplier, pengepul) untuk transaksi kas, POS, pesanan & hutang/piutang
 CREATE TABLE IF NOT EXISTS kontak (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  tipe_kontak ENUM('WARGA', 'PEMBELI_LUAR', 'SUPPLIER', 'PENGEPUL_SAMPAH', 'LAINNYA') NOT NULL,
-  warga_id INT NULL,
+  id SERIAL PRIMARY KEY,
+  tipe_kontak VARCHAR(30) NOT NULL CHECK (tipe_kontak IN ('WARGA', 'PEMBELI_LUAR', 'SUPPLIER', 'PENGEPUL_SAMPAH', 'LAINNYA')),
+  warga_id INTEGER REFERENCES warga(id) ON DELETE SET NULL,
   nama VARCHAR(120) NOT NULL,
   no_hp VARCHAR(30),
   alamat TEXT,
   catatan TEXT,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (warga_id) REFERENCES warga(id) ON DELETE SET NULL
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- 2. MODUL KAS & KEUANGAN
 
 -- [4] Daftar dompet/rekening kas (Tunai, Bank, E-Wallet/QRIS) dan saldo masing-masing
 CREATE TABLE IF NOT EXISTS dompet (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   nama_akun VARCHAR(120) NOT NULL,
-  jenis ENUM('TUNAI', 'BANK', 'EWALLET') NOT NULL,
-  unit_usaha ENUM('MART', 'BANK_SAMPAH') NOT NULL DEFAULT 'MART',
+  jenis VARCHAR(20) NOT NULL CHECK (jenis IN ('TUNAI', 'BANK', 'EWALLET')),
+  unit_usaha VARCHAR(30) NOT NULL DEFAULT 'MART' CHECK (unit_usaha IN ('MART', 'BANK_SAMPAH')),
   nomor_rekening VARCHAR(80),
-  saldo_saat_ini DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+  saldo_saat_ini NUMERIC(15, 2) NOT NULL DEFAULT 0,
   is_default BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- [5] Buku besar seluruh arus kas (MASUK, KELUAR, TRANSFER) baik input manual maupun otomatis dari modul lain
 CREATE TABLE IF NOT EXISTS transaksi_kas (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   no_transaksi VARCHAR(40) NOT NULL UNIQUE,
   tanggal DATE NOT NULL,
-  jenis ENUM('MASUK', 'KELUAR', 'TRANSFER') NOT NULL,
-  akun_id INT NOT NULL,
-  akun_tujuan_id INT NULL,
+  jenis VARCHAR(20) NOT NULL CHECK (jenis IN ('MASUK', 'KELUAR', 'TRANSFER')),
+  akun_id INTEGER NOT NULL REFERENCES dompet(id) ON DELETE RESTRICT,
+  akun_tujuan_id INTEGER REFERENCES dompet(id) ON DELETE RESTRICT,
   kategori_kas VARCHAR(100) NOT NULL,
-  unit_usaha ENUM('MART', 'BANK_SAMPAH') NOT NULL DEFAULT 'MART',
-  sumber_modul ENUM('MANUAL', 'PESANAN', 'POS_PANEN', 'BANK_SAMPAH', 'HUTANG_PIUTANG', 'TAGIHAN_RUTIN') NOT NULL DEFAULT 'MANUAL',
-  referensi_id INT NULL,
-  nominal DECIMAL(15, 2) NOT NULL,
+  unit_usaha VARCHAR(30) NOT NULL DEFAULT 'MART' CHECK (unit_usaha IN ('MART', 'BANK_SAMPAH')),
+  sumber_modul VARCHAR(30) NOT NULL DEFAULT 'MANUAL' CHECK (sumber_modul IN ('MANUAL', 'PESANAN', 'POS_PANEN', 'BANK_SAMPAH', 'HUTANG_PIUTANG', 'TAGIHAN_RUTIN')),
+  referensi_id INTEGER,
+  nominal NUMERIC(15, 2) NOT NULL CHECK (nominal > 0),
   keterangan TEXT,
-  user_id INT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (akun_id) REFERENCES dompet(id) ON DELETE RESTRICT,
-  FOREIGN KEY (akun_tujuan_id) REFERENCES dompet(id) ON DELETE RESTRICT,
-  FOREIGN KEY (user_id) REFERENCES akun(id) ON DELETE SET NULL
+  user_id INTEGER REFERENCES akun(id) ON DELETE SET NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- [6] Header pencatatan pesanan/pre-order produk, termasuk status pembayaran (DP/Lunas) & status pengambilan
 CREATE TABLE IF NOT EXISTS pesanan (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   no_pesanan VARCHAR(40) NOT NULL UNIQUE,
   tanggal_pesan DATE NOT NULL,
-  tanggal_ambil_kirim DATE NULL,
-  kontak_id INT NULL,
+  tanggal_ambil_kirim DATE,
+  kontak_id INTEGER REFERENCES kontak(id) ON DELETE SET NULL,
   nama_pemesan VARCHAR(120) NOT NULL,
   no_hp_pemesan VARCHAR(30),
-  total_nominal DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
-  status_bayar ENUM('BELUM_BAYAR', 'DP_SEBAGIAN', 'SUDAH_BAYAR') NOT NULL DEFAULT 'BELUM_BAYAR',
-  nominal_dibayar DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
-  sisa_tagihan DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
-  akun_kas_id INT NULL,
-  status_pesanan ENUM('DIPESAN', 'SELESAI_DIAMBIL', 'DIBATALKAN') NOT NULL DEFAULT 'DIPESAN',
+  total_nominal NUMERIC(15, 2) NOT NULL DEFAULT 0,
+  status_bayar VARCHAR(20) NOT NULL DEFAULT 'BELUM_BAYAR' CHECK (status_bayar IN ('BELUM_BAYAR', 'DP_SEBAGIAN', 'SUDAH_BAYAR')),
+  nominal_dibayar NUMERIC(15, 2) NOT NULL DEFAULT 0,
+  sisa_tagihan NUMERIC(15, 2) NOT NULL DEFAULT 0,
+  akun_kas_id INTEGER REFERENCES dompet(id) ON DELETE SET NULL,
+  status_pesanan VARCHAR(30) NOT NULL DEFAULT 'DIPESAN' CHECK (status_pesanan IN ('DIPESAN', 'SELESAI_DIAMBIL', 'DIBATALKAN')),
   catatan TEXT,
-  user_id INT NULL,
+  user_id INTEGER REFERENCES akun(id) ON DELETE SET NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (kontak_id) REFERENCES kontak(id) ON DELETE SET NULL,
-  FOREIGN KEY (akun_kas_id) REFERENCES dompet(id) ON DELETE SET NULL,
-  FOREIGN KEY (user_id) REFERENCES akun(id) ON DELETE SET NULL
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- [7] Rincian item barang (qty, satuan, harga, subtotal) untuk setiap pesanan di pesanan
 CREATE TABLE IF NOT EXISTS pesanan_item (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  pesanan_id INT NOT NULL,
-  produk_id INT NULL,
+  id SERIAL PRIMARY KEY,
+  pesanan_id INTEGER NOT NULL REFERENCES pesanan(id) ON DELETE CASCADE,
+  produk_id INTEGER,
   nama_item VARCHAR(150) NOT NULL,
-  qty DECIMAL(12, 2) NOT NULL,
+  qty NUMERIC(12, 2) NOT NULL,
   satuan VARCHAR(30) NOT NULL,
-  harga_satuan DECIMAL(15, 2) NOT NULL,
-  subtotal DECIMAL(15, 2) NOT NULL,
-  FOREIGN KEY (pesanan_id) REFERENCES pesanan(id) ON DELETE CASCADE
+  harga_satuan NUMERIC(15, 2) NOT NULL,
+  subtotal NUMERIC(15, 2) NOT NULL
 );
 
 -- [8] Catatan hutang (kewajiban bayar) & piutang/kasbon (tagihan) dari input manual, pesanan, atau POS kasbon
 CREATE TABLE IF NOT EXISTS hutang_piutang (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  jenis ENUM('HUTANG', 'PIUTANG') NOT NULL,
-  kontak_id INT NOT NULL,
+  id SERIAL PRIMARY KEY,
+  jenis VARCHAR(20) NOT NULL CHECK (jenis IN ('HUTANG', 'PIUTANG')),
+  kontak_id INTEGER NOT NULL REFERENCES kontak(id) ON DELETE RESTRICT,
   tanggal DATE NOT NULL,
-  jatuh_tempo DATE NULL,
-  total_nominal DECIMAL(15, 2) NOT NULL,
-  sisa_nominal DECIMAL(15, 2) NOT NULL,
-  status ENUM('BELUM_LUNAS', 'CICILAN', 'LUNAS') NOT NULL DEFAULT 'BELUM_LUNAS',
+  jatuh_tempo DATE,
+  total_nominal NUMERIC(15, 2) NOT NULL,
+  sisa_nominal NUMERIC(15, 2) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'BELUM_LUNAS' CHECK (status IN ('BELUM_LUNAS', 'CICILAN', 'LUNAS')),
   keterangan TEXT,
   sumber_modul VARCHAR(30) NOT NULL DEFAULT 'MANUAL',
-  referensi_id INT NULL,
-  user_id INT NULL,
+  referensi_id INTEGER,
+  user_id INTEGER REFERENCES akun(id) ON DELETE SET NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (kontak_id) REFERENCES kontak(id) ON DELETE RESTRICT,
-  FOREIGN KEY (user_id) REFERENCES akun(id) ON DELETE SET NULL
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- [9] Riwayat pembayaran/cicilan untuk mengurangi sisa nominal pada tabel hutang_piutang
 CREATE TABLE IF NOT EXISTS cicilan_hutang (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  hutang_piutang_id INT NOT NULL,
+  id SERIAL PRIMARY KEY,
+  hutang_piutang_id INTEGER NOT NULL REFERENCES hutang_piutang(id) ON DELETE CASCADE,
   tanggal DATE NOT NULL,
-  nominal DECIMAL(15, 2) NOT NULL,
-  akun_id INT NOT NULL,
+  nominal NUMERIC(15, 2) NOT NULL CHECK (nominal > 0),
+  akun_id INTEGER NOT NULL REFERENCES dompet(id) ON DELETE RESTRICT,
   keterangan TEXT,
-  user_id INT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (hutang_piutang_id) REFERENCES hutang_piutang(id) ON DELETE CASCADE,
-  FOREIGN KEY (akun_id) REFERENCES dompet(id) ON DELETE RESTRICT,
-  FOREIGN KEY (user_id) REFERENCES akun(id) ON DELETE SET NULL
+  user_id INTEGER REFERENCES akun(id) ON DELETE SET NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- [10] Target batas anggaran pengeluaran per bulan (YYYY-MM) dan kategori kas
-CREATE TABLE IF NOT EXISTS anggaran (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  periode_bulan VARCHAR(7) NOT NULL,
-  kategori_kas VARCHAR(100) NOT NULL,
-  batas_anggaran DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_anggaran (periode_bulan, kategori_kas)
-);
+-- 3. MODUL POINT OF SALE (POS) BURUAN HADE
 
--- [11] Daftar tagihan rutin bulanan (listrik, air, iuran, dll.) beserta tanggal jatuh tempo & status bayar
-CREATE TABLE IF NOT EXISTS tagihan_rutin (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  nama_tagihan VARCHAR(120) NOT NULL,
-  kategori_kas VARCHAR(100) NOT NULL,
-  nominal_estimasi DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
-  tanggal_jatuh_tempo INT NOT NULL,
-  status_bulan_ini ENUM('BELUM_BAYAR', 'SUDAH_BAYAR') NOT NULL DEFAULT 'BELUM_BAYAR',
-  periode_terakhir_dibayar VARCHAR(7) NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
-
--- [12] Master katalog produk hasil panen/olahan Buruan Hade untuk dijual di kasir POS (harga & stok)
+-- [10] Master katalog produk hasil panen/olahan Buruan Hade (harga & stok)
 CREATE TABLE IF NOT EXISTS produk (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   kode_produk VARCHAR(30) NOT NULL UNIQUE,
   nama_produk VARCHAR(120) NOT NULL,
-  kategori ENUM('Sayuran', 'Buah', 'Perikanan', 'Olahan') NOT NULL,
+  kategori VARCHAR(40) NOT NULL CHECK (kategori IN ('Sayuran', 'Buah', 'Perikanan', 'Olahan')),
   satuan VARCHAR(30) NOT NULL,
-  harga_jual INT NOT NULL,
-  stok DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+  harga_jual INTEGER NOT NULL CHECK (harga_jual >= 0),
+  stok NUMERIC(12, 2) NOT NULL DEFAULT 0,
   gambar_url TEXT NULL,
   status_aktif BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- [13] Header struk penjualan kasir POS (pembeli, total, diskon, metode bayar & akun kas tujuan)
-CREATE TABLE IF NOT EXISTS penjualan (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  no_struk VARCHAR(40) NOT NULL UNIQUE,
-  tanggal DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  nama_pembeli VARCHAR(120) NOT NULL DEFAULT 'Pembeli Umum',
-  kontak_id INT NULL,
-  total_belanja DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
-  diskon DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
-  grand_total DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
-  metode_bayar ENUM('TUNAI', 'TRANSFER', 'QRIS', 'KASBON_BELUM_BAYAR') NOT NULL,
-  akun_kas_id INT NULL,
-  user_id INT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (kontak_id) REFERENCES kontak(id) ON DELETE SET NULL,
-  FOREIGN KEY (akun_kas_id) REFERENCES dompet(id) ON DELETE SET NULL,
-  FOREIGN KEY (user_id) REFERENCES akun(id) ON DELETE SET NULL
-);
+-- 4. MODUL TABUNGAN BANK SAMPAH
 
--- [14] Rincian produk per struk POS (menyimpan snapshot nama, satuan & harga saat transaksi terjadi)
-CREATE TABLE IF NOT EXISTS penjualan_item (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  penjualan_id INT NOT NULL,
-  produk_id INT NOT NULL,
-  nama_produk_snapshot VARCHAR(120) NOT NULL,
-  satuan_snapshot VARCHAR(30) NOT NULL,
-  qty DECIMAL(12, 2) NOT NULL,
-  harga_snapshot INT NOT NULL,
-  subtotal DECIMAL(15, 2) NOT NULL,
-  FOREIGN KEY (penjualan_id) REFERENCES penjualan(id) ON DELETE CASCADE,
-  FOREIGN KEY (produk_id) REFERENCES produk(id) ON DELETE RESTRICT
-);
-
--- [15] Master kategori/jenis sampah Bank Sampah beserta harga warga, harga pengepul & panduan pilah
+-- [11] Master kategori/jenis sampah Bank Sampah beserta harga warga, harga pengepul & panduan pilah
 CREATE TABLE IF NOT EXISTS jenis_sampah (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   kode VARCHAR(30) NOT NULL UNIQUE,
   nama_item VARCHAR(150) NOT NULL,
-  kategori_utama ENUM('Plastik', 'Kertas', 'Logam', 'Kaca', 'Lain-lain') NOT NULL,
-  satuan ENUM('kg', 'liter') NOT NULL,
-  harga_warga INT NOT NULL DEFAULT 0,
-  harga_pengepul INT NOT NULL DEFAULT 0,
+  kategori_utama VARCHAR(40) NOT NULL CHECK (kategori_utama IN ('Plastik', 'Kertas', 'Logam', 'Kaca', 'Lain-lain')),
+  satuan VARCHAR(20) NOT NULL CHECK (satuan IN ('kg', 'liter')),
+  harga_warga INTEGER NOT NULL DEFAULT 0,
+  harga_pengepul INTEGER NOT NULL DEFAULT 0,
   panduan_pilah TEXT,
   status_aktif BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- [16] Header nota setoran sampah dari warga ke Bank Sampah (total berat & total nilai rupiah untuk warga)
+-- [12] Header nota setoran sampah dari warga ke Bank Sampah (total berat & total nilai rupiah untuk warga)
 CREATE TABLE IF NOT EXISTS setoran_sampah (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   no_nota VARCHAR(40) NOT NULL UNIQUE,
-  warga_id INT NOT NULL,
+  warga_id INTEGER NOT NULL REFERENCES warga(id) ON DELETE RESTRICT,
   tanggal DATE NOT NULL,
-  total_berat DECIMAL(12, 3) NOT NULL DEFAULT 0.000,
-  total_nominal_warga DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+  total_berat NUMERIC(12, 3) NOT NULL DEFAULT 0,
+  total_nominal_warga NUMERIC(15, 2) NOT NULL DEFAULT 0,
   catatan TEXT,
-  user_id INT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (warga_id) REFERENCES warga(id) ON DELETE RESTRICT,
-  FOREIGN KEY (user_id) REFERENCES akun(id) ON DELETE SET NULL
+  user_id INTEGER REFERENCES akun(id) ON DELETE SET NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- [17] Rincian item sampah per nota setoran (menyimpan snapshot kode, nama, berat & harga saat setor)
+-- [13] Rincian item sampah per nota setoran (menyimpan snapshot kode, nama, berat & harga saat setor)
 CREATE TABLE IF NOT EXISTS setoran_item (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  setoran_id INT NOT NULL,
-  kategori_id INT NOT NULL,
+  id SERIAL PRIMARY KEY,
+  setoran_id INTEGER NOT NULL REFERENCES setoran_sampah(id) ON DELETE CASCADE,
+  kategori_id INTEGER NOT NULL REFERENCES jenis_sampah(id) ON DELETE RESTRICT,
   kode_snapshot VARCHAR(30) NOT NULL,
   nama_item_snapshot VARCHAR(150) NOT NULL,
   satuan_snapshot VARCHAR(20) NOT NULL,
-  berat_qty DECIMAL(12, 3) NOT NULL,
-  harga_warga_snapshot INT NOT NULL,
-  harga_pengepul_snapshot INT NOT NULL,
-  subtotal_warga DECIMAL(15, 2) NOT NULL,
-  FOREIGN KEY (setoran_id) REFERENCES setoran_sampah(id) ON DELETE CASCADE,
-  FOREIGN KEY (kategori_id) REFERENCES jenis_sampah(id) ON DELETE RESTRICT
+  berat_qty NUMERIC(12, 3) NOT NULL CHECK (berat_qty > 0),
+  harga_warga_snapshot INTEGER NOT NULL,
+  harga_pengepul_snapshot INTEGER NOT NULL,
+  subtotal_warga NUMERIC(15, 2) NOT NULL
 );
 
--- [18] Pencatatan penarikan/pencairan saldo tabungan bank sampah oleh warga (Tunai, Transfer, Tahunan)
+-- [14] Pencatatan penarikan/pencairan saldo tabungan bank sampah oleh warga (Tunai, Transfer, Tahunan)
 CREATE TABLE IF NOT EXISTS tarik_sampah (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   no_penarikan VARCHAR(40) NOT NULL UNIQUE,
-  warga_id INT NOT NULL,
+  warga_id INTEGER NOT NULL REFERENCES warga(id) ON DELETE RESTRICT,
   tanggal DATE NOT NULL,
-  metode ENUM('Tunai', 'Transfer', 'Pencairan Tahunan') NOT NULL,
-  nominal_tarik DECIMAL(15, 2) NOT NULL,
-  akun_kas_id INT NOT NULL,
+  metode VARCHAR(40) NOT NULL CHECK (metode IN ('Tunai', 'Transfer', 'Pencairan Tahunan')),
+  nominal_tarik NUMERIC(15, 2) NOT NULL CHECK (nominal_tarik > 0),
+  akun_kas_id INTEGER NOT NULL REFERENCES dompet(id) ON DELETE RESTRICT,
   keterangan TEXT,
-  user_id INT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (warga_id) REFERENCES warga(id) ON DELETE RESTRICT,
-  FOREIGN KEY (akun_kas_id) REFERENCES dompet(id) ON DELETE RESTRICT,
-  FOREIGN KEY (user_id) REFERENCES akun(id) ON DELETE SET NULL
+  user_id INTEGER REFERENCES akun(id) ON DELETE SET NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- [19] Buku mutasi/log keluar-masuk (KREDIT/DEBIT) saldo bank sampah per warga untuk riwayat audit
+-- [15] Buku mutasi/log keluar-masuk (KREDIT/DEBIT) saldo bank sampah per warga untuk riwayat audit
 CREATE TABLE IF NOT EXISTS mutasi_sampah (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  warga_id INT NOT NULL,
-  jenis ENUM('KREDIT', 'DEBIT') NOT NULL,
-  nominal DECIMAL(15, 2) NOT NULL,
-  saldo_sebelum DECIMAL(15, 2) NOT NULL,
-  saldo_sesudah DECIMAL(15, 2) NOT NULL,
+  id SERIAL PRIMARY KEY,
+  warga_id INTEGER NOT NULL REFERENCES warga(id) ON DELETE RESTRICT,
+  jenis VARCHAR(10) NOT NULL CHECK (jenis IN ('KREDIT', 'DEBIT')),
+  nominal NUMERIC(15, 2) NOT NULL,
+  saldo_sebelum NUMERIC(15, 2) NOT NULL,
+  saldo_sesudah NUMERIC(15, 2) NOT NULL,
   referensi_tipe VARCHAR(30) NOT NULL,
-  referensi_id INT NULL,
+  referensi_id INTEGER,
   keterangan TEXT,
-  user_id INT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (warga_id) REFERENCES warga(id) ON DELETE RESTRICT,
-  FOREIGN KEY (user_id) REFERENCES akun(id) ON DELETE SET NULL
+  user_id INTEGER REFERENCES akun(id) ON DELETE SET NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- [20] Pencatatan penjualan sampah terkumpul dari Bank Sampah ke pengepul (menambah saldo akun kas)
+-- [16] Catatan penjualan sampah terkumpul dari Bank Sampah ke pengepul (pencatatan / log perbandingan saldo)
 CREATE TABLE IF NOT EXISTS jual_sampah (
-  id INT AUTO_INCREMENT PRIMARY KEY,
+  id SERIAL PRIMARY KEY,
   no_transaksi VARCHAR(40) NOT NULL UNIQUE,
   tanggal DATE NOT NULL,
-  kontak_id INT NULL,
+  kontak_id INTEGER REFERENCES kontak(id) ON DELETE SET NULL,
   nama_pengepul VARCHAR(120) NOT NULL,
-  total_berat DECIMAL(12, 3) NOT NULL DEFAULT 0.000,
-  total_nominal DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
-  akun_kas_id INT NOT NULL,
-  rincian_item JSON NULL,
+  total_berat NUMERIC(12, 3) NOT NULL DEFAULT 0,
+  total_nominal NUMERIC(15, 2) NOT NULL DEFAULT 0,
+  akun_kas_id INTEGER NOT NULL REFERENCES dompet(id) ON DELETE RESTRICT,
+  rincian_item JSONB DEFAULT '[]'::jsonb,
   keterangan TEXT,
-  user_id INT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (kontak_id) REFERENCES kontak(id) ON DELETE SET NULL,
-  FOREIGN KEY (akun_kas_id) REFERENCES dompet(id) ON DELETE RESTRICT,
-  FOREIGN KEY (user_id) REFERENCES akun(id) ON DELETE SET NULL
+  user_id INTEGER REFERENCES akun(id) ON DELETE SET NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-SET FOREIGN_KEY_CHECKS = 1;
+CREATE INDEX IF NOT EXISTS idx_transaksi_kas_tanggal ON transaksi_kas(tanggal);
+CREATE INDEX IF NOT EXISTS idx_transaksi_kas_akun ON transaksi_kas(akun_id);
+CREATE INDEX IF NOT EXISTS idx_pesanan_status ON pesanan(status_bayar, status_pesanan);
+CREATE INDEX IF NOT EXISTS idx_setoran_sampah_warga ON setoran_sampah(warga_id);
+CREATE INDEX IF NOT EXISTS idx_mutasi_sampah_warga ON mutasi_sampah(warga_id);
+
+-- Trigger otomatis untuk memperbarui kolom updated_at saat UPDATE (setara ON UPDATE CURRENT_TIMESTAMP di MySQL)
+CREATE OR REPLACE FUNCTION set_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = CURRENT_TIMESTAMP;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_akun_updated_at ON akun;
+CREATE TRIGGER trg_akun_updated_at BEFORE UPDATE ON akun FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_warga_updated_at ON warga;
+CREATE TRIGGER trg_warga_updated_at BEFORE UPDATE ON warga FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_kontak_updated_at ON kontak;
+CREATE TRIGGER trg_kontak_updated_at BEFORE UPDATE ON kontak FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_dompet_updated_at ON dompet;
+CREATE TRIGGER trg_dompet_updated_at BEFORE UPDATE ON dompet FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_pesanan_updated_at ON pesanan;
+CREATE TRIGGER trg_pesanan_updated_at BEFORE UPDATE ON pesanan FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_hutang_piutang_updated_at ON hutang_piutang;
+CREATE TRIGGER trg_hutang_piutang_updated_at BEFORE UPDATE ON hutang_piutang FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_produk_updated_at ON produk;
+CREATE TRIGGER trg_produk_updated_at BEFORE UPDATE ON produk FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_jenis_sampah_updated_at ON jenis_sampah;
+CREATE TRIGGER trg_jenis_sampah_updated_at BEFORE UPDATE ON jenis_sampah FOR EACH ROW EXECUTE FUNCTION set_updated_at();
