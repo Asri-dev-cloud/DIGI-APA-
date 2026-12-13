@@ -48,7 +48,6 @@ export default function KerangkaAplikasi() {
         { to: '/kas/pesanan', label: 'Pencatatan Pesanan', icon: ClipboardList },
         { to: '/kas/dompet', label: 'Dompet & Rekening', icon: Wallet },
         { to: '/kas/hutang-piutang', label: 'Hutang & Piutang', icon: HandCoins },
-        { to: '/kas/anggaran-tagihan', label: 'Anggaran & Tagihan', icon: PiggyBank },
         { to: '/kas/laporan', label: 'Laporan Keuangan', icon: FileBarChart2 },
       ],
     },
@@ -71,7 +70,6 @@ export default function KerangkaAplikasi() {
       items: [
         { to: '/bank-sampah/setoran', label: 'Input Setoran Sampah', icon: Scale },
         { to: '/bank-sampah/penarikan', label: 'Saldo & Penarikan', icon: Banknote },
-        { to: '/bank-sampah/jual-pengepul', label: 'Jual ke Pengepul', icon: Truck },
         { to: '/bank-sampah/harga', label: 'Master Harga Sampah', icon: Tags },
       ],
     },

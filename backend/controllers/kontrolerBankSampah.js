@@ -447,37 +447,46 @@ export async function createJualPengepul(req, res) {
     const {
       tanggal = todayDate(),
       kontak_id = null,
-      nama_pengepul = '',
+      nama_pengepul = 'Pengepul',
       total_berat = 0,
       total_nominal,
-      akun_kas_id,
+      akun_kas_id = null,
       rincian_item = [],
       keterangan = '',
     } = req.body;
 
     const nominal = toNum(total_nominal);
-    if (!akun_kas_id || nominal <= 0) {
-      throw new HttpError(400, 'Dompet/rekening penerima dan total nominal (> 0) wajib diisi.');
+    if (nominal <= 0) {
+      throw new HttpError(400, 'Harga/saldo diterima dari pengepul (> 0) wajib diisi.');
     }
 
     const created = await withTransaction(async (tx) => {
-      const akunKas = await tx.getById('dompet', Number(akun_kas_id));
-      assertAkunUnitUsaha(akunKas, 'BANK_SAMPAH', 'penjualan sampah ke pengepul');
+      let resolvedAkunId = akun_kas_id ? Number(akun_kas_id) : null;
+      if (resolvedAkunId) {
+        const akunKas = await tx.getById('dompet', resolvedAkunId);
+        assertAkunUnitUsaha(akunKas, 'BANK_SAMPAH', 'penjualan sampah ke pengepul');
+      } else {
+        const allAkun = await tx.getAll('dompet', {}, { orderBy: 'id', orderDir: 'ASC' });
+        const defaultBs = allAkun.find(
+          (a) => a.unit_usaha === 'BANK_SAMPAH' || /sampah/i.test(String(a.nama_akun || ''))
+        );
+        if (!defaultBs) {
+          throw new HttpError(400, 'Belum ada dompet Bank Sampah.');
+        }
+        resolvedAkunId = defaultBs.id;
+      }
 
-      let resolvedNama = String(nama_pengepul || '').trim();
+      let resolvedNama = String(nama_pengepul || 'Pengepul').trim() || 'Pengepul';
       let resolvedKontakId = kontak_id ? Number(kontak_id) : null;
       if (resolvedKontakId) {
         const k = await tx.getById('kontak', resolvedKontakId);
-        if (!k) throw new HttpError(404, 'Kontak pengepul tidak ditemukan.');
-        if (!resolvedNama) resolvedNama = k.nama;
-      }
-      if (!resolvedNama) {
-        throw new HttpError(400, 'Nama pengepul atau kontak pengepul wajib diisi.');
+        if (k && !nama_pengepul) resolvedNama = k.nama;
       }
 
       const tglStr = String(tanggal).slice(0, 10) || todayDate();
       const no_transaksi = await generateDocNo(tx, 'jual_sampah', 'no_transaksi', 'JLP', tglStr);
 
+      // Pencatatan saja — tidak menambah saldo dompet agar tidak double-count dengan setoran warga
       const jual = await tx.insert('jual_sampah', {
         no_transaksi,
         tanggal: tglStr,
@@ -485,28 +494,16 @@ export async function createJualPengepul(req, res) {
         nama_pengepul: resolvedNama,
         total_berat: toNum(total_berat),
         total_nominal: nominal,
-        akun_kas_id: Number(akun_kas_id),
+        akun_kas_id: resolvedAkunId,
         rincian_item: Array.isArray(rincian_item) ? rincian_item : [],
         keterangan: String(keterangan || ''),
-        user_id: req.user.id,
-      });
-
-      await recordKasTransaction(tx, {
-        tanggal: tglStr,
-        jenis: 'MASUK',
-        akun_id: akun_kas_id,
-        kategori_kas: 'Penjualan Sampah ke Pengepul',
-        sumber_modul: 'BANK_SAMPAH',
-        referensi_id: jual.id,
-        nominal,
-        keterangan: `Penjualan Sampah ke ${resolvedNama} (${no_transaksi})`,
         user_id: req.user.id,
       });
 
       return jual;
     });
 
-    return res.status(201).json({ success: true, data: created, message: 'Penjualan sampah ke pengepul berhasil dicatat.' });
+    return res.status(201).json({ success: true, data: created, message: 'Catatan penjualan ke pengepul berhasil disimpan.' });
   } catch (err) {
     return handleControllerError(res, err, 'Gagal mencatat penjualan ke pengepul.');
   }

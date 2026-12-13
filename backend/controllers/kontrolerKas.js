@@ -23,13 +23,11 @@ export async function getDashboardSummary(req, res) {
     const period = currentPeriod();
 
     const data = await withRead(async (tx) => {
-      const [akun, transaksi, pesanan, penjualanPos, warga, tagihan, hutangPiutang] = await Promise.all([
+      const [akun, transaksi, pesanan, warga, hutangPiutang] = await Promise.all([
         tx.getAll('dompet', {}, { orderBy: 'id', orderDir: 'ASC' }),
         tx.getAll('transaksi_kas', {}, { orderBy: 'id', orderDir: 'DESC' }),
         tx.getAll('pesanan', {}, { orderBy: 'id', orderDir: 'DESC' }),
-        tx.getAll('penjualan', {}, { orderBy: 'id', orderDir: 'DESC' }),
         tx.getAll('warga'),
-        tx.getAll('tagihan_rutin', {}, { orderBy: 'tanggal_jatuh_tempo', orderDir: 'ASC' }),
         tx.getAll('hutang_piutang'),
       ]);
 
@@ -42,8 +40,10 @@ export async function getDashboardSummary(req, res) {
       );
       const totalPiutangPesanan = pesananBelumLunas.reduce((s, p) => s + toNum(p.sisa_tagihan), 0);
 
-      const posHariIni = penjualanPos.filter((p) => String(p.tanggal || '').slice(0, 10) === today);
-      const omzetPosHariIni = posHariIni.reduce((s, p) => s + toNum(p.grand_total), 0);
+      const posHariIni = pesanan.filter(
+        (p) => p.status_pesanan !== 'DIBATALKAN' && String(p.tanggal_pesan || '').slice(0, 10) === today
+      );
+      const omzetPosHariIni = posHariIni.reduce((s, p) => s + toNum(p.total_nominal), 0);
 
       const wargaAktif = warga.filter((w) => w.status_aktif);
       const totalTabunganWarga = warga.reduce((s, w) => s + toNum(w.saldo_bank_sampah), 0);
@@ -91,13 +91,6 @@ export async function getDashboardSummary(req, res) {
         nama_akun_tujuan: t.akun_tujuan_id ? akunMap.get(t.akun_tujuan_id) || '-' : null,
       }));
 
-      const tagihanBelumBayar = tagihan
-        .map((tg) => ({
-          ...tg,
-          status_bulan_ini: tg.periode_terakhir_dibayar === period ? 'SUDAH_BAYAR' : 'BELUM_BAYAR',
-        }))
-        .filter((tg) => tg.status_bulan_ini === 'BELUM_BAYAR');
-
       const totalHutang = hutangPiutang
         .filter((h) => h.jenis === 'HUTANG' && h.status !== 'LUNAS')
         .reduce((s, h) => s + toNum(h.sisa_nominal), 0);
@@ -124,7 +117,6 @@ export async function getDashboardSummary(req, res) {
         chart_7_hari: chart7Hari,
         transaksi_terbaru: transaksiTerbaru,
         pesanan_belum_lunas: pesananBelumLunas.slice(0, 5),
-        tagihan_belum_bayar: tagihanBelumBayar,
       };
     });
 
@@ -996,149 +988,7 @@ export async function bayarCicilanHutangPiutang(req, res) {
 }
 
 // ============================================================================
-// 6. ANGGARAN & TAGIHAN RUTIN
-// ============================================================================
-export async function listAnggaran(req, res) {
-  try {
-    const periode = req.query.periode || currentPeriod();
-    const data = await withRead(async (tx) => {
-      const [anggaran, transaksi] = await Promise.all([
-        tx.getAll('anggaran', { periode_bulan: periode }, { orderBy: 'kategori_kas', orderDir: 'ASC' }),
-        tx.getAll('transaksi_kas'),
-      ]);
-
-      const txBulan = transaksi.filter(
-        (t) => t.jenis === 'KELUAR' && String(t.tanggal || '').slice(0, 7) === periode
-      );
-
-      return anggaran.map((a) => {
-        const terpakai = txBulan
-          .filter((t) => String(t.kategori_kas || '').toLowerCase() === String(a.kategori_kas || '').toLowerCase())
-          .reduce((s, t) => s + toNum(t.nominal), 0);
-        const batas = toNum(a.batas_anggaran);
-        const persentase = batas > 0 ? Math.round((terpakai / batas) * 100) : 0;
-        return { ...a, terpakai, persentase };
-      });
-    });
-    return res.json({ success: true, periode, data });
-  } catch (err) {
-    return handleControllerError(res, err, 'Gagal memuat anggaran.');
-  }
-}
-
-export async function upsertAnggaran(req, res) {
-  try {
-    const { periode_bulan = currentPeriod(), kategori_kas, batas_anggaran } = req.body;
-    if (!kategori_kas || toNum(batas_anggaran) <= 0) {
-      throw new HttpError(400, 'Kategori kas dan batas anggaran (> 0) wajib diisi.');
-    }
-    const saved = await withTransaction(async (tx) => {
-      const existing = await tx.getOne('anggaran', {
-        periode_bulan,
-        kategori_kas: String(kategori_kas).trim(),
-      });
-      if (existing) {
-        return tx.updateById('anggaran', existing.id, { batas_anggaran: toNum(batas_anggaran) });
-      }
-      return tx.insert('anggaran', {
-        periode_bulan,
-        kategori_kas: String(kategori_kas).trim(),
-        batas_anggaran: toNum(batas_anggaran),
-      });
-    });
-    return res.json({ success: true, data: saved, message: 'Anggaran berhasil disimpan.' });
-  } catch (err) {
-    return handleControllerError(res, err, 'Gagal menyimpan anggaran.');
-  }
-}
-
-export async function deleteAnggaran(req, res) {
-  try {
-    const id = Number(req.params.id);
-    await withTransaction(async (tx) => {
-      const ok = await tx.deleteById('anggaran', id);
-      if (!ok) throw new HttpError(404, 'Anggaran tidak ditemukan.');
-    });
-    return res.json({ success: true, message: 'Anggaran dihapus.' });
-  } catch (err) {
-    return handleControllerError(res, err, 'Gagal menghapus anggaran.');
-  }
-}
-
-export async function listTagihanRutin(_req, res) {
-  try {
-    const period = currentPeriod();
-    const rows = await withRead((tx) => tx.getAll('tagihan_rutin', {}, { orderBy: 'tanggal_jatuh_tempo', orderDir: 'ASC' }));
-    const data = rows.map((r) => ({
-      ...r,
-      status_bulan_ini: r.periode_terakhir_dibayar === period ? 'SUDAH_BAYAR' : 'BELUM_BAYAR',
-    }));
-    return res.json({ success: true, periode: period, data });
-  } catch (err) {
-    return handleControllerError(res, err, 'Gagal memuat tagihan rutin.');
-  }
-}
-
-export async function createTagihanRutin(req, res) {
-  try {
-    const { nama_tagihan, kategori_kas, nominal_estimasi, tanggal_jatuh_tempo = 15 } = req.body;
-    if (!nama_tagihan || !kategori_kas || toNum(nominal_estimasi) <= 0) {
-      throw new HttpError(400, 'Nama tagihan, kategori kas, dan nominal estimasi wajib diisi.');
-    }
-    const created = await withTransaction((tx) =>
-      tx.insert('tagihan_rutin', {
-        nama_tagihan: String(nama_tagihan).trim(),
-        kategori_kas: String(kategori_kas).trim(),
-        nominal_estimasi: toNum(nominal_estimasi),
-        tanggal_jatuh_tempo: Math.min(31, Math.max(1, parseInt(tanggal_jatuh_tempo, 10) || 15)),
-        status_bulan_ini: 'BELUM_BAYAR',
-        periode_terakhir_dibayar: null,
-      })
-    );
-    return res.status(201).json({ success: true, data: created, message: 'Tagihan rutin berhasil ditambahkan.' });
-  } catch (err) {
-    return handleControllerError(res, err, 'Gagal menambah tagihan rutin.');
-  }
-}
-
-export async function bayarTagihanRutin(req, res) {
-  try {
-    const id = Number(req.params.id);
-    const { akun_id, nominal_aktual, tanggal = todayDate(), keterangan = '' } = req.body;
-    if (!akun_id) throw new HttpError(400, 'Pilih dompet/rekening pembayaran.');
-
-    const period = String(tanggal).slice(0, 7);
-    const updated = await withTransaction(async (tx) => {
-      const tagihan = await tx.getById('tagihan_rutin', id);
-      if (!tagihan) throw new HttpError(404, 'Tagihan rutin tidak ditemukan.');
-
-      const nominal = nominal_aktual !== undefined ? toNum(nominal_aktual) : toNum(tagihan.nominal_estimasi);
-      await recordKasTransaction(tx, {
-        tanggal,
-        jenis: 'KELUAR',
-        akun_id,
-        kategori_kas: tagihan.kategori_kas,
-        sumber_modul: 'TAGIHAN_RUTIN',
-        referensi_id: id,
-        nominal,
-        keterangan: keterangan || `Bayar Tagihan Rutin: ${tagihan.nama_tagihan} (${period})`,
-        user_id: req.user.id,
-      });
-
-      return tx.updateById('tagihan_rutin', id, {
-        status_bulan_ini: 'SUDAH_BAYAR',
-        periode_terakhir_dibayar: period,
-      });
-    });
-
-    return res.json({ success: true, data: updated, message: 'Tagihan rutin berhasil dibayar.' });
-  } catch (err) {
-    return handleControllerError(res, err, 'Gagal membayar tagihan rutin.');
-  }
-}
-
-// ============================================================================
-// 7. LAPORAN KEUANGAN & EXPORT EXCEL
+// 6. LAPORAN KEUANGAN & EXPORT EXCEL
 // ============================================================================
 async function buildLaporanData(rawStart, rawEnd) {
   let start = String(rawStart || '').slice(0, 10) || `${currentPeriod()}-01`;
@@ -1153,10 +1003,7 @@ async function buildLaporanData(rawStart, rawEnd) {
       transaksi,
       pesanan,
       pesananDetail,
-      penjualanPos,
-      penjualanPosDetail,
       hutangPiutang,
-      anggaran,
       bsSetoran,
       bsPenarikan,
       bsJualPengepul,
@@ -1165,10 +1012,7 @@ async function buildLaporanData(rawStart, rawEnd) {
       tx.getAll('transaksi_kas', {}, { orderBy: 'tanggal', orderDir: 'ASC' }),
       tx.getAll('pesanan', {}, { orderBy: 'id', orderDir: 'DESC' }),
       tx.getAll('pesanan_item'),
-      tx.getAll('penjualan', {}, { orderBy: 'tanggal', orderDir: 'ASC' }),
-      tx.getAll('penjualan_item'),
       tx.getAll('hutang_piutang'),
-      tx.getAll('anggaran'),
       tx.getAll('setoran_sampah'),
       tx.getAll('tarik_sampah'),
       tx.getAll('jual_sampah'),
@@ -1317,20 +1161,6 @@ async function buildLaporanData(rawStart, rawEnd) {
       piutang_lunas_count: hutangPiutang.filter((h) => h.jenis === 'PIUTANG' && h.status === 'LUNAS').length,
     };
 
-    // Realisasi Anggaran periode bulan start
-    const realisasiAnggaran = anggaran
-      .filter((a) => a.periode_bulan === period)
-      .map((a) => {
-        const terpakai = pengeluaranMap.get(a.kategori_kas) || 0;
-        const batas = toNum(a.batas_anggaran);
-        return {
-          kategori_kas: a.kategori_kas,
-          batas_anggaran: batas,
-          terpakai,
-          persentase: batas > 0 ? Math.round((terpakai / batas) * 100) : 0,
-        };
-      });
-
     // Rincian Pendapatan Panen (gaya buku catatan: per Tanggal -> Produk -> Pembeli & Qty -> Nominal)
     const pesananDetailMap = new Map();
     for (const d of pesananDetail) {
@@ -1338,13 +1168,6 @@ async function buildLaporanData(rawStart, rawEnd) {
       if (!pesananDetailMap.has(pid)) pesananDetailMap.set(pid, []);
       pesananDetailMap.get(pid).push(d);
     }
-    const posDetailMap = new Map();
-    for (const d of penjualanPosDetail) {
-      const sid = Number(d.penjualan_id);
-      if (!posDetailMap.has(sid)) posDetailMap.set(sid, []);
-      posDetailMap.get(sid).push(d);
-    }
-
     const hariMap = new Map();
     const addPanenEntry = (tanggal, namaProduk, entry) => {
       const tgl = String(tanggal || '').slice(0, 10);
@@ -1367,23 +1190,6 @@ async function buildLaporanData(rawStart, rawEnd) {
           subtotal: toNum(it.subtotal),
           no_ref: p.no_pesanan,
           status_bayar: p.status_bayar,
-        });
-      }
-    }
-
-    for (const s of penjualanPos) {
-      const d = String(s.tanggal || '').slice(0, 10);
-      if (d < start || d > end) continue;
-      const items = posDetailMap.get(Number(s.id)) || [];
-      for (const it of items) {
-        addPanenEntry(d, it.nama_produk_snapshot, {
-          nama_pembeli: s.nama_pembeli || 'Pembeli POS',
-          qty: toNum(it.qty),
-          satuan: it.satuan_snapshot || '',
-          harga_satuan: toNum(it.harga_snapshot),
-          subtotal: toNum(it.subtotal),
-          no_ref: s.no_struk,
-          status_bayar: s.metode_bayar === 'KASBON_BELUM_BAYAR' ? 'BELUM_BAYAR' : 'SUDAH_BAYAR',
         });
       }
     }
@@ -1422,7 +1228,6 @@ async function buildLaporanData(rawStart, rawEnd) {
       rekap_bank_sampah: rekapBankSampah,
       rekap_pesanan: rekapPesanan,
       rekap_hutang_piutang: rekapHp,
-      realisasi_anggaran: realisasiAnggaran,
       rincian_pendapatan_panen: {
         total_pendapatan: totalPendapatanPanen,
         total_piutang: totalPiutangPanen,

@@ -93,19 +93,18 @@ export default function HalamanKasPesanan() {
     setLoading(true);
     setLoadingSales(true);
     try {
-      const [pRes, akRes, kRes, prRes, sRes] = await Promise.all([
+      const [pRes, akRes, kRes, prRes] = await Promise.all([
         api.get('/kas/pesanan'),
         api.get('/kas/akun'),
         api.get('/kontak'),
         api.get('/pos/produk'),
-        api.get('/pos/penjualan'),
       ]);
       setPesanan(pRes.data?.data || []);
       const allAkun = akRes.data?.data || [];
       setAkun(allAkun.filter((a) => (a.unit_usaha ? a.unit_usaha === 'MART' : !/sampah/i.test(String(a.nama_akun || '')))));
       setKontak(kRes.data?.data || []);
       setProduk(prRes.data?.data || []);
-      setSales(sRes.data?.data || []);
+      setSales([]);
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     } finally {

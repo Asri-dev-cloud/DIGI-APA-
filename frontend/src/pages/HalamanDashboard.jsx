@@ -154,7 +154,7 @@ export default function HalamanDashboard() {
               </div>
               <span className="text-[11px] font-bold text-center leading-tight">Saldo Bank Sampah</span>
             </button>
-            <Link to={hasModule('KAS') ? '/kas/laporan' : '/dashboard'} className="flex flex-col items-center gap-1.5 group">
+            <Link to={hasModule('BANK_SAMPAH') ? '/bank-sampah/jual-pengepul' : '/dashboard'} className="flex flex-col items-center gap-1.5 group">
               <div className="w-11 h-11 rounded-full bg-white/85 text-[#0F4C36] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
                 <FileBarChart2 className="w-5 h-5" />
               </div>
@@ -256,7 +256,7 @@ export default function HalamanDashboard() {
 
             <Link to="/kas/pesanan?tab=riwayat" className="bg-white rounded-2xl border border-[#E2E6D8] hover:border-[#A3D929] p-3 flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase">Omzet POS Hari Ini</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase">Omzet Pesanan Hari Ini</p>
                 <p className="text-sm font-extrabold text-[#0F4C36]">{formatRupiah(r.omzet_pos_hari_ini)}</p>
               </div>
               <span className="px-2 py-0.5 rounded-full bg-[#EBF5D6] text-[#0F4C36] text-[11px] font-bold">
@@ -272,9 +272,8 @@ export default function HalamanDashboard() {
                   <p className="text-sm font-extrabold text-[#0F4C36]">{formatRupiah(r.total_tabungan_warga)}</p>
                 </div>
               </div>
-              <span className="text-[11px] font-bold text-[#436152] flex items-center gap-1">
-                <BellRing className="w-3.5 h-3.5 text-amber-600" />
-                Tagihan ({(data?.tagihan_belum_bayar || []).length})
+              <span className="text-[11px] font-bold text-[#436152]">
+                {r.jumlah_warga_aktif || 0} Warga Aktif
               </span>
             </Link>
           </div>

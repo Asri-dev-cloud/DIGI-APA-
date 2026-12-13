@@ -17,7 +17,6 @@ const HalamanKasTransaksi = lazy(() => import('./pages/kas/HalamanKasTransaksi')
 const HalamanKasPesanan = lazy(() => import('./pages/kas/HalamanKasPesanan'));
 const HalamanKasDompet = lazy(() => import('./pages/kas/HalamanKasDompet'));
 const HalamanKasHutangPiutang = lazy(() => import('./pages/kas/HalamanKasHutangPiutang'));
-const HalamanKasAnggaranTagihan = lazy(() => import('./pages/kas/HalamanKasAnggaranTagihan'));
 const HalamanKasLaporan = lazy(() => import('./pages/kas/HalamanKasLaporan'));
 
 const HalamanPosProduk = lazy(() => import('./pages/pos/HalamanPosProduk'));
@@ -147,7 +146,6 @@ export default function App() {
               <Route path="/kas/pesanan" element={<ModuleRoute modul="KAS"><HalamanKasPesanan /></ModuleRoute>} />
               <Route path="/kas/dompet" element={<HalamanKasDompet />} />
               <Route path="/kas/hutang-piutang" element={<ModuleRoute modul="KAS"><HalamanKasHutangPiutang /></ModuleRoute>} />
-              <Route path="/kas/anggaran-tagihan" element={<ModuleRoute modul="KAS"><HalamanKasAnggaranTagihan /></ModuleRoute>} />
               <Route path="/kas/laporan" element={<ModuleRoute modul="KAS"><HalamanKasLaporan /></ModuleRoute>} />
 
               {/* POS Buruan Hade */}

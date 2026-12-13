@@ -143,33 +143,9 @@ CREATE TABLE IF NOT EXISTS cicilan_hutang (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- [10] Target batas anggaran pengeluaran per bulan (YYYY-MM) dan kategori kas
-CREATE TABLE IF NOT EXISTS anggaran (
-  id SERIAL PRIMARY KEY,
-  periode_bulan VARCHAR(7) NOT NULL,
-  kategori_kas VARCHAR(100) NOT NULL,
-  batas_anggaran NUMERIC(15, 2) NOT NULL DEFAULT 0,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE (periode_bulan, kategori_kas)
-);
+-- 3. MODUL POINT OF SALE (POS) BURUAN HADE
 
--- [11] Daftar tagihan rutin bulanan (listrik, air, iuran, dll.) beserta tanggal jatuh tempo & status bayar
-CREATE TABLE IF NOT EXISTS tagihan_rutin (
-  id SERIAL PRIMARY KEY,
-  nama_tagihan VARCHAR(120) NOT NULL,
-  kategori_kas VARCHAR(100) NOT NULL,
-  nominal_estimasi NUMERIC(15, 2) NOT NULL DEFAULT 0,
-  tanggal_jatuh_tempo INTEGER NOT NULL CHECK (tanggal_jatuh_tempo BETWEEN 1 AND 31),
-  status_bulan_ini VARCHAR(20) NOT NULL DEFAULT 'BELUM_BAYAR' CHECK (status_bulan_ini IN ('BELUM_BAYAR', 'SUDAH_BAYAR')),
-  periode_terakhir_dibayar VARCHAR(7),
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
--- 3. MODUL POINT OF SALE (POS) BURUAN HADE (PREFIX: pos_)
-
--- [12] Master katalog produk hasil panen/olahan Buruan Hade untuk dijual di kasir POS (harga & stok)
+-- [12] Master katalog produk hasil panen/olahan Buruan Hade (harga & stok)
 CREATE TABLE IF NOT EXISTS produk (
   id SERIAL PRIMARY KEY,
   kode_produk VARCHAR(30) NOT NULL UNIQUE,
@@ -182,34 +158,6 @@ CREATE TABLE IF NOT EXISTS produk (
   status_aktif BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
--- [13] Header struk penjualan kasir POS (pembeli, total, diskon, metode bayar & akun kas tujuan)
-CREATE TABLE IF NOT EXISTS penjualan (
-  id SERIAL PRIMARY KEY,
-  no_struk VARCHAR(40) NOT NULL UNIQUE,
-  tanggal TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  nama_pembeli VARCHAR(120) NOT NULL DEFAULT 'Pembeli Umum',
-  kontak_id INTEGER REFERENCES kontak(id) ON DELETE SET NULL,
-  total_belanja NUMERIC(15, 2) NOT NULL DEFAULT 0,
-  diskon NUMERIC(15, 2) NOT NULL DEFAULT 0,
-  grand_total NUMERIC(15, 2) NOT NULL DEFAULT 0,
-  metode_bayar VARCHAR(30) NOT NULL CHECK (metode_bayar IN ('TUNAI', 'TRANSFER', 'QRIS', 'KASBON_BELUM_BAYAR')),
-  akun_kas_id INTEGER REFERENCES dompet(id) ON DELETE SET NULL,
-  user_id INTEGER REFERENCES akun(id) ON DELETE SET NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
--- [14] Rincian produk per struk POS (menyimpan snapshot nama, satuan & harga saat transaksi terjadi)
-CREATE TABLE IF NOT EXISTS penjualan_item (
-  id SERIAL PRIMARY KEY,
-  penjualan_id INTEGER NOT NULL REFERENCES penjualan(id) ON DELETE CASCADE,
-  produk_id INTEGER NOT NULL REFERENCES produk(id) ON DELETE RESTRICT,
-  nama_produk_snapshot VARCHAR(120) NOT NULL,
-  satuan_snapshot VARCHAR(30) NOT NULL,
-  qty NUMERIC(12, 2) NOT NULL CHECK (qty > 0),
-  harga_snapshot INTEGER NOT NULL,
-  subtotal NUMERIC(15, 2) NOT NULL
 );
 
 -- 4. MODUL TABUNGAN BANK SAMPAH (PREFIX: bs_)
@@ -304,7 +252,6 @@ CREATE TABLE IF NOT EXISTS jual_sampah (
 CREATE INDEX IF NOT EXISTS idx_transaksi_kas_tanggal ON transaksi_kas(tanggal);
 CREATE INDEX IF NOT EXISTS idx_transaksi_kas_akun ON transaksi_kas(akun_id);
 CREATE INDEX IF NOT EXISTS idx_pesanan_status ON pesanan(status_bayar, status_pesanan);
-CREATE INDEX IF NOT EXISTS idx_penjualan_tanggal ON penjualan(tanggal);
 CREATE INDEX IF NOT EXISTS idx_setoran_sampah_warga ON setoran_sampah(warga_id);
 CREATE INDEX IF NOT EXISTS idx_mutasi_sampah_warga ON mutasi_sampah(warga_id);
 
@@ -334,12 +281,6 @@ CREATE TRIGGER trg_pesanan_updated_at BEFORE UPDATE ON pesanan FOR EACH ROW EXEC
 
 DROP TRIGGER IF EXISTS trg_hutang_piutang_updated_at ON hutang_piutang;
 CREATE TRIGGER trg_hutang_piutang_updated_at BEFORE UPDATE ON hutang_piutang FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-
-DROP TRIGGER IF EXISTS trg_anggaran_updated_at ON anggaran;
-CREATE TRIGGER trg_anggaran_updated_at BEFORE UPDATE ON anggaran FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-
-DROP TRIGGER IF EXISTS trg_tagihan_rutin_updated_at ON tagihan_rutin;
-CREATE TRIGGER trg_tagihan_rutin_updated_at BEFORE UPDATE ON tagihan_rutin FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 DROP TRIGGER IF EXISTS trg_produk_updated_at ON produk;
 CREATE TRIGGER trg_produk_updated_at BEFORE UPDATE ON produk FOR EACH ROW EXECUTE FUNCTION set_updated_at();

@@ -13,31 +13,25 @@ import {
 } from '../controllers/kontrolerWargaKontak.js';
 import {
   bayarCicilanHutangPiutang,
-  bayarTagihanRutin,
   catatHutangPesanan,
   createAkun,
   createHutangPiutang,
   createPesanan,
-  createTagihanRutin,
   createTransaksi,
   deleteAkun,
-  deleteAnggaran,
   exportLaporanExcel,
   getDashboardSummary,
   getLaporanKeuangan,
   listAkun,
-  listAnggaran,
   listHutangPiutang,
   listPesanan,
-  listTagihanRutin,
   listTransaksi,
   lunasiPesanan,
   transferAntarAkun,
   updateAkun,
   updateStatusPesanan,
-  upsertAnggaran,
 } from '../controllers/kontrolerKas.js';
-import { checkoutPos, createProduk, deleteProduk, listPenjualan, listProduk, updateProduk } from '../controllers/kontrolerPos.js';
+import { createProduk, deleteProduk, listProduk, updateProduk } from '../controllers/kontrolerPos.js';
 import {
   createJualPengepul,
   createKategoriSampah,
@@ -122,24 +116,14 @@ router.get('/kas/hutang-piutang', requireModule('KAS'), listHutangPiutang);
 router.post('/kas/hutang-piutang', requireModule('KAS'), createHutangPiutang);
 router.post('/kas/hutang-piutang/:id/bayar', requireModule('KAS'), bayarCicilanHutangPiutang);
 
-router.get('/kas/anggaran', requireModule('KAS'), listAnggaran);
-router.post('/kas/anggaran', requireModule('KAS'), upsertAnggaran);
-router.delete('/kas/anggaran/:id', requireModule('KAS'), deleteAnggaran);
-
-router.get('/kas/tagihan-rutin', requireModule('KAS'), listTagihanRutin);
-router.post('/kas/tagihan-rutin', requireModule('KAS'), createTagihanRutin);
-router.post('/kas/tagihan-rutin/:id/bayar', requireModule('KAS'), bayarTagihanRutin);
-
 router.get('/kas/laporan', requireModule('KAS'), getLaporanKeuangan);
 router.get('/kas/laporan/excel', requireModule('KAS'), exportLaporanExcel);
 
-// POS Buruan Hade
+// Produk Panen Buruan Hade
 router.get('/pos/produk', requireModule('POS', 'KAS'), listProduk);
 router.post('/pos/produk', requireModule('POS'), createProduk);
 router.put('/pos/produk/:id', requireModule('POS'), updateProduk);
 router.delete('/pos/produk/:id', requireModule('POS'), deleteProduk);
-router.post('/pos/checkout', requireModule('POS'), checkoutPos);
-router.get('/pos/penjualan', requireModule('POS', 'KAS'), listPenjualan);
 
 // Bank Sampah
 router.get('/bank-sampah/kategori', requireModule('BANK_SAMPAH'), listKategoriSampah);
