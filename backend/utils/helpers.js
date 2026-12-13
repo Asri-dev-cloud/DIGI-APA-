@@ -110,7 +110,7 @@ export async function recordKasTransaction(tx, payload) {
     throw new HttpError(400, 'Jenis transaksi kas tidak valid.');
   }
 
-  const akunAsal = await tx.getById('kas_akun', akun_id);
+  const akunAsal = await tx.getById('dompet', akun_id);
   if (!akunAsal) {
     throw new HttpError(404, 'Dompet/rekening asal tidak ditemukan.');
   }
@@ -134,17 +134,17 @@ export async function recordKasTransaction(tx, payload) {
   }
 
   if (jenis === 'MASUK') {
-    await tx.increment('kas_akun', akunAsal.id, 'saldo_saat_ini', amount);
+    await tx.increment('dompet', akunAsal.id, 'saldo_saat_ini', amount);
   } else if (jenis === 'KELUAR') {
     if (toNum(akunAsal.saldo_saat_ini) < amount) {
       throw new HttpError(400, `Saldo ${akunAsal.nama_akun} tidak mencukupi (tersedia Rp ${toNum(akunAsal.saldo_saat_ini).toLocaleString('id-ID')}).`);
     }
-    await tx.increment('kas_akun', akunAsal.id, 'saldo_saat_ini', -amount);
+    await tx.increment('dompet', akunAsal.id, 'saldo_saat_ini', -amount);
   } else if (jenis === 'TRANSFER') {
     if (!akun_tujuan_id || Number(akun_tujuan_id) === Number(akun_id)) {
       throw new HttpError(400, 'Dompet/rekening tujuan harus berbeda dari dompet asal.');
     }
-    const akunTujuan = await tx.getById('kas_akun', akun_tujuan_id);
+    const akunTujuan = await tx.getById('dompet', akun_tujuan_id);
     if (!akunTujuan) {
       throw new HttpError(404, 'Dompet/rekening tujuan tidak ditemukan.');
     }
@@ -157,13 +157,13 @@ export async function recordKasTransaction(tx, payload) {
     if (toNum(akunAsal.saldo_saat_ini) < amount) {
       throw new HttpError(400, `Saldo ${akunAsal.nama_akun} tidak mencukupi untuk transfer.`);
     }
-    await tx.increment('kas_akun', akunAsal.id, 'saldo_saat_ini', -amount);
-    await tx.increment('kas_akun', akunTujuan.id, 'saldo_saat_ini', amount);
+    await tx.increment('dompet', akunAsal.id, 'saldo_saat_ini', -amount);
+    await tx.increment('dompet', akunTujuan.id, 'saldo_saat_ini', amount);
   }
 
-  const no_transaksi = await generateDocNo(tx, 'kas_transaksi', 'no_transaksi', 'KAS', tanggal);
+  const no_transaksi = await generateDocNo(tx, 'transaksi_kas', 'no_transaksi', 'KAS', tanggal);
 
-  return tx.insert('kas_transaksi', {
+  return tx.insert('transaksi_kas', {
     no_transaksi,
     tanggal: String(tanggal).slice(0, 10),
     jenis,

@@ -20,7 +20,7 @@ export async function listKategoriSampah(req, res) {
     const kategori = req.query.kategori_utama || '';
     const hanyaAktif = req.query.aktif === 'true';
 
-    let rows = await withRead((tx) => tx.getAll('bs_kategori_sampah', {}, { orderBy: 'id', orderDir: 'ASC' }));
+    let rows = await withRead((tx) => tx.getAll('jenis_sampah', {}, { orderBy: 'id', orderDir: 'ASC' }));
     if (hanyaAktif) rows = rows.filter((r) => r.status_aktif);
     if (kategori) rows = rows.filter((r) => r.kategori_utama === kategori);
     if (q) {
@@ -63,12 +63,12 @@ export async function createKategoriSampah(req, res) {
     const isB3 = cleanKode === 'B3-ELEKTRONIK';
 
     const created = await withTransaction(async (tx) => {
-      const existing = await tx.getAll('bs_kategori_sampah');
+      const existing = await tx.getAll('jenis_sampah');
       if (existing.some((k) => String(k.kode).toUpperCase() === cleanKode)) {
         throw new HttpError(400, `Kode sampah ${cleanKode} sudah terdaftar.`);
       }
 
-      return tx.insert('bs_kategori_sampah', {
+      return tx.insert('jenis_sampah', {
         kode: cleanKode,
         nama_item: String(nama_item).trim(),
         kategori_utama,
@@ -92,11 +92,11 @@ export async function updateKategoriSampah(req, res) {
     const { nama_item, kategori_utama, satuan, harga_warga, harga_pengepul, panduan_pilah, status_aktif } = req.body;
 
     const updated = await withTransaction(async (tx) => {
-      const target = await tx.getById('bs_kategori_sampah', id);
+      const target = await tx.getById('jenis_sampah', id);
       if (!target) throw new HttpError(404, 'Kategori sampah tidak ditemukan.');
 
       const isB3 = String(target.kode).toUpperCase() === 'B3-ELEKTRONIK';
-      return tx.updateById('bs_kategori_sampah', id, {
+      return tx.updateById('jenis_sampah', id, {
         nama_item: nama_item !== undefined ? String(nama_item).trim() : target.nama_item,
         kategori_utama: kategori_utama && KATEGORI_UTAMA.includes(kategori_utama) ? kategori_utama : target.kategori_utama,
         satuan: satuan && ['kg', 'liter'].includes(satuan) ? satuan : target.satuan,
@@ -119,10 +119,10 @@ export async function deleteKategoriSampah(req, res) {
     if (!id) throw new HttpError(400, 'ID item sampah tidak valid.');
 
     await withTransaction(async (tx) => {
-      const target = await tx.getById('bs_kategori_sampah', id);
+      const target = await tx.getById('jenis_sampah', id);
       if (!target) throw new HttpError(404, 'Item sampah tidak ditemukan.');
 
-      const usedInSetoran = await tx.getAll('bs_setoran_detail', { kategori_id: id });
+      const usedInSetoran = await tx.getAll('setoran_item', { kategori_id: id });
       if (usedInSetoran.length > 0) {
         throw new HttpError(
           400,
@@ -130,7 +130,7 @@ export async function deleteKategoriSampah(req, res) {
         );
       }
 
-      await tx.deleteById('bs_kategori_sampah', id);
+      await tx.deleteById('jenis_sampah', id);
     });
 
     return res.json({ success: true, message: 'Item sampah berhasil dihapus.' });
@@ -147,8 +147,8 @@ export async function listSetoran(req, res) {
     const { warga_id, start, end } = req.query;
     const data = await withRead(async (tx) => {
       const [setoran, details, warga] = await Promise.all([
-        tx.getAll('bs_setoran', {}, { orderBy: 'id', orderDir: 'DESC' }),
-        tx.getAll('bs_setoran_detail'),
+        tx.getAll('setoran_sampah', {}, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('setoran_item'),
         tx.getAll('warga'),
       ]);
       const wargaMap = new Map(warga.map((w) => [w.id, w]));
@@ -199,7 +199,7 @@ export async function createSetoran(req, res) {
         if (!kategoriId || beratQty <= 0) {
           throw new HttpError(400, 'Item setoran tidak valid (berat/qty harus > 0).');
         }
-        const kat = await tx.getById('bs_kategori_sampah', kategoriId);
+        const kat = await tx.getById('jenis_sampah', kategoriId);
         if (!kat) throw new HttpError(404, `Kategori sampah ID ${kategoriId} tidak ditemukan.`);
 
         // Logika Khusus B3-ELEKTRONIK: wajib Rp 0 (Donasi)
@@ -224,9 +224,9 @@ export async function createSetoran(req, res) {
       }
 
       const tglStr = String(tanggal).slice(0, 10) || todayDate();
-      const no_nota = await generateDocNo(tx, 'bs_setoran', 'no_nota', 'STR', tglStr);
+      const no_nota = await generateDocNo(tx, 'setoran_sampah', 'no_nota', 'STR', tglStr);
 
-      const setoran = await tx.insert('bs_setoran', {
+      const setoran = await tx.insert('setoran_sampah', {
         no_nota,
         warga_id: warga.id,
         tanggal: tglStr,
@@ -238,7 +238,7 @@ export async function createSetoran(req, res) {
 
       const savedDetails = [];
       for (const det of preparedDetails) {
-        const d = await tx.insert('bs_setoran_detail', {
+        const d = await tx.insert('setoran_item', {
           setoran_id: setoran.id,
           ...det,
         });
@@ -250,7 +250,7 @@ export async function createSetoran(req, res) {
 
       await tx.updateById('warga', warga.id, { saldo_bank_sampah: saldoSesudah });
 
-      await tx.insert('bs_mutasi_saldo', {
+      await tx.insert('mutasi_sampah', {
         warga_id: warga.id,
         jenis: 'KREDIT',
         nominal: totalNominalWarga,
@@ -285,9 +285,9 @@ export async function listPenarikan(req, res) {
     const { warga_id } = req.query;
     const data = await withRead(async (tx) => {
       const [rows, warga, akun] = await Promise.all([
-        tx.getAll('bs_penarikan', {}, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('tarik_sampah', {}, { orderBy: 'id', orderDir: 'DESC' }),
         tx.getAll('warga'),
-        tx.getAll('kas_akun'),
+        tx.getAll('dompet'),
       ]);
       const wargaMap = new Map(warga.map((w) => [w.id, w]));
       const akunMap = new Map(akun.map((a) => [a.id, a.nama_akun]));
@@ -330,7 +330,7 @@ export async function createPenarikan(req, res) {
     }
 
     const result = await withTransaction(async (tx) => {
-      const akunKas = await tx.getById('kas_akun', Number(akun_kas_id));
+      const akunKas = await tx.getById('dompet', Number(akun_kas_id));
       assertAkunUnitUsaha(akunKas, 'BANK_SAMPAH', 'penarikan tabungan Bank Sampah');
 
       const warga = await tx.getById('warga', Number(warga_id));
@@ -345,9 +345,9 @@ export async function createPenarikan(req, res) {
       }
 
       const tglStr = String(tanggal).slice(0, 10) || todayDate();
-      const no_penarikan = await generateDocNo(tx, 'bs_penarikan', 'no_penarikan', 'TRK', tglStr);
+      const no_penarikan = await generateDocNo(tx, 'tarik_sampah', 'no_penarikan', 'TRK', tglStr);
 
-      const penarikan = await tx.insert('bs_penarikan', {
+      const penarikan = await tx.insert('tarik_sampah', {
         no_penarikan,
         warga_id: warga.id,
         tanggal: tglStr,
@@ -361,7 +361,7 @@ export async function createPenarikan(req, res) {
       const saldoSesudah = saldoSebelum - nominal;
       await tx.updateById('warga', warga.id, { saldo_bank_sampah: saldoSesudah });
 
-      await tx.insert('bs_mutasi_saldo', {
+      await tx.insert('mutasi_sampah', {
         warga_id: warga.id,
         jenis: 'DEBIT',
         nominal,
@@ -402,8 +402,8 @@ export async function listJualPengepul(_req, res) {
   try {
     const data = await withRead(async (tx) => {
       const [rows, akun] = await Promise.all([
-        tx.getAll('bs_jual_pengepul', {}, { orderBy: 'id', orderDir: 'DESC' }),
-        tx.getAll('kas_akun'),
+        tx.getAll('jual_sampah', {}, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('dompet'),
       ]);
       const akunMap = new Map(akun.map((a) => [a.id, a.nama_akun]));
       return rows.map((r) => ({ ...r, nama_akun: akunMap.get(r.akun_kas_id) || '-' }));
@@ -433,7 +433,7 @@ export async function createJualPengepul(req, res) {
     }
 
     const created = await withTransaction(async (tx) => {
-      const akunKas = await tx.getById('kas_akun', Number(akun_kas_id));
+      const akunKas = await tx.getById('dompet', Number(akun_kas_id));
       assertAkunUnitUsaha(akunKas, 'BANK_SAMPAH', 'penjualan sampah ke pengepul');
 
       let resolvedNama = String(nama_pengepul || '').trim();
@@ -448,9 +448,9 @@ export async function createJualPengepul(req, res) {
       }
 
       const tglStr = String(tanggal).slice(0, 10) || todayDate();
-      const no_transaksi = await generateDocNo(tx, 'bs_jual_pengepul', 'no_transaksi', 'JLP', tglStr);
+      const no_transaksi = await generateDocNo(tx, 'jual_sampah', 'no_transaksi', 'JLP', tglStr);
 
-      const jual = await tx.insert('bs_jual_pengepul', {
+      const jual = await tx.insert('jual_sampah', {
         no_transaksi,
         tanggal: tglStr,
         kontak_id: resolvedKontakId,
@@ -510,10 +510,10 @@ export async function cekTabunganPublik(req, res) {
       }
 
       const [setoran, details, penarikan, hargaSampah] = await Promise.all([
-        tx.getAll('bs_setoran', { warga_id: warga.id }, { orderBy: 'id', orderDir: 'DESC' }),
-        tx.getAll('bs_setoran_detail'),
-        tx.getAll('bs_penarikan', { warga_id: warga.id }, { orderBy: 'id', orderDir: 'DESC' }),
-        tx.getAll('bs_kategori_sampah', {}, { orderBy: 'id', orderDir: 'ASC' }),
+        tx.getAll('setoran_sampah', { warga_id: warga.id }, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('setoran_item'),
+        tx.getAll('tarik_sampah', { warga_id: warga.id }, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('jenis_sampah', {}, { orderBy: 'id', orderDir: 'ASC' }),
       ]);
 
       const detailMap = new Map();

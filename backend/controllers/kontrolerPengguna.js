@@ -13,7 +13,7 @@ function normalizeModules(izin, role) {
 
 export async function listUsers(_req, res) {
   try {
-    const users = await withRead((tx) => tx.getAll('users', {}, { orderBy: 'id', orderDir: 'ASC' }));
+    const users = await withRead((tx) => tx.getAll('akun', {}, { orderBy: 'id', orderDir: 'ASC' }));
     return res.json({ success: true, data: users.map(sanitizeUser) });
   } catch (err) {
     return handleControllerError(res, err, 'Gagal memuat daftar pengguna.');
@@ -34,7 +34,7 @@ export async function createUser(req, res) {
     }
 
     const created = await withTransaction(async (tx) => {
-      const existing = await tx.getAll('users');
+      const existing = await tx.getAll('akun');
       const uname = String(username).trim().toLowerCase();
       const mail = email ? String(email).trim().toLowerCase() : null;
       if (existing.some((u) => String(u.username).toLowerCase() === uname)) {
@@ -45,7 +45,7 @@ export async function createUser(req, res) {
       }
 
       const password_hash = await bcrypt.hash(String(password), 10);
-      return tx.insert('users', {
+      return tx.insert('akun', {
         nama: String(nama).trim(),
         username: uname,
         email: mail,
@@ -69,14 +69,14 @@ export async function updateUser(req, res) {
     const { nama, username, email, password, no_hp, role, izin_modul, status_aktif } = req.body;
 
     const updated = await withTransaction(async (tx) => {
-      const target = await tx.getById('users', id);
+      const target = await tx.getById('akun', id);
       if (!target) throw new HttpError(404, 'Akun pengurus tidak ditemukan.');
 
       if (target.id === req.user.id && status_aktif === false) {
         throw new HttpError(400, 'Tidak dapat menonaktifkan akun Anda sendiri.');
       }
 
-      const existing = await tx.getAll('users');
+      const existing = await tx.getAll('akun');
       const nextRole = role && ['ADMIN', 'PENDAMPING_ADMIN'].includes(role) ? role : target.role;
       const uname = username ? String(username).trim().toLowerCase() : target.username;
       const mail = email !== undefined ? (email ? String(email).trim().toLowerCase() : null) : target.email;
@@ -105,7 +105,7 @@ export async function updateUser(req, res) {
         patch.password_hash = await bcrypt.hash(String(password), 10);
       }
 
-      return tx.updateById('users', id, patch);
+      return tx.updateById('akun', id, patch);
     });
 
     return res.json({ success: true, data: sanitizeUser(updated), message: 'Akun pengurus berhasil diperbarui.' });

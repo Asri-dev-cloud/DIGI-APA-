@@ -34,7 +34,7 @@ export async function authenticate(req, res, next) {
     }
 
     const decoded = jwt.verify(token, JWT_SECRET);
-    const user = await withRead((tx) => tx.getById('users', decoded.id));
+    const user = await withRead((tx) => tx.getById('akun', decoded.id));
     if (!user) {
       return res.status(401).json({ success: false, message: 'Akun pengguna tidak ditemukan.' });
     }

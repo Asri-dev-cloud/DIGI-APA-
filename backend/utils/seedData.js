@@ -71,12 +71,12 @@ export const KAS_AKUN_DEFAULT = [
 export async function ensureSeeded() {
   await ensureSchemaCompat();
   return withTransaction(async (tx) => {
-    const existingUsers = await tx.getAll('users');
+    const existingUsers = await tx.getAll('akun');
     if (existingUsers.length === 0) {
       const adminHash = await bcrypt.hash('admin123', 10);
       const pendampingHash = await bcrypt.hash('pendamping123', 10);
 
-      await tx.insert('users', {
+      await tx.insert('akun', {
         nama: 'Pengurus Utama Bumi Hade',
         username: 'admin',
         email: 'admin@bumihade.id',
@@ -87,7 +87,7 @@ export async function ensureSeeded() {
         status_aktif: true,
       });
 
-      await tx.insert('users', {
+      await tx.insert('akun', {
         nama: 'Pendamping Lapangan',
         username: 'pendamping',
         email: 'pendamping@bumihade.id',
@@ -99,27 +99,27 @@ export async function ensureSeeded() {
       });
     }
 
-    const existingKategori = await tx.getAll('bs_kategori_sampah');
+    const existingKategori = await tx.getAll('jenis_sampah');
     const existingKategoriCodes = new Set(
       existingKategori.map((k) => String(k.kode || '').trim().toUpperCase())
     );
     for (const item of BANK_SAMPAH_33_ITEMS) {
       if (!existingKategoriCodes.has(item.kode.toUpperCase())) {
-        await tx.insert('bs_kategori_sampah', {
+        await tx.insert('jenis_sampah', {
           ...item,
           status_aktif: true,
         });
       }
     }
 
-    const existingAkun = await tx.getAll('kas_akun');
+    const existingAkun = await tx.getAll('dompet');
     if (existingAkun.length === 0) {
       for (const akun of KAS_AKUN_DEFAULT) {
-        await tx.insert('kas_akun', akun);
+        await tx.insert('dompet', akun);
       }
     }
 
-    const existingProduk = await tx.getAll('pos_produk');
+    const existingProduk = await tx.getAll('produk');
     const existingNames = new Set(existingProduk.map((p) => String(p.nama_produk || '').trim().toLowerCase()));
     const existingCodes = new Set(existingProduk.map((p) => String(p.kode_produk || '').trim().toUpperCase()));
     for (const item of POS_PRODUK_DEFAULT) {
@@ -127,7 +127,7 @@ export async function ensureSeeded() {
         !existingNames.has(item.nama_produk.toLowerCase()) &&
         !existingCodes.has(item.kode_produk.toUpperCase())
       ) {
-        await tx.insert('pos_produk', {
+        await tx.insert('produk', {
           ...item,
           gambar_url: null,
           status_aktif: true,

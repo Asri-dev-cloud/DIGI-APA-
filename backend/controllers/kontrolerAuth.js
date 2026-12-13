@@ -11,7 +11,7 @@ export async function login(req, res) {
       throw new HttpError(400, 'Username/email dan kata sandi wajib diisi.');
     }
 
-    const users = await withRead((tx) => tx.getAll('users'));
+    const users = await withRead((tx) => tx.getAll('akun'));
     const user = users.find(
       (u) =>
         String(u.username || '').toLowerCase() === loginId ||
@@ -55,7 +55,7 @@ export async function register(req, res) {
     }
 
     const created = await withTransaction(async (tx) => {
-      const existing = await tx.getAll('users');
+      const existing = await tx.getAll('akun');
       if (existing.some((u) => u.email && String(u.email).toLowerCase() === cleanEmail)) {
         throw new HttpError(400, 'Email sudah terdaftar.');
       }
@@ -103,7 +103,7 @@ export async function register(req, res) {
       }
 
       const password_hash = await bcrypt.hash(String(password), 10);
-      return tx.insert('users', {
+      return tx.insert('akun', {
         nama: cleanNama,
         username,
         email: cleanEmail,
@@ -140,13 +140,13 @@ export async function updatePassword(req, res) {
     }
 
     await withTransaction(async (tx) => {
-      const user = await tx.getById('users', req.user.id);
+      const user = await tx.getById('akun', req.user.id);
       if (!user) throw new HttpError(404, 'Pengguna tidak ditemukan.');
       const match = await bcrypt.compare(String(old_password), user.password_hash);
       if (!match) throw new HttpError(400, 'Kata sandi lama tidak sesuai.');
 
       const password_hash = await bcrypt.hash(String(new_password), 10);
-      await tx.updateById('users', user.id, { password_hash });
+      await tx.updateById('akun', user.id, { password_hash });
     });
 
     return res.json({ success: true, message: 'Kata sandi berhasil diperbarui.' });

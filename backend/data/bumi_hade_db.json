@@ -1,27 +1,27 @@
 {
   "counters": {
-    "users": 2,
+    "akun": 2,
     "warga": 1,
     "kontak": 1,
-    "kas_akun": 12,
-    "kas_transaksi": 4,
-    "kas_pesanan": 3,
-    "kas_pesanan_detail": 16,
-    "kas_hutang_piutang": 1,
-    "kas_cicilan_hp": 0,
-    "kas_anggaran": 0,
-    "kas_tagihan_rutin": 0,
-    "pos_produk": 14,
-    "pos_penjualan": 0,
-    "pos_penjualan_detail": 0,
-    "bs_kategori_sampah": 33,
-    "bs_setoran": 2,
-    "bs_setoran_detail": 11,
-    "bs_penarikan": 2,
-    "bs_mutasi_saldo": 4,
-    "bs_jual_pengepul": 0
+    "dompet": 12,
+    "transaksi_kas": 4,
+    "pesanan": 3,
+    "pesanan_item": 16,
+    "hutang_piutang": 1,
+    "cicilan_hutang": 0,
+    "anggaran": 0,
+    "tagihan_rutin": 0,
+    "produk": 14,
+    "penjualan": 0,
+    "penjualan_item": 0,
+    "jenis_sampah": 33,
+    "setoran_sampah": 2,
+    "setoran_item": 11,
+    "tarik_sampah": 2,
+    "mutasi_sampah": 4,
+    "jual_sampah": 0
   },
-  "users": [
+  "akun": [
     {
       "id": 1,
       "nama": "Pengurus Utama Bumi Hade",
@@ -75,7 +75,7 @@
       "nama": "Asri Hartini (BH-001)"
     }
   ],
-  "kas_akun": [
+  "dompet": [
     {
       "id": 9,
       "nama_akun": "Tunai Mart",
@@ -113,7 +113,7 @@
       "created_at": "2026-12-12T11:02:30.248Z"
     }
   ],
-  "kas_transaksi": [
+  "transaksi_kas": [
     {
       "id": 1,
       "no_transaksi": "KAS-20261211-001",
@@ -179,7 +179,7 @@
       "unit_usaha": "BANK_SAMPAH"
     }
   ],
-  "kas_pesanan": [
+  "pesanan": [
     {
       "id": 1,
       "no_pesanan": "PSN-20261211-001",
@@ -235,7 +235,7 @@
       "created_at": "2026-12-11T06:25:09.868Z"
     }
   ],
-  "kas_pesanan_detail": [
+  "pesanan_item": [
     {
       "id": 1,
       "pesanan_id": 1,
@@ -413,7 +413,7 @@
       "created_at": "2026-12-11T06:25:09.868Z"
     }
   ],
-  "kas_hutang_piutang": [
+  "hutang_piutang": [
     {
       "id": 1,
       "jenis": "PIUTANG",
@@ -430,10 +430,10 @@
       "created_at": "2026-12-11T06:28:28.112Z"
     }
   ],
-  "kas_cicilan_hp": [],
-  "kas_anggaran": [],
-  "kas_tagihan_rutin": [],
-  "pos_produk": [
+  "cicilan_hutang": [],
+  "anggaran": [],
+  "tagihan_rutin": [],
+  "produk": [
     {
       "id": 1,
       "kode_produk": "PRD-001",
@@ -579,9 +579,9 @@
       "created_at": "2026-12-11T05:24:44.602Z"
     }
   ],
-  "pos_penjualan": [],
-  "pos_penjualan_detail": [],
-  "bs_kategori_sampah": [
+  "penjualan": [],
+  "penjualan_item": [],
+  "jenis_sampah": [
     {
       "id": 1,
       "kode": "P5",
@@ -979,7 +979,7 @@
       "created_at": "2026-12-10T12:05:57.702Z"
     }
   ],
-  "bs_setoran": [
+  "setoran_sampah": [
     {
       "id": 1,
       "no_nota": "STR-20261211-001",
@@ -1003,7 +1003,7 @@
       "created_at": "2026-12-11T06:36:40.795Z"
     }
   ],
-  "bs_setoran_detail": [
+  "setoran_item": [
     {
       "id": 1,
       "setoran_id": 1,
@@ -1148,7 +1148,7 @@
       "created_at": "2026-12-11T06:36:40.795Z"
     }
   ],
-  "bs_penarikan": [
+  "tarik_sampah": [
     {
       "id": 1,
       "no_penarikan": "TRK-20261211-001",
@@ -1174,7 +1174,7 @@
       "created_at": "2026-12-11T06:54:08.176Z"
     }
   ],
-  "bs_mutasi_saldo": [
+  "mutasi_sampah": [
     {
       "id": 1,
       "warga_id": 1,
@@ -1228,5 +1228,5 @@
       "created_at": "2026-12-11T06:54:08.177Z"
     }
   ],
-  "bs_jual_pengepul": []
+  "jual_sampah": []
 }

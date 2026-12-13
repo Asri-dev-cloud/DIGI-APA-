@@ -1,5 +1,5 @@
 -- Seed 33 Item Sampah Bank Sampah Bumi Hade (PostgreSQL / Supabase)
-INSERT INTO bs_kategori_sampah (kode, nama_item, kategori_utama, satuan, harga_warga, harga_pengepul, panduan_pilah, status_aktif)
+INSERT INTO jenis_sampah (kode, nama_item, kategori_utama, satuan, harga_warga, harga_pengepul, panduan_pilah, status_aktif)
 VALUES
   -- Plastik (19)
   ('P5', 'PP Gelas (Potong Bibir)', 'Plastik', 'kg', 3500, 4800, 'Bersih, kering, bibir gelas dipotong, tanpa sedotan/tutup.', TRUE),

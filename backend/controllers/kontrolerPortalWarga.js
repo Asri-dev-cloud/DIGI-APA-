@@ -23,10 +23,10 @@ export async function getTabunganPribadi(req, res) {
       }
 
       const [setoran, details, penarikan, hargaSampah] = await Promise.all([
-        tx.getAll('bs_setoran', { warga_id: warga.id }, { orderBy: 'id', orderDir: 'DESC' }),
-        tx.getAll('bs_setoran_detail'),
-        tx.getAll('bs_penarikan', { warga_id: warga.id }, { orderBy: 'id', orderDir: 'DESC' }),
-        tx.getAll('bs_kategori_sampah', {}, { orderBy: 'id', orderDir: 'ASC' }),
+        tx.getAll('setoran_sampah', { warga_id: warga.id }, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('setoran_item'),
+        tx.getAll('tarik_sampah', { warga_id: warga.id }, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('jenis_sampah', {}, { orderBy: 'id', orderDir: 'ASC' }),
       ]);
 
       const detailMap = new Map();
@@ -102,7 +102,7 @@ export async function tarikDanaWarga(req, res) {
         );
       }
 
-      const allAkun = await tx.getAll('kas_akun');
+      const allAkun = await tx.getAll('dompet');
       const akunList = allAkun.filter((a) => inferAkunUnitUsaha(a) === 'BANK_SAMPAH');
       const preferTransfer = metode === 'Transfer';
       const targetAkun =
@@ -122,9 +122,9 @@ export async function tarikDanaWarga(req, res) {
       }
 
       const tglStr = todayDate();
-      const no_penarikan = await generateDocNo(tx, 'bs_penarikan', 'no_penarikan', 'TRK', tglStr);
+      const no_penarikan = await generateDocNo(tx, 'tarik_sampah', 'no_penarikan', 'TRK', tglStr);
 
-      const penarikan = await tx.insert('bs_penarikan', {
+      const penarikan = await tx.insert('tarik_sampah', {
         no_penarikan,
         warga_id: warga.id,
         tanggal: tglStr,
@@ -138,7 +138,7 @@ export async function tarikDanaWarga(req, res) {
       const saldoSesudah = saldoSebelum - nominal;
       await tx.updateById('warga', warga.id, { saldo_bank_sampah: saldoSesudah });
 
-      await tx.insert('bs_mutasi_saldo', {
+      await tx.insert('mutasi_sampah', {
         warga_id: warga.id,
         jenis: 'DEBIT',
         nominal,
@@ -181,7 +181,7 @@ export async function listProdukWarga(req, res) {
     const q = String(req.query.q || '').trim().toLowerCase();
     const kategori = String(req.query.kategori || '').trim();
 
-    let rows = await withRead((tx) => tx.getAll('pos_produk', {}, { orderBy: 'kode_produk', orderDir: 'ASC' }));
+    let rows = await withRead((tx) => tx.getAll('produk', {}, { orderBy: 'kode_produk', orderDir: 'ASC' }));
     rows = rows.filter((p) => Boolean(p.status_aktif));
     if (kategori) rows = rows.filter((p) => p.kategori === kategori);
     if (q) {
@@ -203,8 +203,8 @@ export async function listPesananWarga(req, res) {
     const userId = Number(req.user.id);
     const data = await withRead(async (tx) => {
       const [orders, details] = await Promise.all([
-        tx.getAll('kas_pesanan', { user_id: userId }, { orderBy: 'id', orderDir: 'DESC' }),
-        tx.getAll('kas_pesanan_detail'),
+        tx.getAll('pesanan', { user_id: userId }, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('pesanan_item'),
       ]);
 
       const detailMap = new Map();
@@ -234,7 +234,7 @@ export async function createPesananWarga(req, res) {
     const isQris = String(metode_pembayaran || '').toUpperCase() === 'QRIS';
 
     const result = await withTransaction(async (tx) => {
-      const produkList = await tx.getAll('pos_produk');
+      const produkList = await tx.getAll('produk');
       const produkMap = new Map(produkList.map((p) => [Number(p.id), p]));
 
       let warga = null;
@@ -281,14 +281,14 @@ export async function createPesananWarga(req, res) {
         };
       });
 
-      const noPesanan = await generateDocNo(tx, 'kas_pesanan', 'no_pesanan', 'PSN');
+      const noPesanan = await generateDocNo(tx, 'pesanan', 'no_pesanan', 'PSN');
       const namaPemesan = warga?.kode_warga
         ? `${req.user.nama} (${warga.kode_warga})`
         : req.user.nama;
 
       let qrisAkun = null;
       if (isQris) {
-        const allAkun = await tx.getAll('kas_akun');
+        const allAkun = await tx.getAll('dompet');
         const martAkun = allAkun.filter((a) => inferAkunUnitUsaha(a) === 'MART');
         qrisAkun =
           martAkun.find(
@@ -304,7 +304,7 @@ export async function createPesananWarga(req, res) {
         }
       }
 
-      const pesanan = await tx.insert('kas_pesanan', {
+      const pesanan = await tx.insert('pesanan', {
         no_pesanan: noPesanan,
         tanggal_pesan: todayDate(),
         tanggal_ambil_kirim: tanggal_ambil_kirim || null,
@@ -337,7 +337,7 @@ export async function createPesananWarga(req, res) {
 
       const insertedItems = [];
       for (const item of cleanItems) {
-        const det = await tx.insert('kas_pesanan_detail', {
+        const det = await tx.insert('pesanan_item', {
           pesanan_id: pesanan.id,
           ...item,
         });
@@ -345,7 +345,7 @@ export async function createPesananWarga(req, res) {
       }
 
       for (const upd of stockUpdates) {
-        await tx.updateById('pos_produk', upd.id, { stok: upd.newStok });
+        await tx.updateById('produk', upd.id, { stok: upd.newStok });
       }
 
       return { ...pesanan, items: insertedItems };

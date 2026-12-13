@@ -302,14 +302,14 @@ export async function ensureSchemaCompat() {
       ALTER TABLE kontak ADD COLUMN IF NOT EXISTS no_hp VARCHAR(30);
       ALTER TABLE kontak ADD COLUMN IF NOT EXISTS alamat TEXT;
       ALTER TABLE kontak ADD COLUMN IF NOT EXISTS catatan TEXT;
-      ALTER TABLE kas_hutang_piutang ADD COLUMN IF NOT EXISTS sumber_modul VARCHAR(30) NOT NULL DEFAULT 'MANUAL';
-      ALTER TABLE kas_hutang_piutang ADD COLUMN IF NOT EXISTS referensi_id INTEGER;
-      ALTER TABLE kas_akun ADD COLUMN IF NOT EXISTS unit_usaha VARCHAR(30) NOT NULL DEFAULT 'MART';
-      ALTER TABLE kas_akun ADD COLUMN IF NOT EXISTS is_default BOOLEAN NOT NULL DEFAULT FALSE;
-      ALTER TABLE kas_transaksi ADD COLUMN IF NOT EXISTS unit_usaha VARCHAR(30) NOT NULL DEFAULT 'MART';
-      UPDATE kas_akun SET unit_usaha = 'BANK_SAMPAH' WHERE LOWER(nama_akun) LIKE '%sampah%' AND unit_usaha <> 'BANK_SAMPAH';
-      UPDATE kas_akun SET is_default = TRUE WHERE LOWER(nama_akun) IN ('tunai mart', 'qris mart', 'tunai bank sampah', 'qris bank sampah');
-      UPDATE kas_transaksi SET unit_usaha = 'BANK_SAMPAH' WHERE sumber_modul = 'BANK_SAMPAH' AND unit_usaha <> 'BANK_SAMPAH';
+      ALTER TABLE hutang_piutang ADD COLUMN IF NOT EXISTS sumber_modul VARCHAR(30) NOT NULL DEFAULT 'MANUAL';
+      ALTER TABLE hutang_piutang ADD COLUMN IF NOT EXISTS referensi_id INTEGER;
+      ALTER TABLE dompet ADD COLUMN IF NOT EXISTS unit_usaha VARCHAR(30) NOT NULL DEFAULT 'MART';
+      ALTER TABLE dompet ADD COLUMN IF NOT EXISTS is_default BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE transaksi_kas ADD COLUMN IF NOT EXISTS unit_usaha VARCHAR(30) NOT NULL DEFAULT 'MART';
+      UPDATE dompet SET unit_usaha = 'BANK_SAMPAH' WHERE LOWER(nama_akun) LIKE '%sampah%' AND unit_usaha <> 'BANK_SAMPAH';
+      UPDATE dompet SET is_default = TRUE WHERE LOWER(nama_akun) IN ('tunai mart', 'qris mart', 'tunai bank sampah', 'qris bank sampah');
+      UPDATE transaksi_kas SET unit_usaha = 'BANK_SAMPAH' WHERE sumber_modul = 'BANK_SAMPAH' AND unit_usaha <> 'BANK_SAMPAH';
     `);
     await pgPool.query(`
       DO $$
@@ -326,7 +326,7 @@ export async function ensureSchemaCompat() {
           SELECT table_name, column_name
           FROM information_schema.columns
           WHERE table_schema = 'public'
-            AND table_name IN ('kontak', 'kas_hutang_piutang', 'kas_cicilan_hp', 'kas_pesanan', 'kas_transaksi', 'warga')
+            AND table_name IN ('kontak', 'hutang_piutang', 'cicilan_hutang', 'pesanan', 'transaksi_kas', 'warga')
             AND is_nullable = 'NO'
             AND column_name NOT IN (
               'id', 'tipe_kontak', 'nama',

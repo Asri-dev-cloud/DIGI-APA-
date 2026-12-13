@@ -1,5 +1,5 @@
 -- Seed 13 Produk Panen Buruan Hade (PostgreSQL / Supabase)
-INSERT INTO pos_produk (kode_produk, nama_produk, kategori, satuan, harga_jual, stok, gambar_url, status_aktif)
+INSERT INTO produk (kode_produk, nama_produk, kategori, satuan, harga_jual, stok, gambar_url, status_aktif)
 VALUES
   ('PRD-001', 'Terong', 'Sayuran', 'Kg', 15000, 10, NULL, TRUE),
   ('PRD-002', 'Ayam', 'Olahan', 'Kg', 72000, 10, NULL, TRUE),

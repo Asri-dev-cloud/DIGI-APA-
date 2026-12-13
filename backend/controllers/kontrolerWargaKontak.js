@@ -207,7 +207,7 @@ export async function deleteKontak(req, res) {
   try {
     const id = Number(req.params.id);
     await withTransaction(async (tx) => {
-      const hp = await tx.getAll('kas_hutang_piutang', { kontak_id: id });
+      const hp = await tx.getAll('hutang_piutang', { kontak_id: id });
       if (hp.length > 0) {
         throw new HttpError(400, 'Kontak tidak dapat dihapus karena memiliki riwayat hutang/piutang.');
       }

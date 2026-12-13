@@ -24,13 +24,13 @@ export async function getDashboardSummary(req, res) {
 
     const data = await withRead(async (tx) => {
       const [akun, transaksi, pesanan, penjualanPos, warga, tagihan, hutangPiutang] = await Promise.all([
-        tx.getAll('kas_akun', {}, { orderBy: 'id', orderDir: 'ASC' }),
-        tx.getAll('kas_transaksi', {}, { orderBy: 'id', orderDir: 'DESC' }),
-        tx.getAll('kas_pesanan', {}, { orderBy: 'id', orderDir: 'DESC' }),
-        tx.getAll('pos_penjualan', {}, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('dompet', {}, { orderBy: 'id', orderDir: 'ASC' }),
+        tx.getAll('transaksi_kas', {}, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('pesanan', {}, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('penjualan', {}, { orderBy: 'id', orderDir: 'DESC' }),
         tx.getAll('warga'),
-        tx.getAll('kas_tagihan_rutin', {}, { orderBy: 'tanggal_jatuh_tempo', orderDir: 'ASC' }),
-        tx.getAll('kas_hutang_piutang'),
+        tx.getAll('tagihan_rutin', {}, { orderBy: 'tanggal_jatuh_tempo', orderDir: 'ASC' }),
+        tx.getAll('hutang_piutang'),
       ]);
 
       const normalizedAkun = akun.map((a) => ({ ...a, unit_usaha: inferAkunUnitUsaha(a) }));
@@ -139,7 +139,7 @@ export async function getDashboardSummary(req, res) {
 // ============================================================================
 export async function listAkun(_req, res) {
   try {
-    const rows = await withRead((tx) => tx.getAll('kas_akun', {}, { orderBy: 'id', orderDir: 'ASC' }));
+    const rows = await withRead((tx) => tx.getAll('dompet', {}, { orderBy: 'id', orderDir: 'ASC' }));
     const data = rows.map((a) => ({
       ...a,
       unit_usaha: inferAkunUnitUsaha(a),
@@ -165,7 +165,7 @@ export async function createAkun(req, res) {
       throw new HttpError(400, 'Unit usaha dompet harus MART atau BANK_SAMPAH.');
     }
     const created = await withTransaction((tx) =>
-      tx.insert('kas_akun', {
+      tx.insert('dompet', {
         nama_akun: String(nama_akun).trim(),
         jenis,
         unit_usaha: cleanUnit,
@@ -185,7 +185,7 @@ export async function updateAkun(req, res) {
     const id = Number(req.params.id);
     const { nama_akun, jenis, unit_usaha, nomor_rekening } = req.body;
     const updated = await withTransaction(async (tx) => {
-      const target = await tx.getById('kas_akun', id);
+      const target = await tx.getById('dompet', id);
       if (!target) throw new HttpError(404, 'Dompet/rekening tidak ditemukan.');
       if (isDefaultAkun(target)) {
         throw new HttpError(400, `Dompet utama "${target.nama_akun}" adalah dompet bawaan sistem dan tidak dapat dihapus.`);
@@ -197,7 +197,7 @@ export async function updateAkun(req, res) {
       if (!VALID_UNIT_USAHA.includes(nextUnit)) {
         throw new HttpError(400, 'Unit usaha dompet harus MART atau BANK_SAMPAH.');
       }
-      return tx.updateById('kas_akun', id, {
+      return tx.updateById('dompet', id, {
         nama_akun: nama_akun !== undefined ? String(nama_akun).trim() : target.nama_akun,
         jenis: jenis || target.jenis,
         unit_usaha: nextUnit,
@@ -214,15 +214,15 @@ export async function deleteAkun(req, res) {
   try {
     const id = Number(req.params.id);
     await withTransaction(async (tx) => {
-      const target = await tx.getById('kas_akun', id);
+      const target = await tx.getById('dompet', id);
       if (!target) throw new HttpError(404, 'Dompet/rekening tidak ditemukan.');
       if (isDefaultAkun(target)) {
         throw new HttpError(400, `Dompet utama "${target.nama_akun}" adalah dompet bawaan sistem dan tidak dapat dihapus.`);
       }
 
       const [txList, pesananList] = await Promise.all([
-        tx.getAll('kas_transaksi'),
-        tx.getAll('kas_pesanan'),
+        tx.getAll('transaksi_kas'),
+        tx.getAll('pesanan'),
       ]);
 
       const usedInTx = txList.some((t) => Number(t.akun_id) === id || Number(t.akun_tujuan_id) === id);
@@ -231,7 +231,7 @@ export async function deleteAkun(req, res) {
         throw new HttpError(400, 'Dompet sudah memiliki riwayat transaksi atau pesanan sehingga tidak dapat dihapus.');
       }
 
-      await tx.deleteById('kas_akun', id);
+      await tx.deleteById('dompet', id);
     });
 
     return res.json({ success: true, message: 'Dompet/rekening berhasil dihapus.' });
@@ -270,9 +270,9 @@ export async function listTransaksi(req, res) {
     const { start, end, jenis, akun_id, sumber_modul, unit_usaha, q } = req.query;
     const data = await withRead(async (tx) => {
       const [rows, akun, users] = await Promise.all([
-        tx.getAll('kas_transaksi', {}, { orderBy: 'id', orderDir: 'DESC' }),
-        tx.getAll('kas_akun'),
-        tx.getAll('users'),
+        tx.getAll('transaksi_kas', {}, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('dompet'),
+        tx.getAll('akun'),
       ]);
       const akunObjMap = new Map(akun.map((a) => [Number(a.id), a]));
       const akunMap = new Map(akun.map((a) => [a.id, a.nama_akun]));
@@ -351,11 +351,11 @@ export async function listPesanan(req, res) {
     const { status_bayar, status_pesanan, q } = req.query;
     const data = await withRead(async (tx) => {
       const [pesanan, details, akun, kontak, hutangPesanan] = await Promise.all([
-        tx.getAll('kas_pesanan', {}, { orderBy: 'id', orderDir: 'DESC' }),
-        tx.getAll('kas_pesanan_detail'),
-        tx.getAll('kas_akun'),
+        tx.getAll('pesanan', {}, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('pesanan_item'),
+        tx.getAll('dompet'),
         tx.getAll('kontak'),
-        tx.getAll('kas_hutang_piutang', { sumber_modul: 'PESANAN' }),
+        tx.getAll('hutang_piutang', { sumber_modul: 'PESANAN' }),
       ]);
       const akunMap = new Map(akun.map((a) => [a.id, a.nama_akun]));
       const kontakMap = new Map(kontak.map((k) => [k.id, k]));
@@ -477,7 +477,7 @@ export async function createPesanan(req, res) {
         throw new HttpError(400, 'Pilih dompet/rekening penerima untuk pembayaran/DP pesanan.');
       }
       if (dibayar > 0) {
-        const akunKas = await tx.getById('kas_akun', Number(akun_kas_id));
+        const akunKas = await tx.getById('dompet', Number(akun_kas_id));
         assertAkunUnitUsaha(akunKas, 'MART', 'pembayaran/DP pesanan Mart');
       }
 
@@ -497,7 +497,7 @@ export async function createPesanan(req, res) {
       // Generate no_pesanan PSN-YYYYMMDD-XXX
       const compact = String(tanggal_pesan).slice(0, 10).replace(/-/g, '');
       const head = `PSN-${compact}-`;
-      const allPesanan = await tx.getAll('kas_pesanan');
+      const allPesanan = await tx.getAll('pesanan');
       let maxSeq = 0;
       for (const p of allPesanan) {
         if (String(p.no_pesanan || '').startsWith(head)) {
@@ -507,7 +507,7 @@ export async function createPesanan(req, res) {
       }
       const no_pesanan = `${head}${String(maxSeq + 1).padStart(3, '0')}`;
 
-      const pesanan = await tx.insert('kas_pesanan', {
+      const pesanan = await tx.insert('pesanan', {
         no_pesanan,
         tanggal_pesan: String(tanggal_pesan).slice(0, 10),
         tanggal_ambil_kirim: tanggal_ambil_kirim ? String(tanggal_ambil_kirim).slice(0, 10) : null,
@@ -525,7 +525,7 @@ export async function createPesanan(req, res) {
       });
 
       for (const item of cleanItems) {
-        await tx.insert('kas_pesanan_detail', {
+        await tx.insert('pesanan_item', {
           pesanan_id: pesanan.id,
           ...item,
         });
@@ -548,7 +548,7 @@ export async function createPesanan(req, res) {
 
       // Aturan 2: Jika masih ada sisa_tagihan > 0 -> otomatis masuk Piutang
       if (sisaTagihan > 0) {
-        await tx.insert('kas_hutang_piutang', {
+        await tx.insert('hutang_piutang', {
           jenis: 'PIUTANG',
           kontak_id: resolvedKontakId,
           tanggal: String(tanggal_pesan).slice(0, 10),
@@ -581,10 +581,10 @@ export async function lunasiPesanan(req, res) {
     }
 
     const updated = await withTransaction(async (tx) => {
-      const akunKas = await tx.getById('kas_akun', Number(akun_kas_id));
+      const akunKas = await tx.getById('dompet', Number(akun_kas_id));
       assertAkunUnitUsaha(akunKas, 'MART', 'pelunasan pesanan Mart');
 
-      const pesanan = await tx.getById('kas_pesanan', id);
+      const pesanan = await tx.getById('pesanan', id);
       if (!pesanan) throw new HttpError(404, 'Pesanan tidak ditemukan.');
       if (pesanan.status_pesanan === 'DIBATALKAN') {
         throw new HttpError(400, 'Pesanan yang dibatalkan tidak dapat dilunasi.');
@@ -603,7 +603,7 @@ export async function lunasiPesanan(req, res) {
       const newSisa = Math.max(0, sisa - bayar);
       const newStatusBayar = newSisa === 0 ? 'SUDAH_BAYAR' : 'DP_SEBAGIAN';
 
-      const upd = await tx.updateById('kas_pesanan', id, {
+      const upd = await tx.updateById('pesanan', id, {
         nominal_dibayar: newDibayar,
         sisa_tagihan: newSisa,
         status_bayar: newStatusBayar,
@@ -623,14 +623,14 @@ export async function lunasiPesanan(req, res) {
       });
 
       // Sinkronkan ke kas_hutang_piutang terkait
-      const linkedHp = (await tx.getAll('kas_hutang_piutang', { sumber_modul: 'PESANAN', referensi_id: id }))[0];
+      const linkedHp = (await tx.getAll('hutang_piutang', { sumber_modul: 'PESANAN', referensi_id: id }))[0];
       if (linkedHp) {
         const sisaHp = Math.max(0, toNum(linkedHp.sisa_nominal) - bayar);
-        await tx.updateById('kas_hutang_piutang', linkedHp.id, {
+        await tx.updateById('hutang_piutang', linkedHp.id, {
           sisa_nominal: sisaHp,
           status: sisaHp === 0 ? 'LUNAS' : 'CICILAN',
         });
-        await tx.insert('kas_cicilan_hp', {
+        await tx.insert('cicilan_hutang', {
           hutang_piutang_id: linkedHp.id,
           tanggal: String(tanggal).slice(0, 10),
           nominal: bayar,
@@ -653,7 +653,7 @@ export async function catatHutangPesanan(req, res) {
   try {
     const id = Number(req.params.id);
     const result = await withTransaction(async (tx) => {
-      const p = await tx.getById('kas_pesanan', id);
+      const p = await tx.getById('pesanan', id);
       if (!p) throw new HttpError(404, 'Pesanan tidak ditemukan.');
       if (p.status_pesanan === 'DIBATALKAN') {
         throw new HttpError(400, 'Pesanan yang dibatalkan tidak dapat dicatat ke piutang.');
@@ -663,7 +663,7 @@ export async function catatHutangPesanan(req, res) {
         throw new HttpError(400, 'Pesanan ini sudah lunas.');
       }
 
-      const existingHp = (await tx.getAll('kas_hutang_piutang', { sumber_modul: 'PESANAN', referensi_id: id }))[0];
+      const existingHp = (await tx.getAll('hutang_piutang', { sumber_modul: 'PESANAN', referensi_id: id }))[0];
       if (existingHp) {
         return { hp: existingHp, alreadyExists: true };
       }
@@ -696,10 +696,10 @@ export async function catatHutangPesanan(req, res) {
       }
 
       if (!p.kontak_id && resolvedKontakId) {
-        await tx.updateById('kas_pesanan', p.id, { kontak_id: resolvedKontakId });
+        await tx.updateById('pesanan', p.id, { kontak_id: resolvedKontakId });
       }
 
-      const hp = await tx.insert('kas_hutang_piutang', {
+      const hp = await tx.insert('hutang_piutang', {
         jenis: 'PIUTANG',
         kontak_id: resolvedKontakId,
         tanggal: String(p.tanggal_pesan || todayDate()).slice(0, 10),
@@ -737,7 +737,7 @@ export async function updateStatusPesanan(req, res) {
     }
     let settledNow = false;
     const updated = await withTransaction(async (tx) => {
-      const p = await tx.getById('kas_pesanan', id);
+      const p = await tx.getById('pesanan', id);
       if (!p) throw new HttpError(404, 'Pesanan tidak ditemukan.');
       if (p.status_pesanan === status_pesanan) return p;
 
@@ -749,18 +749,18 @@ export async function updateStatusPesanan(req, res) {
       }
 
       if (status_pesanan === 'DIBATALKAN') {
-        const linkedHp = (await tx.getAll('kas_hutang_piutang', { sumber_modul: 'PESANAN', referensi_id: id }))[0];
+        const linkedHp = (await tx.getAll('hutang_piutang', { sumber_modul: 'PESANAN', referensi_id: id }))[0];
         if (linkedHp && linkedHp.status === 'BELUM_LUNAS' && toNum(linkedHp.sisa_nominal) === toNum(linkedHp.total_nominal)) {
-          await tx.deleteById('kas_hutang_piutang', linkedHp.id);
+          await tx.deleteById('hutang_piutang', linkedHp.id);
         }
-        return tx.updateById('kas_pesanan', id, { status_pesanan });
+        return tx.updateById('pesanan', id, { status_pesanan });
       }
 
       if (status_pesanan !== 'SELESAI_DIAMBIL') {
-        return tx.updateById('kas_pesanan', id, { status_pesanan });
+        return tx.updateById('pesanan', id, { status_pesanan });
       }
 
-      const allAkun = await tx.getAll('kas_akun');
+      const allAkun = await tx.getAll('dompet');
       const akunList = allAkun.filter((a) => inferAkunUnitUsaha(a) === 'MART');
       const tunaiAkun =
         akunList.find((a) => a.jenis === 'TUNAI' || /tunai|kas/i.test(String(a.nama_akun || ''))) ||
@@ -774,7 +774,7 @@ export async function updateStatusPesanan(req, res) {
       const sisa = toNum(p.sisa_tagihan);
       if (p.status_bayar !== 'SUDAH_BAYAR' && sisa > 0) {
         const targetAkunId = p.akun_kas_id || tunaiAkun?.id || null;
-        const upd = await tx.updateById('kas_pesanan', id, {
+        const upd = await tx.updateById('pesanan', id, {
           status_pesanan,
           nominal_dibayar: toNum(p.nominal_dibayar) + sisa,
           sisa_tagihan: 0,
@@ -797,10 +797,10 @@ export async function updateStatusPesanan(req, res) {
           settledNow = true;
         }
 
-        const linkedHp = (await tx.getAll('kas_hutang_piutang', { sumber_modul: 'PESANAN', referensi_id: id }))[0];
+        const linkedHp = (await tx.getAll('hutang_piutang', { sumber_modul: 'PESANAN', referensi_id: id }))[0];
         if (linkedHp) {
           const sisaHp = Math.max(0, toNum(linkedHp.sisa_nominal) - sisa);
-          await tx.updateById('kas_hutang_piutang', linkedHp.id, {
+          await tx.updateById('hutang_piutang', linkedHp.id, {
             sisa_nominal: sisaHp,
             status: sisaHp === 0 ? 'LUNAS' : 'CICILAN',
           });
@@ -811,7 +811,7 @@ export async function updateStatusPesanan(req, res) {
 
       // Jika sudah SUDAH_BAYAR (mis. QRIS) namun belum tercatat ke kas_akun, sinkronkan ke kas
       if (p.status_bayar === 'SUDAH_BAYAR' && !p.akun_kas_id && toNum(p.nominal_dibayar) > 0 && qrisAkun) {
-        const upd = await tx.updateById('kas_pesanan', id, {
+        const upd = await tx.updateById('pesanan', id, {
           status_pesanan,
           akun_kas_id: qrisAkun.id,
         });
@@ -830,7 +830,7 @@ export async function updateStatusPesanan(req, res) {
         return upd;
       }
 
-      return tx.updateById('kas_pesanan', id, { status_pesanan });
+      return tx.updateById('pesanan', id, { status_pesanan });
     });
 
     return res.json({
@@ -853,9 +853,9 @@ export async function listHutangPiutang(req, res) {
     const { jenis, status } = req.query;
     const data = await withRead(async (tx) => {
       const [rows, kontak, cicilan] = await Promise.all([
-        tx.getAll('kas_hutang_piutang', {}, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('hutang_piutang', {}, { orderBy: 'id', orderDir: 'DESC' }),
         tx.getAll('kontak'),
-        tx.getAll('kas_cicilan_hp', {}, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('cicilan_hutang', {}, { orderBy: 'id', orderDir: 'DESC' }),
       ]);
       const kontakMap = new Map(kontak.map((k) => [k.id, k]));
       const cicilanMap = new Map();
@@ -897,7 +897,7 @@ export async function createHutangPiutang(req, res) {
       const kontak = await tx.getById('kontak', Number(kontak_id));
       if (!kontak) throw new HttpError(404, 'Kontak tidak ditemukan.');
 
-      return tx.insert('kas_hutang_piutang', {
+      return tx.insert('hutang_piutang', {
         jenis,
         kontak_id: kontak.id,
         tanggal: String(tanggal).slice(0, 10),
@@ -928,10 +928,10 @@ export async function bayarCicilanHutangPiutang(req, res) {
     }
 
     const updated = await withTransaction(async (tx) => {
-      const hp = await tx.getById('kas_hutang_piutang', id);
+      const hp = await tx.getById('hutang_piutang', id);
       if (!hp) throw new HttpError(404, 'Data hutang/piutang tidak ditemukan.');
       if (hp.sumber_modul === 'PESANAN' || hp.sumber_modul === 'POS_PANEN') {
-        const akunKas = await tx.getById('kas_akun', Number(akun_id));
+        const akunKas = await tx.getById('dompet', Number(akun_id));
         assertAkunUnitUsaha(akunKas, 'MART', 'pelunasan piutang Mart');
       }
       const sisa = toNum(hp.sisa_nominal);
@@ -946,12 +946,12 @@ export async function bayarCicilanHutangPiutang(req, res) {
       const nextSisa = Math.max(0, sisa - bayar);
       const nextStatus = nextSisa === 0 ? 'LUNAS' : 'CICILAN';
 
-      const upd = await tx.updateById('kas_hutang_piutang', id, {
+      const upd = await tx.updateById('hutang_piutang', id, {
         sisa_nominal: nextSisa,
         status: nextStatus,
       });
 
-      await tx.insert('kas_cicilan_hp', {
+      await tx.insert('cicilan_hutang', {
         hutang_piutang_id: id,
         tanggal: String(tanggal).slice(0, 10),
         nominal: bayar,
@@ -974,11 +974,11 @@ export async function bayarCicilanHutangPiutang(req, res) {
 
       // Jika berasal dari PESANAN, sinkronkan status pembayaran pesanan
       if (hp.sumber_modul === 'PESANAN' && hp.referensi_id) {
-        const pesanan = await tx.getById('kas_pesanan', hp.referensi_id);
+        const pesanan = await tx.getById('pesanan', hp.referensi_id);
         if (pesanan) {
           const newDibayar = toNum(pesanan.nominal_dibayar) + bayar;
           const newSisaPsn = Math.max(0, toNum(pesanan.total_nominal) - newDibayar);
-          await tx.updateById('kas_pesanan', pesanan.id, {
+          await tx.updateById('pesanan', pesanan.id, {
             nominal_dibayar: newDibayar,
             sisa_tagihan: newSisaPsn,
             status_bayar: newSisaPsn === 0 ? 'SUDAH_BAYAR' : 'DP_SEBAGIAN',
@@ -1003,8 +1003,8 @@ export async function listAnggaran(req, res) {
     const periode = req.query.periode || currentPeriod();
     const data = await withRead(async (tx) => {
       const [anggaran, transaksi] = await Promise.all([
-        tx.getAll('kas_anggaran', { periode_bulan: periode }, { orderBy: 'kategori_kas', orderDir: 'ASC' }),
-        tx.getAll('kas_transaksi'),
+        tx.getAll('anggaran', { periode_bulan: periode }, { orderBy: 'kategori_kas', orderDir: 'ASC' }),
+        tx.getAll('transaksi_kas'),
       ]);
 
       const txBulan = transaksi.filter(
@@ -1033,14 +1033,14 @@ export async function upsertAnggaran(req, res) {
       throw new HttpError(400, 'Kategori kas dan batas anggaran (> 0) wajib diisi.');
     }
     const saved = await withTransaction(async (tx) => {
-      const existing = await tx.getOne('kas_anggaran', {
+      const existing = await tx.getOne('anggaran', {
         periode_bulan,
         kategori_kas: String(kategori_kas).trim(),
       });
       if (existing) {
-        return tx.updateById('kas_anggaran', existing.id, { batas_anggaran: toNum(batas_anggaran) });
+        return tx.updateById('anggaran', existing.id, { batas_anggaran: toNum(batas_anggaran) });
       }
-      return tx.insert('kas_anggaran', {
+      return tx.insert('anggaran', {
         periode_bulan,
         kategori_kas: String(kategori_kas).trim(),
         batas_anggaran: toNum(batas_anggaran),
@@ -1056,7 +1056,7 @@ export async function deleteAnggaran(req, res) {
   try {
     const id = Number(req.params.id);
     await withTransaction(async (tx) => {
-      const ok = await tx.deleteById('kas_anggaran', id);
+      const ok = await tx.deleteById('anggaran', id);
       if (!ok) throw new HttpError(404, 'Anggaran tidak ditemukan.');
     });
     return res.json({ success: true, message: 'Anggaran dihapus.' });
@@ -1068,7 +1068,7 @@ export async function deleteAnggaran(req, res) {
 export async function listTagihanRutin(_req, res) {
   try {
     const period = currentPeriod();
-    const rows = await withRead((tx) => tx.getAll('kas_tagihan_rutin', {}, { orderBy: 'tanggal_jatuh_tempo', orderDir: 'ASC' }));
+    const rows = await withRead((tx) => tx.getAll('tagihan_rutin', {}, { orderBy: 'tanggal_jatuh_tempo', orderDir: 'ASC' }));
     const data = rows.map((r) => ({
       ...r,
       status_bulan_ini: r.periode_terakhir_dibayar === period ? 'SUDAH_BAYAR' : 'BELUM_BAYAR',
@@ -1086,7 +1086,7 @@ export async function createTagihanRutin(req, res) {
       throw new HttpError(400, 'Nama tagihan, kategori kas, dan nominal estimasi wajib diisi.');
     }
     const created = await withTransaction((tx) =>
-      tx.insert('kas_tagihan_rutin', {
+      tx.insert('tagihan_rutin', {
         nama_tagihan: String(nama_tagihan).trim(),
         kategori_kas: String(kategori_kas).trim(),
         nominal_estimasi: toNum(nominal_estimasi),
@@ -1109,7 +1109,7 @@ export async function bayarTagihanRutin(req, res) {
 
     const period = String(tanggal).slice(0, 7);
     const updated = await withTransaction(async (tx) => {
-      const tagihan = await tx.getById('kas_tagihan_rutin', id);
+      const tagihan = await tx.getById('tagihan_rutin', id);
       if (!tagihan) throw new HttpError(404, 'Tagihan rutin tidak ditemukan.');
 
       const nominal = nominal_aktual !== undefined ? toNum(nominal_aktual) : toNum(tagihan.nominal_estimasi);
@@ -1125,7 +1125,7 @@ export async function bayarTagihanRutin(req, res) {
         user_id: req.user.id,
       });
 
-      return tx.updateById('kas_tagihan_rutin', id, {
+      return tx.updateById('tagihan_rutin', id, {
         status_bulan_ini: 'SUDAH_BAYAR',
         periode_terakhir_dibayar: period,
       });
@@ -1161,17 +1161,17 @@ async function buildLaporanData(rawStart, rawEnd) {
       bsPenarikan,
       bsJualPengepul,
     ] = await Promise.all([
-      tx.getAll('kas_akun', {}, { orderBy: 'id', orderDir: 'ASC' }),
-      tx.getAll('kas_transaksi', {}, { orderBy: 'tanggal', orderDir: 'ASC' }),
-      tx.getAll('kas_pesanan', {}, { orderBy: 'id', orderDir: 'DESC' }),
-      tx.getAll('kas_pesanan_detail'),
-      tx.getAll('pos_penjualan', {}, { orderBy: 'tanggal', orderDir: 'ASC' }),
-      tx.getAll('pos_penjualan_detail'),
-      tx.getAll('kas_hutang_piutang'),
-      tx.getAll('kas_anggaran'),
-      tx.getAll('bs_setoran'),
-      tx.getAll('bs_penarikan'),
-      tx.getAll('bs_jual_pengepul'),
+      tx.getAll('dompet', {}, { orderBy: 'id', orderDir: 'ASC' }),
+      tx.getAll('transaksi_kas', {}, { orderBy: 'tanggal', orderDir: 'ASC' }),
+      tx.getAll('pesanan', {}, { orderBy: 'id', orderDir: 'DESC' }),
+      tx.getAll('pesanan_item'),
+      tx.getAll('penjualan', {}, { orderBy: 'tanggal', orderDir: 'ASC' }),
+      tx.getAll('penjualan_item'),
+      tx.getAll('hutang_piutang'),
+      tx.getAll('anggaran'),
+      tx.getAll('setoran_sampah'),
+      tx.getAll('tarik_sampah'),
+      tx.getAll('jual_sampah'),
     ]);
 
     const period = String(start).slice(0, 7);

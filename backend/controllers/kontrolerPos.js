@@ -18,7 +18,7 @@ export async function listProduk(req, res) {
     const kategori = req.query.kategori || '';
     const hanyaAktif = req.query.aktif === 'true';
 
-    let rows = await withRead((tx) => tx.getAll('pos_produk', {}, { orderBy: 'kode_produk', orderDir: 'ASC' }));
+    let rows = await withRead((tx) => tx.getAll('produk', {}, { orderBy: 'kode_produk', orderDir: 'ASC' }));
     if (hanyaAktif) rows = rows.filter((p) => p.status_aktif);
     if (kategori) rows = rows.filter((p) => p.kategori === kategori);
     if (q) {
@@ -54,7 +54,7 @@ export async function createProduk(req, res) {
     }
 
     const created = await withTransaction(async (tx) => {
-      const existing = await tx.getAll('pos_produk');
+      const existing = await tx.getAll('produk');
       let kode = kode_produk ? String(kode_produk).trim().toUpperCase() : '';
       if (!kode) {
         let maxSeq = 0;
@@ -68,7 +68,7 @@ export async function createProduk(req, res) {
         throw new HttpError(400, `Kode produk ${kode} sudah digunakan.`);
       }
 
-      return tx.insert('pos_produk', {
+      return tx.insert('produk', {
         kode_produk: kode,
         nama_produk: String(nama_produk).trim(),
         kategori,
@@ -92,19 +92,19 @@ export async function updateProduk(req, res) {
     const { kode_produk, nama_produk, kategori, satuan, harga_jual, stok, gambar_url, status_aktif } = req.body;
 
     const updated = await withTransaction(async (tx) => {
-      const target = await tx.getById('pos_produk', id);
+      const target = await tx.getById('produk', id);
       if (!target) throw new HttpError(404, 'Produk tidak ditemukan.');
       if (kategori && !KATEGORI_POS.includes(kategori)) {
         throw new HttpError(400, 'Kategori produk tidak valid.');
       }
 
       const nextKode = kode_produk ? String(kode_produk).trim().toUpperCase() : target.kode_produk;
-      const existing = await tx.getAll('pos_produk');
+      const existing = await tx.getAll('produk');
       if (existing.some((p) => p.id !== id && String(p.kode_produk).toUpperCase() === nextKode)) {
         throw new HttpError(400, `Kode produk ${nextKode} sudah digunakan.`);
       }
 
-      return tx.updateById('pos_produk', id, {
+      return tx.updateById('produk', id, {
         kode_produk: nextKode,
         nama_produk: nama_produk !== undefined ? String(nama_produk).trim() : target.nama_produk,
         kategori: kategori || target.kategori,
@@ -128,10 +128,10 @@ export async function deleteProduk(req, res) {
     if (!id) throw new HttpError(400, 'ID produk tidak valid.');
 
     await withTransaction(async (tx) => {
-      const target = await tx.getById('pos_produk', id);
+      const target = await tx.getById('produk', id);
       if (!target) throw new HttpError(404, 'Produk tidak ditemukan.');
 
-      const usedInPenjualan = await tx.getAll('pos_penjualan_detail', { produk_id: id });
+      const usedInPenjualan = await tx.getAll('penjualan_item', { produk_id: id });
       if (usedInPenjualan.length > 0) {
         throw new HttpError(
           400,
@@ -139,7 +139,7 @@ export async function deleteProduk(req, res) {
         );
       }
 
-      await tx.deleteById('pos_produk', id);
+      await tx.deleteById('produk', id);
     });
 
     return res.json({ success: true, message: 'Produk berhasil dihapus.' });
@@ -188,7 +188,7 @@ export async function checkoutPos(req, res) {
         throw new HttpError(400, 'Pilih dompet/rekening kasir penerima pembayaran.');
       }
       if (metode_bayar !== 'KASBON_BELUM_BAYAR') {
-        const akunKas = await tx.getById('kas_akun', Number(akun_kas_id));
+        const akunKas = await tx.getById('dompet', Number(akun_kas_id));
         assertAkunUnitUsaha(akunKas, 'MART', 'pembayaran belanja Mart / POS');
       }
 
@@ -201,7 +201,7 @@ export async function checkoutPos(req, res) {
         if (!produkId || qty <= 0) {
           throw new HttpError(400, 'Item POS tidak valid (qty harus > 0).');
         }
-        const produk = await tx.getById('pos_produk', produkId);
+        const produk = await tx.getById('produk', produkId);
         if (!produk) {
           throw new HttpError(404, `Produk ID ${produkId} tidak ditemukan.`);
         }
@@ -213,7 +213,7 @@ export async function checkoutPos(req, res) {
         }
 
         // Potong stok secara atomik
-        await tx.increment('pos_produk', produk.id, 'stok', -qty);
+        await tx.increment('produk', produk.id, 'stok', -qty);
 
         const hargaSnapshot = Math.round(toNum(produk.harga_jual));
         const subtotal = Math.round(qty * hargaSnapshot);
@@ -232,9 +232,9 @@ export async function checkoutPos(req, res) {
       const disc = Math.max(0, Math.round(toNum(diskon)));
       const grandTotal = Math.max(0, totalBelanja - disc);
       const tglStr = String(tanggal).slice(0, 10) || todayDate();
-      const no_struk = await generateDocNo(tx, 'pos_penjualan', 'no_struk', 'POS', tglStr);
+      const no_struk = await generateDocNo(tx, 'penjualan', 'no_struk', 'POS', tglStr);
 
-      const penjualan = await tx.insert('pos_penjualan', {
+      const penjualan = await tx.insert('penjualan', {
         no_struk,
         tanggal: String(tanggal).length > 10 ? tanggal : `${tglStr}T${new Date().toTimeString().slice(0, 8)}`,
         nama_pembeli: resolvedNamaPembeli,
@@ -249,7 +249,7 @@ export async function checkoutPos(req, res) {
 
       const savedDetails = [];
       for (const det of preparedDetails) {
-        const d = await tx.insert('pos_penjualan_detail', {
+        const d = await tx.insert('penjualan_item', {
           penjualan_id: penjualan.id,
           ...det,
         });
@@ -257,7 +257,7 @@ export async function checkoutPos(req, res) {
       }
 
       if (metode_bayar === 'KASBON_BELUM_BAYAR') {
-        await tx.insert('kas_hutang_piutang', {
+        await tx.insert('hutang_piutang', {
           jenis: 'PIUTANG',
           kontak_id: resolvedKontakId,
           tanggal: tglStr,
@@ -298,9 +298,9 @@ export async function listPenjualan(req, res) {
     const { start, end, metode_bayar, q } = req.query;
     const data = await withRead(async (tx) => {
       const [sales, details, akun] = await Promise.all([
-        tx.getAll('pos_penjualan', {}, { orderBy: 'id', orderDir: 'DESC' }),
-        tx.getAll('pos_penjualan_detail'),
-        tx.getAll('kas_akun'),
+        tx.getAll('penjualan', {}, { orderBy: 'id', orderDir: 'DESC' }),
+        tx.getAll('penjualan_item'),
+        tx.getAll('dompet'),
       ]);
       const akunMap = new Map(akun.map((a) => [a.id, a.nama_akun]));
       const detailMap = new Map();
