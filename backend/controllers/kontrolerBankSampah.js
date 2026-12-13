@@ -179,7 +179,7 @@ export async function listSetoran(req, res) {
 
 export async function createSetoran(req, res) {
   try {
-    const { warga_id, tanggal = todayDate(), catatan = '', items = [] } = req.body;
+    const { warga_id, tanggal = todayDate(), catatan = '', items = [], akun_kas_id } = req.body;
     if (!warga_id) throw new HttpError(400, 'Pilih warga penyetor.');
     if (!Array.isArray(items) || items.length === 0) {
       throw new HttpError(400, 'Minimal harus ada 1 item sampah yang disetor.');
@@ -188,6 +188,17 @@ export async function createSetoran(req, res) {
     const result = await withTransaction(async (tx) => {
       const warga = await tx.getById('warga', Number(warga_id));
       if (!warga) throw new HttpError(404, 'Data warga tidak ditemukan.');
+
+      let akunKas = null;
+      if (akun_kas_id) {
+        akunKas = await tx.getById('dompet', Number(akun_kas_id));
+        assertAkunUnitUsaha(akunKas, 'BANK_SAMPAH', 'setoran Bank Sampah');
+      } else {
+        const allAkun = await tx.getAll('dompet', {}, { orderBy: 'id', orderDir: 'ASC' });
+        akunKas = allAkun.find(
+          (a) => a.unit_usaha === 'BANK_SAMPAH' || /sampah/i.test(String(a.nama_akun || ''))
+        ) || null;
+      }
 
       let totalBerat = 0;
       let totalNominalWarga = 0;
@@ -262,11 +273,28 @@ export async function createSetoran(req, res) {
         user_id: req.user.id,
       });
 
+      // Catat sebagai KAS MASUK di dompet Bank Sampah (transaksi_kas)
+      if (totalNominalWarga > 0 && akunKas) {
+        await recordKasTransaction(tx, {
+          tanggal: tglStr,
+          jenis: 'MASUK',
+          akun_id: akunKas.id,
+          kategori_kas: 'Setoran Bank Sampah Warga',
+          sumber_modul: 'BANK_SAMPAH',
+          referensi_id: setoran.id,
+          nominal: totalNominalWarga,
+          keterangan: `Setoran Sampah ${warga.kode_warga} (${warga.nama_warga}) - ${no_nota}`,
+          user_id: req.user.id,
+        });
+      }
+
       return {
         ...setoran,
         kode_warga: warga.kode_warga,
         nama_warga: warga.nama_warga,
         saldo_warga_terbaru: saldoSesudah,
+        akun_kas_id: akunKas?.id || null,
+        nama_akun_kas: akunKas?.nama_akun || null,
         items: savedDetails,
       };
     });

@@ -36,6 +36,8 @@ export default function HalamanBsSetoran() {
   const [warga, setWarga] = useState([]);
   const [kategori, setKategori] = useState([]);
   const [setoranList, setSetoranList] = useState([]);
+  const [akunList, setAkunList] = useState([]);
+  const [akunKasId, setAkunKasId] = useState('');
   const [loading, setLoading] = useState(true);
 
   const [searchItem, setSearchItem] = useState('');
@@ -55,14 +57,23 @@ export default function HalamanBsSetoran() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [wRes, kRes, sRes] = await Promise.all([
+      const [wRes, kRes, sRes, aRes] = await Promise.all([
         api.get('/warga', { params: { aktif: 'true' } }),
         api.get('/bank-sampah/kategori', { params: { aktif: 'true' } }),
         api.get('/bank-sampah/setoran'),
+        api.get('/kas/akun'),
       ]);
       setWarga(wRes.data?.data || []);
       setKategori(kRes.data?.data || []);
       setSetoranList(sRes.data?.data || []);
+      const allAkun = aRes.data?.data || [];
+      const bsAkun = allAkun.filter((a) =>
+        a.unit_usaha ? a.unit_usaha === 'BANK_SAMPAH' : /sampah/i.test(String(a.nama_akun || ''))
+      );
+      setAkunList(bsAkun);
+      if (bsAkun.length > 0) {
+        setAkunKasId((prev) => (prev && bsAkun.some((a) => String(a.id) === String(prev)) ? prev : String(bsAkun[0].id)));
+      }
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     } finally {
@@ -186,6 +197,7 @@ export default function HalamanBsSetoran() {
         warga_id: Number(wargaId),
         tanggal,
         catatan: catatan.trim(),
+        akun_kas_id: akunKasId ? Number(akunKasId) : undefined,
         items: validItems,
       });
       const saved = res.data?.data;
@@ -611,17 +623,41 @@ export default function HalamanBsSetoran() {
             )}
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
-              Catatan <span className="font-normal text-[#577364]">(Opsional)</span>
-            </label>
-            <input
-              type="text"
-              value={catatan}
-              onChange={(e) => setCatatan(e.target.value)}
-              placeholder="Contoh: Botol bersih tanpa tutup, kardus kering..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] bg-[#FAF7E8] text-xs text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
+                Dompet Bank Sampah <span className="font-normal text-[#577364]">(Pencatatan Saldo Masuk)</span>
+              </label>
+              <select
+                value={akunKasId}
+                onChange={(e) => setAkunKasId(e.target.value)}
+                required
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] bg-[#FAF7E8] text-xs font-semibold text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
+              >
+                {akunList.length === 0 ? (
+                  <option value="">Belum ada dompet Bank Sampah</option>
+                ) : (
+                  akunList.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.nama_akun} ({formatRupiah(a.saldo_saat_ini)})
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
+                Catatan <span className="font-normal text-[#577364]">(Opsional)</span>
+              </label>
+              <input
+                type="text"
+                value={catatan}
+                onChange={(e) => setCatatan(e.target.value)}
+                placeholder="Contoh: Botol bersih tanpa tutup, kardus kering..."
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] bg-[#FAF7E8] text-xs text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
+              />
+            </div>
           </div>
 
           {/* Summary & Submit */}
