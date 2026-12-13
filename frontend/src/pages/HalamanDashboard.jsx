@@ -158,7 +158,7 @@ export default function HalamanDashboard() {
               <div className="w-11 h-11 rounded-full bg-white/85 text-[#0F4C36] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
                 <FileBarChart2 className="w-5 h-5" />
               </div>
-              <span className="text-[11px] font-bold text-center leading-tight">Laporan</span>
+              <span className="text-[11px] font-bold text-center leading-tight">Jual Pengepul</span>
             </Link>
           </div>
 

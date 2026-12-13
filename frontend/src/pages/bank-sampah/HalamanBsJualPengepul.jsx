@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, CheckCircle2, AlertTriangle, Scale, Wallet, Save, Recycle } from 'lucide-react';
+import { ArrowLeft, Scale, Wallet, Save, Recycle } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
 import KalenderInput from '../../components/KalenderInput';
 import patternGinkgoHijau from '../../assets/pattern-ginkgo-hijau.jpg';
@@ -44,11 +44,8 @@ export default function HalamanBsJualPengepul() {
   const stats = useMemo(() => {
     const totalBeratJual = riwayat.reduce((s, r) => s + Number(r.total_berat || 0), 0);
     const totalDiterima = riwayat.reduce((s, r) => s + Number(r.total_nominal || 0), 0);
-    const selisih = totalDiterima - saldoBankSampah;
-    return { totalBeratJual, totalDiterima, selisih };
-  }, [riwayat, saldoBankSampah]);
-
-  const isSinkron = Math.abs(stats.selisih) < 1;
+    return { totalBeratJual, totalDiterima };
+  }, [riwayat]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -108,183 +105,158 @@ export default function HalamanBsJualPengepul() {
         </div>
       </div>
 
-      {/* Ringkasan Sinkronisasi */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white rounded-2xl border border-[#E2E6D8] p-4">
+      {/* Ringkasan — Strip terbuka 3 kolom */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-4 sm:divide-x divide-[#D6DFC8] px-1">
+        <div className="sm:pr-5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#577364] flex items-center gap-1.5">
             <Scale className="w-3.5 h-3.5 text-emerald-700" />
             Total Berat Terjual
           </p>
-          <p className="font-display text-2xl font-extrabold text-[#0F4C36] mt-1">
+          <p className="font-display text-2xl font-extrabold text-[#0F4C36] mt-0.5">
             {stats.totalBeratJual.toFixed(1)} kg
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E6D8] p-4">
+        <div className="sm:px-5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#577364] flex items-center gap-1.5">
             <Recycle className="w-3.5 h-3.5 text-[#F06418]" />
             Diterima dari Pengepul
           </p>
-          <p className="font-display text-2xl font-extrabold text-[#F06418] mt-1">
+          <p className="font-display text-2xl font-extrabold text-[#F06418] mt-0.5">
             {formatRupiah(stats.totalDiterima)}
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E2E6D8] p-4">
+        <div className="sm:pl-5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#577364] flex items-center gap-1.5">
             <Wallet className="w-3.5 h-3.5 text-[#0F4C36]" />
             Saldo Dompet Bank Sampah
           </p>
-          <p className="font-display text-2xl font-extrabold text-[#0F4C36] mt-1">
+          <p className="font-display text-2xl font-extrabold text-[#0F4C36] mt-0.5">
             {formatRupiah(saldoBankSampah)}
-          </p>
-        </div>
-
-        <div
-          className={`rounded-2xl border p-4 ${
-            isSinkron
-              ? 'bg-emerald-50 border-emerald-200'
-              : 'bg-amber-50 border-amber-200'
-          }`}
-        >
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#577364] flex items-center gap-1.5">
-            {isSinkron ? (
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-            ) : (
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-700" />
-            )}
-            Status Sinkronisasi
-          </p>
-          <p
-            className={`font-display text-xl font-extrabold mt-1 ${
-              isSinkron ? 'text-emerald-800' : 'text-amber-800'
-            }`}
-          >
-            {isSinkron ? 'Sinkron ✓' : `${stats.selisih > 0 ? '+' : ''}${formatRupiah(stats.selisih)}`}
           </p>
         </div>
       </div>
 
-      {/* Form Input Sederhana */}
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white rounded-3xl border border-[#E2E6D8] p-5 sm:p-6 shadow-xs space-y-4"
-      >
-        <h2 className="font-display text-lg font-extrabold text-[#0F4C36]">
-          Tambah Catatan Jual ke Pengepul
-        </h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
-          <div>
-            <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">Tanggal Jual</label>
-            <KalenderInput value={tanggal} onChange={setTanggal} />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">Berapa Kg</label>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              value={totalBerat}
-              onChange={(e) => setTotalBerat(e.target.value)}
-              placeholder="Contoh: 19.5"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] bg-[#FAF7E8] text-sm font-bold text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
-              Harga / Saldo Diterima (Rp)
-            </label>
-            <input
-              type="number"
-              min="1"
-              required
-              value={totalNominal}
-              onChange={(e) => setTotalNominal(e.target.value)}
-              placeholder="Contoh: 45000"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] bg-[#FAF7E8] text-sm font-bold text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
-            Catatan <span className="font-normal text-[#577364]">(Opsional)</span>
-          </label>
-          <textarea
-            rows={2}
-            value={keterangan}
-            onChange={(e) => setKeterangan(e.target.value)}
-            placeholder="Contoh: Dijual ke Pak Budi, sisa botol kaca belum diangkut..."
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] bg-[#FAF7E8] text-xs text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
-          />
-        </div>
-
-        <div className="flex justify-end pt-2">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#0F4C36] hover:bg-[#146346] disabled:opacity-50 text-white font-extrabold text-sm shadow-sm transition-colors"
-          >
-            <Save className="w-4 h-4 text-[#A3D929]" />
-            <span>{submitting ? 'Menyimpan...' : 'Simpan Catatan'}</span>
-          </button>
-        </div>
-      </form>
-
-      {/* Tabel Riwayat */}
-      <div className="bg-white rounded-3xl border border-[#E2E6D8] p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between">
+      {/* Form + Riwayat dalam 1 area bersih dengan garis pemisah halus */}
+      <div className="border-t border-[#D6DFC8] pt-6 space-y-8">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <h2 className="font-display text-lg font-extrabold text-[#0F4C36]">
-            Riwayat Penjualan ke Pengepul
+            Tambah Catatan Jual ke Pengepul
           </h2>
-          <span className="text-xs font-bold text-[#577364]">{riwayat.length} catatan</span>
-        </div>
 
-        {loading ? (
-          <p className="text-xs text-[#577364] py-6 text-center">Memuat data...</p>
-        ) : riwayat.length === 0 ? (
-          <p className="text-xs text-[#577364] py-8 text-center">
-            Belum ada catatan penjualan ke pengepul.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#E2E6D8] text-[11px] font-bold uppercase text-[#577364]">
-                  <th className="py-2.5 pr-3">Tanggal</th>
-                  <th className="py-2.5 pr-3">No. Catatan</th>
-                  <th className="py-2.5 pr-3 text-right">Berat</th>
-                  <th className="py-2.5 pr-3 text-right">Saldo Diterima</th>
-                  <th className="py-2.5">Catatan</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F1F3EA] text-xs">
-                {riwayat.map((r) => (
-                  <tr key={r.id}>
-                    <td className="py-3 pr-3 whitespace-nowrap text-[#0F4C36] font-semibold">
-                      {formatTanggal(r.tanggal)}
-                    </td>
-                    <td className="py-3 pr-3 whitespace-nowrap font-mono text-[11px] text-[#577364]">
-                      {r.no_transaksi}
-                    </td>
-                    <td className="py-3 pr-3 whitespace-nowrap text-right font-bold text-[#0F4C36]">
-                      {Number(r.total_berat || 0).toFixed(2)} kg
-                    </td>
-                    <td className="py-3 pr-3 whitespace-nowrap text-right font-extrabold text-[#F06418]">
-                      {formatRupiah(r.total_nominal)}
-                    </td>
-                    <td className="py-3 text-[#577364]">
-                      {r.keterangan || '-'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div>
+              <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">Tanggal Jual</label>
+              <KalenderInput value={tanggal} onChange={setTanggal} />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">Berapa Kg</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={totalBerat}
+                onChange={(e) => setTotalBerat(e.target.value)}
+                placeholder="Contoh: 19.5"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] bg-white text-sm font-bold text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
+                Harga / Saldo Diterima (Rp)
+              </label>
+              <input
+                type="number"
+                min="1"
+                required
+                value={totalNominal}
+                onChange={(e) => setTotalNominal(e.target.value)}
+                placeholder="Contoh: 45000"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] bg-white text-sm font-bold text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
+              />
+            </div>
           </div>
-        )}
+
+          <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+            <div className="flex-1">
+              <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
+                Catatan <span className="font-normal text-[#577364]">(Opsional)</span>
+              </label>
+              <input
+                type="text"
+                value={keterangan}
+                onChange={(e) => setKeterangan(e.target.value)}
+                placeholder="Contoh: Dijual ke Pak Budi, sisa botol kaca belum diangkut..."
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] bg-white text-xs text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#0F4C36] hover:bg-[#146346] disabled:opacity-50 text-white font-extrabold text-sm shadow-sm transition-colors shrink-0"
+            >
+              <Save className="w-4 h-4 text-[#A3D929]" />
+              <span>{submitting ? 'Menyimpan...' : 'Simpan Catatan'}</span>
+            </button>
+          </div>
+        </form>
+
+        {/* Tabel Riwayat */}
+        <div className="border-t border-[#D6DFC8] pt-6 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-lg font-extrabold text-[#0F4C36]">
+              Riwayat Penjualan ke Pengepul
+            </h2>
+            <span className="text-xs font-bold text-[#577364]">{riwayat.length} catatan</span>
+          </div>
+
+          {loading ? (
+            <p className="text-xs text-[#577364] py-6 text-center">Memuat data...</p>
+          ) : riwayat.length === 0 ? (
+            <p className="text-xs text-[#577364] py-8 text-center">
+              Belum ada catatan penjualan ke pengepul.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#D6DFC8] text-[11px] font-bold uppercase text-[#577364]">
+                    <th className="py-2.5 pr-3">Tanggal</th>
+                    <th className="py-2.5 pr-3">No. Catatan</th>
+                    <th className="py-2.5 pr-3 text-right">Berat</th>
+                    <th className="py-2.5 pr-3 text-right">Saldo Diterima</th>
+                    <th className="py-2.5">Catatan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E6D8] text-xs">
+                  {riwayat.map((r) => (
+                    <tr key={r.id}>
+                      <td className="py-3 pr-3 whitespace-nowrap text-[#0F4C36] font-semibold">
+                        {formatTanggal(r.tanggal)}
+                      </td>
+                      <td className="py-3 pr-3 whitespace-nowrap font-mono text-[11px] text-[#577364]">
+                        {r.no_transaksi}
+                      </td>
+                      <td className="py-3 pr-3 whitespace-nowrap text-right font-bold text-[#0F4C36]">
+                        {Number(r.total_berat || 0).toFixed(2)} kg
+                      </td>
+                      <td className="py-3 pr-3 whitespace-nowrap text-right font-extrabold text-[#F06418]">
+                        {formatRupiah(r.total_nominal)}
+                      </td>
+                      <td className="py-3 text-[#577364]">
+                        {r.keterangan || '-'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
