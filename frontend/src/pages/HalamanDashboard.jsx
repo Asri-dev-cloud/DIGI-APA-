@@ -5,6 +5,7 @@ import {
   Wallet,
   ClipboardList,
   ShoppingCart,
+  Recycle,
   ArrowUpRight,
   ArrowDownRight,
   ArrowLeftRight,

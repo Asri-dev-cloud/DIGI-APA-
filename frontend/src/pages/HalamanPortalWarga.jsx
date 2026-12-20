@@ -3,7 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Apple,
   ArrowDownLeft,
+  Banknote,
   Calendar,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
   ChevronUp,
