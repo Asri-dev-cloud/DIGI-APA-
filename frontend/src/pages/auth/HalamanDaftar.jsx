@@ -98,7 +98,7 @@ export default function SignUpPage() {
         <FormInput
           id="signup-nama"
           label="Nama Lengkap Warga"
-          placeholder="Contoh: Fadzar Rusghana"
+          placeholder="Nama Anda"
           error={errors.nama?.message}
           {...register('nama')}
         />
