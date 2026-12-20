@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate, requireAdmin, requireModule } from '../middleware/autentikasi.js';
-import { getMe, login, register, updatePassword } from '../controllers/kontrolerAuth.js';
+import { forgotPassword, getMe, login, register, resetPassword, updatePassword } from '../controllers/kontrolerAuth.js';
 import { createUser, listUsers, updateUser } from '../controllers/kontrolerPengguna.js';
 import {
   createKontak,
@@ -56,6 +56,8 @@ const router = Router();
 // === PUBLIK ===
 router.post('/auth/login', login);
 router.post('/auth/register', register);
+router.post('/auth/forgot-password', forgotPassword);
+router.post('/auth/reset-password', resetPassword);
 router.get('/public/harga-sampah', (req, res, next) => {
   req.query.aktif = 'true';
   return listKategoriSampah(req, res, next);

@@ -15,6 +15,30 @@ export function signToken(user) {
   );
 }
 
+export function signResetToken(userId, codeHash) {
+  return jwt.sign(
+    {
+      id: Number(userId),
+      codeHash,
+      purpose: 'reset_password',
+    },
+    JWT_SECRET,
+    { expiresIn: '15m' }
+  );
+}
+
+export function verifyResetToken(token) {
+  try {
+    const decoded = jwt.verify(String(token || ''), JWT_SECRET);
+    if (decoded?.purpose !== 'reset_password' || !decoded?.id || !decoded?.codeHash) {
+      return null;
+    }
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
 export function sanitizeUser(u) {
   if (!u) return null;
   const { password_hash: _pw, ...rest } = u;

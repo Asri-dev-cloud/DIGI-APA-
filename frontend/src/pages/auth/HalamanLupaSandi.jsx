@@ -10,7 +10,11 @@ import FormInput from '../../components/InputFormulir';
 import { api, getApiErrorMessage } from '../../lib/klienApi';
 
 const recoverySchema = z.object({
-  email: z.string().min(1, 'Email wajib diisi.').email('Masukkan alamat email terdaftar.'),
+  identifier: z.string().trim().min(1, 'Email atau username wajib diisi.'),
+  last4Hp: z
+    .string()
+    .trim()
+    .regex(/^\d{4}$/, 'Masukkan 4 digit terakhir No. HP (4 angka).'),
 });
 
 const resetSchema = z
@@ -18,9 +22,7 @@ const resetSchema = z
     code: z.string().length(6, 'Kode harus 6 digit.').regex(/^\d{6}$/, 'Kode berupa angka.'),
     newPassword: z
       .string()
-      .min(8, 'Kata sandi baru minimal 8 karakter.')
-      .regex(/[A-Za-z]/, 'Harus mengandung minimal 1 huruf.')
-      .regex(/\d/, 'Harus mengandung minimal 1 angka.'),
+      .min(6, 'Kata sandi baru minimal 6 karakter.'),
     confirmNewPassword: z.string().min(1, 'Konfirmasi kata sandi wajib diisi.'),
   })
   .refine((data) => data.newPassword === data.confirmNewPassword, {
@@ -33,7 +35,8 @@ export default function ForgotPasswordPage() {
   const { setIsPasswordFocused, showPassword, setShowPassword } = useOutletContext();
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [sentEmail, setSentEmail] = useState('');
+  const [sentIdentifier, setSentIdentifier] = useState('');
+  const [resetToken, setResetToken] = useState('');
   const [devResetCode, setDevResetCode] = useState('');
 
   const {
@@ -45,6 +48,7 @@ export default function ForgotPasswordPage() {
   const {
     register: registerReset,
     handleSubmit: handleResetSubmit,
+    setValue: setResetValue,
     formState: { errors: resetErrors },
   } = useForm({ resolver: zodResolver(resetSchema), mode: 'onChange' });
 
@@ -55,11 +59,16 @@ export default function ForgotPasswordPage() {
     setIsSubmitting(true);
     try {
       const { data } = await api.post('/auth/forgot-password', values);
-      setSentEmail(values.email);
-      setDevResetCode(data.devResetCode || '');
-      toast.success(data.message || 'Kode pemulihan dikirim!');
+      setSentIdentifier(values.identifier);
+      setResetToken(data.resetToken || '');
+      const code = data.devResetCode || '';
+      setDevResetCode(code);
+      if (code) {
+        setResetValue('code', code, { shouldValidate: true });
+      }
+      toast.success(data.message || 'Verifikasi berhasil! Silakan buat kata sandi baru.');
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Gagal mengirim email pemulihan.'));
+      toast.error(getApiErrorMessage(error, 'Gagal memverifikasi akun.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -69,7 +78,7 @@ export default function ForgotPasswordPage() {
     setIsSubmitting(true);
     try {
       const { data } = await api.post('/auth/reset-password', {
-        email: sentEmail,
+        resetToken,
         code: values.code,
         newPassword: values.newPassword,
       });
@@ -89,14 +98,14 @@ export default function ForgotPasswordPage() {
           Pemulihan Kata Sandi
         </h1>
         <p className="text-[13px] text-[#436152] mt-1">
-          {sentEmail
-            ? `Masukkan kode 6 digit yang dikirim ke ${sentEmail}`
-            : 'Masukkan alamat email yang Anda gunakan saat mendaftar.'}
+          {sentIdentifier
+            ? `Buat kata sandi baru untuk akun ${sentIdentifier}`
+            : 'Masukkan email/username dan 4 digit terakhir No. HP yang terdaftar.'}
         </p>
       </div>
 
       <AnimatePresence mode="wait">
-        {!sentEmail ? (
+        {!sentIdentifier ? (
           <motion.form
             key="request"
             initial={{ opacity: 0, y: 8 }}
@@ -107,12 +116,22 @@ export default function ForgotPasswordPage() {
             className="space-y-4"
           >
             <FormInput
-              id="recovery-email"
-              label="Email Terdaftar"
-              type="email"
-              placeholder="nama@contoh.com"
-              error={errors.email?.message}
-              {...register('email')}
+              id="recovery-identifier"
+              label="Email atau Username Terdaftar"
+              type="text"
+              placeholder="nama@contoh.com atau username"
+              error={errors.identifier?.message}
+              {...register('identifier')}
+            />
+            <FormInput
+              id="recovery-last4hp"
+              label="4 Digit Terakhir No. HP"
+              type="text"
+              inputMode="numeric"
+              maxLength={4}
+              placeholder="Contoh: 7801"
+              error={errors.last4Hp?.message}
+              {...register('last4Hp')}
             />
             <motion.button
               type="submit"
@@ -121,7 +140,7 @@ export default function ForgotPasswordPage() {
               whileTap={{ scale: isSubmitting ? 1 : 0.975 }}
               className="w-full rounded-[14px] bg-[#A3D929] hover:bg-[#93C91E] text-[#0F4C36] font-display font-bold text-[18px] py-3.5 shadow-[0_6px_18px_-4px_rgba(163,217,41,0.5)] flex items-center justify-center gap-2 cursor-pointer"
             >
-              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Pulihkan Kata Sandi'}
+              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Verifikasi Akun'}
             </motion.button>
           </motion.form>
         ) : (
@@ -134,10 +153,10 @@ export default function ForgotPasswordPage() {
             <div className="rounded-[14px] bg-[#FFF0E6] border border-[#F06418]/40 p-3 text-xs text-[#0F4C36] flex items-start gap-2.5">
               <MailCheck className="w-4 h-4 text-[#F06418] shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold">Kode verifikasi telah dibuat!</p>
+                <p className="font-semibold">Akun terverifikasi! Berlaku 15 menit.</p>
                 {devResetCode && (
                   <p className="text-[#436152] mt-0.5">
-                    Kode dev: <span className="font-mono font-bold">{devResetCode}</span>
+                    Kode verifikasi Anda: <span className="font-mono font-bold">{devResetCode}</span>
                   </p>
                 )}
               </div>
@@ -158,7 +177,7 @@ export default function ForgotPasswordPage() {
                 isPassword
                 showPassword={showPassword}
                 onTogglePassword={() => setShowPassword((prev) => !prev)}
-                placeholder="Minimal 8 karakter"
+                placeholder="Minimal 6 karakter"
                 error={resetErrors.newPassword?.message}
                 {...newPasswordReg}
                 onFocus={() => setIsPasswordFocused(true)}

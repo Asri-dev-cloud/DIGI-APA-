@@ -1,6 +1,7 @@
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { withRead, withTransaction } from '../config/basisData.js';
-import { sanitizeUser, signToken } from '../middleware/autentikasi.js';
+import { sanitizeUser, signResetToken, signToken, verifyResetToken } from '../middleware/autentikasi.js';
 import { handleControllerError, HttpError } from '../utils/helpers.js';
 
 export async function login(req, res) {
@@ -150,6 +151,106 @@ export async function updatePassword(req, res) {
     });
 
     return res.json({ success: true, message: 'Kata sandi berhasil diperbarui.' });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal memperbarui kata sandi.');
+  }
+}
+
+export async function forgotPassword(req, res) {
+  try {
+    const { identifier, email, last4Hp } = req.body || {};
+    const loginId = String(identifier || email || '').trim().toLowerCase();
+    const cleanLast4 = String(last4Hp || '').replace(/\D/g, '');
+
+    if (!loginId) {
+      throw new HttpError(400, 'Email atau username terdaftar wajib diisi.');
+    }
+    if (cleanLast4.length !== 4) {
+      throw new HttpError(400, 'Masukkan 4 digit terakhir No. HP yang terdaftar.');
+    }
+
+    const { user, warga } = await withRead(async (tx) => {
+      const users = await tx.getAll('akun');
+      const found = users.find(
+        (u) =>
+          String(u.email || '').toLowerCase() === loginId ||
+          String(u.username || '').toLowerCase() === loginId
+      );
+      if (!found) return { user: null, warga: null };
+      const linkedWarga = found.warga_id ? await tx.getById('warga', found.warga_id) : null;
+      return { user: found, warga: linkedWarga };
+    });
+
+    if (!user) {
+      throw new HttpError(404, 'Akun dengan email/username tersebut tidak ditemukan.');
+    }
+    if (!user.status_aktif) {
+      throw new HttpError(403, 'Akun Anda nonaktif. Hubungi Admin utama Bumi Hade.');
+    }
+
+    const rawPhone = String(user.no_hp || warga?.no_hp || '').replace(/\D/g, '');
+    if (rawPhone.length < 4) {
+      throw new HttpError(
+        400,
+        'Akun ini belum memiliki No. HP terdaftar. Hubungi Admin utama Bumi Hade untuk reset kata sandi.'
+      );
+    }
+    if (rawPhone.slice(-4) !== cleanLast4) {
+      throw new HttpError(400, '4 digit terakhir No. HP tidak cocok dengan data akun.');
+    }
+
+    const code = String(crypto.randomInt(100000, 999999));
+    const codeHash = crypto.createHash('sha256').update(code).digest('hex');
+    const resetToken = signResetToken(user.id, codeHash);
+
+    return res.json({
+      success: true,
+      resetToken,
+      devResetCode: code,
+      message: 'Verifikasi berhasil! Masukkan kode 6 digit dan kata sandi baru Anda.',
+    });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal memproses permintaan pemulihan kata sandi.');
+  }
+}
+
+export async function resetPassword(req, res) {
+  try {
+    const { resetToken, code, newPassword } = req.body || {};
+    const cleanCode = String(code || '').trim();
+    const cleanPass = String(newPassword || '');
+
+    if (!resetToken) {
+      throw new HttpError(400, 'Sesi pemulihan tidak valid. Silakan ulangi dari langkah awal.');
+    }
+    if (!/^\d{6}$/.test(cleanCode)) {
+      throw new HttpError(400, 'Kode verifikasi harus 6 digit angka.');
+    }
+    if (cleanPass.length < 6) {
+      throw new HttpError(400, 'Kata sandi baru minimal 6 karakter.');
+    }
+
+    const decoded = verifyResetToken(resetToken);
+    if (!decoded) {
+      throw new HttpError(400, 'Sesi pemulihan telah kedaluwarsa (maks. 15 menit). Silakan ulangi.');
+    }
+
+    const codeHash = crypto.createHash('sha256').update(cleanCode).digest('hex');
+    if (codeHash !== decoded.codeHash) {
+      throw new HttpError(400, 'Kode verifikasi 6 digit salah.');
+    }
+
+    await withTransaction(async (tx) => {
+      const user = await tx.getById('akun', decoded.id);
+      if (!user) throw new HttpError(404, 'Akun pengguna tidak ditemukan.');
+      const password_hash = await bcrypt.hash(cleanPass, 10);
+      await tx.updateById('akun', user.id, { password_hash });
+    });
+
+    return res.json({
+      success: true,
+      message: 'Kata sandi berhasil diperbarui! Silakan masuk dengan kata sandi baru.',
+    });
   } catch (err) {
     return handleControllerError(res, err, 'Gagal memperbarui kata sandi.');
   }
