@@ -1,34 +1,111 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { Component, lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './context/KonteksAutentikasi';
 import KerangkaAplikasi from './components/KerangkaAplikasi';
 import AuthRoutesShell from './components/RuteAutentikasi';
 
-const SignInPage = lazy(() => import('./pages/auth/HalamanMasuk'));
-const SignUpPage = lazy(() => import('./pages/auth/HalamanDaftar'));
-const ForgotPasswordPage = lazy(() => import('./pages/auth/HalamanLupaSandi'));
-const LandingPage = lazy(() => import('./pages/HalamanUtama'));
-const SplashScreenPage = lazy(() => import('./pages/HalamanPembuka'));
-const HalamanPortalWarga = lazy(() => import('./pages/HalamanPortalWarga'));
-const HalamanDashboard = lazy(() => import('./pages/HalamanDashboard'));
+// Auto-reload sekali jika chunk lama gagal dimuat setelah deploy baru di Vercel
+function lazyRetry(factory) {
+  return lazy(async () => {
+    const reloadKey = 'bh_chunk_reloaded';
+    try {
+      const mod = await factory();
+      sessionStorage.removeItem(reloadKey);
+      return mod;
+    } catch (err) {
+      if (!sessionStorage.getItem(reloadKey)) {
+        sessionStorage.setItem(reloadKey, '1');
+        window.location.reload();
+        return new Promise(() => {});
+      }
+      throw err;
+    }
+  });
+}
 
-const HalamanKasTransaksi = lazy(() => import('./pages/kas/HalamanKasTransaksi'));
-const HalamanKasPesanan = lazy(() => import('./pages/kas/HalamanKasPesanan'));
-const HalamanKasDompet = lazy(() => import('./pages/kas/HalamanKasDompet'));
-const HalamanKasHutangPiutang = lazy(() => import('./pages/kas/HalamanKasHutangPiutang'));
-const HalamanKasLaporan = lazy(() => import('./pages/kas/HalamanKasLaporan'));
+class AppErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
 
-const HalamanPosProduk = lazy(() => import('./pages/pos/HalamanPosProduk'));
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
 
-const HalamanBsSetoran = lazy(() => import('./pages/bank-sampah/HalamanBsSetoran'));
-const HalamanBsPenarikan = lazy(() => import('./pages/bank-sampah/HalamanBsPenarikan'));
-const HalamanBsJualPengepul = lazy(() => import('./pages/bank-sampah/HalamanBsJualPengepul'));
-const HalamanBsHarga = lazy(() => import('./pages/bank-sampah/HalamanBsHarga'));
+  componentDidCatch(error, info) {
+    console.error('AppErrorBoundary:', error, info);
+  }
 
-const HalamanMasterWarga = lazy(() => import('./pages/master/HalamanMasterWarga'));
-const HalamanMasterKontak = lazy(() => import('./pages/master/HalamanMasterKontak'));
-const HalamanMasterPengguna = lazy(() => import('./pages/master/HalamanMasterPengguna'));
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen w-full bg-[#FAF7E8] flex items-center justify-center p-6">
+          <div className="max-w-sm w-full bg-white border border-[#D6DFC8] rounded-3xl p-6 text-center space-y-4 shadow-sm">
+            <img src="/bh%201.png" alt="Bumi Hade" className="w-12 h-12 object-contain mx-auto" />
+            <div className="space-y-1">
+              <h1 className="font-display text-lg font-extrabold text-[#0F4C36]">
+                Halaman Gagal Dimuat
+              </h1>
+              <p className="text-xs text-[#577364] leading-relaxed">
+                Biasanya terjadi karena pembaruan aplikasi atau koneksi terputus. Silakan muat ulang halaman.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  sessionStorage.removeItem('bh_chunk_reloaded');
+                  window.location.reload();
+                }}
+                className="w-full py-2.5 rounded-full bg-[#0F4C36] hover:bg-[#146346] text-white text-xs font-extrabold transition-colors"
+              >
+                Muat Ulang Halaman
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sessionStorage.removeItem('bh_chunk_reloaded');
+                  window.location.href = '/login';
+                }}
+                className="w-full py-2.5 rounded-full bg-[#FAF7E8] border border-[#D6DFC8] text-[#0F4C36] text-xs font-extrabold transition-colors"
+              >
+                Kembali ke Login
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const SignInPage = lazyRetry(() => import('./pages/auth/HalamanMasuk'));
+const SignUpPage = lazyRetry(() => import('./pages/auth/HalamanDaftar'));
+const ForgotPasswordPage = lazyRetry(() => import('./pages/auth/HalamanLupaSandi'));
+const LandingPage = lazyRetry(() => import('./pages/HalamanUtama'));
+const SplashScreenPage = lazyRetry(() => import('./pages/HalamanPembuka'));
+const HalamanPortalWarga = lazyRetry(() => import('./pages/HalamanPortalWarga'));
+const HalamanDashboard = lazyRetry(() => import('./pages/HalamanDashboard'));
+
+const HalamanKasTransaksi = lazyRetry(() => import('./pages/kas/HalamanKasTransaksi'));
+const HalamanKasPesanan = lazyRetry(() => import('./pages/kas/HalamanKasPesanan'));
+const HalamanKasDompet = lazyRetry(() => import('./pages/kas/HalamanKasDompet'));
+const HalamanKasHutangPiutang = lazyRetry(() => import('./pages/kas/HalamanKasHutangPiutang'));
+const HalamanKasLaporan = lazyRetry(() => import('./pages/kas/HalamanKasLaporan'));
+
+const HalamanPosProduk = lazyRetry(() => import('./pages/pos/HalamanPosProduk'));
+
+const HalamanBsSetoran = lazyRetry(() => import('./pages/bank-sampah/HalamanBsSetoran'));
+const HalamanBsPenarikan = lazyRetry(() => import('./pages/bank-sampah/HalamanBsPenarikan'));
+const HalamanBsJualPengepul = lazyRetry(() => import('./pages/bank-sampah/HalamanBsJualPengepul'));
+const HalamanBsHarga = lazyRetry(() => import('./pages/bank-sampah/HalamanBsHarga'));
+
+const HalamanMasterWarga = lazyRetry(() => import('./pages/master/HalamanMasterWarga'));
+const HalamanMasterKontak = lazyRetry(() => import('./pages/master/HalamanMasterKontak'));
+const HalamanMasterPengguna = lazyRetry(() => import('./pages/master/HalamanMasterPengguna'));
 
 function RouteLoader() {
   return (
@@ -80,11 +157,15 @@ function AdminOnlyRoute({ children }) {
 export default function App() {
   useEffect(() => {
     const prefetch = () => {
-      import('./pages/HalamanDashboard');
-      import('./pages/kas/HalamanKasPesanan');
-      import('./pages/kas/HalamanKasTransaksi');
-      import('./pages/bank-sampah/HalamanBsSetoran');
-      import('./pages/pos/HalamanPosProduk');
+      try {
+        import('./pages/HalamanDashboard').catch(() => {});
+        import('./pages/kas/HalamanKasPesanan').catch(() => {});
+        import('./pages/kas/HalamanKasTransaksi').catch(() => {});
+        import('./pages/bank-sampah/HalamanBsSetoran').catch(() => {});
+        import('./pages/pos/HalamanPosProduk').catch(() => {});
+      } catch {
+        // abaikan error prefetch
+      }
     };
     if (typeof window.requestIdleCallback === 'function') {
       const id = window.requestIdleCallback(prefetch, { timeout: 2500 });
@@ -95,8 +176,9 @@ export default function App() {
   }, []);
 
   return (
-    <AuthProvider>
-      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <AppErrorBoundary>
+      <AuthProvider>
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Toaster
           position="top-center"
           richColors
@@ -168,7 +250,8 @@ export default function App() {
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </Suspense>
-      </BrowserRouter>
-    </AuthProvider>
+        </BrowserRouter>
+      </AuthProvider>
+    </AppErrorBoundary>
   );
 }
