@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, Scale, Wallet, Save, Recycle } from 'lucide-react';
+import { ArrowLeft, Scale, Save, Recycle } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
 import KalenderInput from '../../components/KalenderInput';
 import patternGinkgoHijau from '../../assets/pattern-ginkgo-hijau.jpg';
 
 export default function HalamanBsJualPengepul() {
   const [riwayat, setRiwayat] = useState([]);
-  const [saldoBankSampah, setSaldoBankSampah] = useState(0);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -20,16 +19,8 @@ export default function HalamanBsJualPengepul() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [rRes, aRes] = await Promise.all([
-        api.get('/bank-sampah/jual-pengepul'),
-        api.get('/kas/akun'),
-      ]);
+      const rRes = await api.get('/bank-sampah/jual-pengepul');
       setRiwayat(rRes.data?.data || []);
-      const allAkun = aRes.data?.data || [];
-      const bsSaldo = allAkun
-        .filter((a) => (a.unit_usaha ? a.unit_usaha === 'BANK_SAMPAH' : /sampah/i.test(String(a.nama_akun || ''))))
-        .reduce((s, a) => s + Number(a.saldo_saat_ini || 0), 0);
-      setSaldoBankSampah(bsSaldo);
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     } finally {
@@ -52,7 +43,7 @@ export default function HalamanBsJualPengepul() {
     const nominalNum = Number(totalNominal);
     const beratNum = Number(totalBerat || 0);
     if (!nominalNum || nominalNum <= 0) {
-      toast.error('Masukkan harga/saldo yang diterima dari pengepul (> 0).');
+      toast.error('Masukkan harga/saldo yang diterima dari Bank Sampah Bersinar (> 0).');
       return;
     }
 
@@ -60,12 +51,12 @@ export default function HalamanBsJualPengepul() {
     try {
       await api.post('/bank-sampah/jual-pengepul', {
         tanggal,
-        nama_pengepul: 'Pengepul',
+        nama_pengepul: 'Bank Sampah Bersinar',
         total_berat: beratNum,
         total_nominal: nominalNum,
         keterangan: keterangan.trim(),
       });
-      toast.success('Catatan penjualan ke pengepul berhasil disimpan.');
+      toast.success('Catatan penjualan ke Bank Sampah Bersinar berhasil disimpan.');
       setTotalBerat('');
       setTotalNominal('');
       setKeterangan('');
@@ -89,10 +80,10 @@ export default function HalamanBsJualPengepul() {
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-1">
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F4C36]">
-              Catatan Jual ke Pengepul
+              Catatan Jual ke Bank Sampah Bersinar
             </h1>
             <p className="text-xs sm:text-sm font-medium text-[#0F4C36]/85 max-w-2xl">
-              Pencatatan untuk mencocokkan uang yang diterima dari pengepul dengan saldo Bank Sampah. Tidak menambah saldo dompet otomatis.
+              Pencatatan untuk mencocokkan uang yang diterima dari Bank Sampah Bersinar dengan saldo Bank Sampah. Tidak menambah saldo dompet otomatis.
             </p>
           </div>
           <Link
@@ -105,8 +96,8 @@ export default function HalamanBsJualPengepul() {
         </div>
       </div>
 
-      {/* Ringkasan — Strip terbuka 3 kolom */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-4 sm:divide-x divide-[#D6DFC8] px-1">
+      {/* Ringkasan — Strip terbuka 2 kolom */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 sm:divide-x divide-[#D6DFC8] px-1">
         <div className="sm:pr-5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#577364] flex items-center gap-1.5">
             <Scale className="w-3.5 h-3.5 text-emerald-700" />
@@ -117,23 +108,13 @@ export default function HalamanBsJualPengepul() {
           </p>
         </div>
 
-        <div className="sm:px-5">
+        <div className="sm:pl-5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#577364] flex items-center gap-1.5">
             <Recycle className="w-3.5 h-3.5 text-[#F06418]" />
-            Diterima dari Pengepul
+            Diterima dari Bank Sampah Bersinar
           </p>
           <p className="font-display text-2xl font-extrabold text-[#F06418] mt-0.5">
             {formatRupiah(stats.totalDiterima)}
-          </p>
-        </div>
-
-        <div className="sm:pl-5">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#577364] flex items-center gap-1.5">
-            <Wallet className="w-3.5 h-3.5 text-[#0F4C36]" />
-            Saldo Dompet Bank Sampah
-          </p>
-          <p className="font-display text-2xl font-extrabold text-[#0F4C36] mt-0.5">
-            {formatRupiah(saldoBankSampah)}
           </p>
         </div>
       </div>
@@ -142,7 +123,7 @@ export default function HalamanBsJualPengepul() {
       <div className="border-t border-[#D6DFC8] pt-6 space-y-8">
         <form onSubmit={handleSubmit} className="space-y-4">
           <h2 className="font-display text-lg font-extrabold text-[#0F4C36]">
-            Tambah Catatan Jual ke Pengepul
+            Tambah Catatan Jual ke Bank Sampah Bersinar
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
@@ -209,7 +190,7 @@ export default function HalamanBsJualPengepul() {
         <div className="border-t border-[#D6DFC8] pt-6 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-extrabold text-[#0F4C36]">
-              Riwayat Penjualan ke Pengepul
+              Riwayat Penjualan ke Bank Sampah Bersinar
             </h2>
             <span className="text-xs font-bold text-[#577364]">{riwayat.length} catatan</span>
           </div>
@@ -218,7 +199,7 @@ export default function HalamanBsJualPengepul() {
             <p className="text-xs text-[#577364] py-6 text-center">Memuat data...</p>
           ) : riwayat.length === 0 ? (
             <p className="text-xs text-[#577364] py-8 text-center">
-              Belum ada catatan penjualan ke pengepul.
+              Belum ada catatan penjualan ke Bank Sampah Bersinar.
             </p>
           ) : (
             <div className="overflow-x-auto">

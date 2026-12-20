@@ -186,7 +186,7 @@ export default function HalamanBsHarga() {
               Master Kategori &amp; Harga Sampah
             </h1>
             <p className="text-xs sm:text-sm font-medium text-[#0F4C36]/85 max-w-2xl">
-              Kelola daftar item sampah, harga warga &amp; pengepul, serta panduan pilah. Item aktif langsung tersedia di form Input Setoran Sampah.
+              Kelola daftar item sampah, harga warga &amp; Bank Sampah Bersinar, serta panduan pilah. Item aktif langsung tersedia di form Input Setoran Sampah.
             </p>
           </div>
 
@@ -319,7 +319,7 @@ export default function HalamanBsHarga() {
                 <th className="px-4 py-3.5">Kategori</th>
                 <th className="px-4 py-3.5">Satuan</th>
                 <th className="px-4 py-3.5 text-right">Harga Warga</th>
-                <th className="px-4 py-3.5 text-right">Harga Pengepul</th>
+                <th className="px-4 py-3.5 text-right">Harga Bank Sampah Bersinar</th>
                 <th className="px-4 py-3.5 text-center">Status</th>
                 <th className="px-4 py-3.5 text-right">Aksi</th>
               </tr>
@@ -505,7 +505,7 @@ export default function HalamanBsHarga() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#0F4C36] mb-1">Harga Pengepul (Rp)</label>
+                  <label className="block text-xs font-bold text-[#0F4C36] mb-1">Harga Bank Sampah Bersinar (Rp)</label>
                   <input
                     type="number"
                     required

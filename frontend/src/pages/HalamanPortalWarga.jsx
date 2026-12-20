@@ -3,10 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Apple,
   ArrowDownLeft,
-  ArrowUpRight,
-  Banknote,
   Calendar,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -112,60 +109,6 @@ export default function HalamanPortalWarga() {
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [qrisModalOpen, setQrisModalOpen] = useState(false);
   const [qrisImgError, setQrisImgError] = useState(false);
-
-  const [tarikModalOpen, setTarikModalOpen] = useState(false);
-  const [tarikForm, setTarikForm] = useState({ nominal: '', metode: 'Tunai', keterangan: '' });
-  const [submittingTarik, setSubmittingTarik] = useState(false);
-  const [tarikBukti, setTarikBukti] = useState(null);
-
-  const buildTarikWaUrl = (bukti) => {
-    if (!bukti) return '';
-    const msg = [
-      `💚 *KONFIRMASI PENARIKAN TABUNGAN*`,
-      `_Bank Sampah Bumi Hade RW 11 — SakuBumi_`,
-      ``,
-      `Halo Admin Bumi Hade RW 11 👋`,
-      `Saya *${warga?.nama_warga || user?.nama}* (${warga?.kode_warga || '-'}) telah melakukan penarikan dana tabungan Bank Sampah dengan rincian:`,
-      ``,
-      `🧾 No. Penarikan: *${bukti.no_penarikan}*`,
-      `📅 Tanggal: ${formatTanggal(bukti.tanggal)}`,
-      `💳 Metode: ${bukti.metode}`,
-      `💵 Nominal Ditarik: *${formatRupiah(bukti.nominal_tarik)}*`,
-      `💰 Saldo Akhir Sekarang: *${formatRupiah(bukti.saldo_warga_terbaru)}*`,
-      ``,
-      `Mohon bantuannya untuk dicek pada *Log Transaksi Keluar (Kas Keluar)* di sistem ya. Jika diperlukan, saya siap kirimkan screenshot bukti penarikan ini. Terima kasih banyak! 🙏😊`,
-    ].join('\n');
-    return buildWhatsAppUrl('6281332149668', msg);
-  };
-
-  const handleTarikDana = async (e) => {
-    e.preventDefault();
-    if (submittingTarik) return;
-    const nominalNum = Number(tarikForm.nominal);
-    if (!nominalNum || nominalNum <= 0) {
-      toast.error('Masukkan nominal penarikan yang valid.');
-      return;
-    }
-    setSubmittingTarik(true);
-    try {
-      const { data } = await api.post('/warga-portal/tarik-dana', {
-        nominal: nominalNum,
-        metode: tarikForm.metode,
-        keterangan: tarikForm.keterangan,
-      });
-      toast.success(data?.message || 'Penarikan dana berhasil!');
-      setTarikModalOpen(false);
-      setTarikForm({ nominal: '', metode: 'Tunai', keterangan: '' });
-      if (data?.data) {
-        setTarikBukti(data.data);
-      }
-      await fetchTabungan();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Gagal memproses penarikan dana.'));
-    } finally {
-      setSubmittingTarik(false);
-    }
-  };
 
   const [pesananList, setPesananList] = useState([]);
   const [loadingPesanan, setLoadingPesanan] = useState(true);
@@ -497,7 +440,7 @@ export default function HalamanPortalWarga() {
                 <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                   <div className="space-y-1">
                     <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F4C36]">
-                      Belanja Hasil Kebun &amp; UMKM Warga
+                      Belanja Hasil Kebun &amp; KSM Warga
                     </h1>
                     <p className="text-xs sm:text-sm font-medium text-[#0F4C36]/85 max-w-2xl">
                       Pilih produk segar ke keranjang, klik pesan, dan pesanan Anda langsung tercatat untuk disiapkan pengurus.
@@ -1068,27 +1011,11 @@ export default function HalamanPortalWarga() {
                             <span className="w-2 h-2 rounded-full bg-emerald-600" />
                             <span>Rekening Aktif</span>
                           </span>
-                          <button
-                            type="button"
-                            disabled={!warga || Number(warga.saldo_bank_sampah || 0) <= 0}
-                            onClick={() => {
-                              setTarikForm({
-                                nominal: String(warga?.saldo_bank_sampah || ''),
-                                metode: 'Tunai',
-                                keterangan: '',
-                              });
-                              setTarikModalOpen(true);
-                            }}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0F4C36] hover:bg-[#146346] disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-extrabold shadow-sm transition-colors"
-                          >
-                            <Banknote className="w-3.5 h-3.5 text-[#A3D929]" />
-                            <span>Tarik Dana</span>
-                          </button>
                         </div>
                       </div>
                     </div>
 
-                    {/* Right: 3 Clean Open KPI Rows (Divider Lines Only) */}
+                    {/* Right: 2 Clean Open KPI Rows (Divider Lines Only) */}
                     <div className="lg:col-span-5 flex flex-col justify-center divide-y divide-[#D6DFC8] px-1">
                       <div className="py-3.5 first:pt-1 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
@@ -1112,28 +1039,6 @@ export default function HalamanPortalWarga() {
                         </span>
                       </div>
 
-                      <div className="py-3.5 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-orange-100/70 text-[#F06418] flex items-center justify-center shrink-0">
-                            <ArrowUpRight className="w-4 h-4" />
-                          </div>
-                          <div>
-                            <p className="text-[11px] font-bold text-[#577364]">Total Penarikan</p>
-                            <p className="font-display text-base sm:text-lg font-extrabold text-[#0F4C36]">
-                              {formatRupiah(
-                                (tabunganData?.riwayat_penarikan || []).reduce(
-                                  (sum, p) => sum + Number(p.nominal || 0),
-                                  0
-                                )
-                              )}
-                            </p>
-                          </div>
-                        </div>
-                        <span className="px-2.5 py-1 rounded-full bg-orange-100/70 text-[#F06418] text-[10px] font-extrabold">
-                          Cair
-                        </span>
-                      </div>
-
                       <div className="py-3.5 last:pb-1 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-xl bg-[#EBF5D6] text-[#0F4C36] flex items-center justify-center shrink-0">
@@ -1153,112 +1058,23 @@ export default function HalamanPortalWarga() {
                     </div>
                   </div>
 
-                  {/* Infografis Alur Penarikan Dana (Pink Theme, Open Connected Stepper) */}
-                  <div className="rounded-3xl bg-gradient-to-br from-white via-pink-50/35 to-rose-50/50 border border-pink-200 shadow-xs overflow-hidden">
-                    <div className="relative px-5 py-4 sm:px-6 bg-gradient-to-r from-pink-500 via-rose-500 to-pink-600 text-white flex flex-wrap items-center justify-between gap-2 overflow-hidden">
-                      {/* Decorative SVG Wave & Dot Pattern */}
-                      <svg
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 w-full h-full opacity-20"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <defs>
-                          <pattern id="pinkHeaderPattern" width="32" height="32" patternUnits="userSpaceOnUse">
-                            <circle cx="6" cy="6" r="1.5" fill="white" />
-                            <circle cx="22" cy="22" r="1.5" fill="white" />
-                            <path d="M0 16 Q8 8 16 16 T32 16" fill="none" stroke="white" strokeWidth="1.2" />
-                          </pattern>
-                        </defs>
-                        <rect width="100%" height="100%" fill="url(#pinkHeaderPattern)" />
-                      </svg>
-
-                      <div className="relative z-10 flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-xs text-white flex items-center justify-center shrink-0">
-                          <CheckCircle2 className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <h2 className="font-display text-sm sm:text-base font-extrabold text-white">
-                            Panduan Alur Penarikan Dana
-                          </h2>
-                          <p className="text-[11px] text-white/90">
-                            Baca panduan singkat ini sebelum melakukan penarikan tabungan Bank Sampah.
-                          </p>
-                        </div>
-                      </div>
-                      <span className="relative z-10 px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs text-white text-[10px] font-extrabold border border-white/25">
-                        3 Langkah Mudah
-                      </span>
+                  {/* Info Pembagian Saldo Akhir Tahun */}
+                  <div className="rounded-2xl bg-[#FAF7E8] border border-[#D6DFC8] p-4 sm:p-5 flex items-start gap-3.5 shadow-2xs">
+                    <div className="w-10 h-10 rounded-xl bg-[#0F4C36] text-[#A3D929] flex items-center justify-center shrink-0">
+                      <Calendar className="w-5 h-5" />
                     </div>
-
-                    <div className="px-5 py-6 sm:px-8">
-                      <div className="relative grid grid-cols-1 md:grid-cols-3 gap-6">
-                        {/* Desktop Dashed Connector Line */}
-                        <div
-                          aria-hidden="true"
-                          className="hidden md:block absolute top-7 left-[17%] right-[17%] border-t-2 border-dashed border-pink-300 z-0"
-                        />
-
-                        {/* Langkah 1 */}
-                        <div className="relative z-10 flex flex-col items-center text-center px-2">
-                          <div className="relative mb-3">
-                            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-500 text-white flex items-center justify-center shadow-sm ring-4 ring-white">
-                              <Calendar className="w-6 h-6" />
-                            </div>
-                            <span className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-pink-100 text-pink-900 text-[11px] font-extrabold flex items-center justify-center border-2 border-white shadow-2xs">
-                              1
-                            </span>
-                          </div>
-                          <h3 className="font-display text-sm font-extrabold text-pink-950">
-                            Cek Jadwal Pencairan
-                          </h3>
-                          <p className="text-[11px] text-pink-900/75 mt-1.5 leading-relaxed">
-                            Lakukan penarikan sesuai masa pencairan yang diumumkan di pemberitahuan <strong>Bumi Hade RW 11</strong>.
-                          </p>
-                        </div>
-
-                        {/* Langkah 2 */}
-                        <div className="relative z-10 flex flex-col items-center text-center px-2">
-                          <div className="relative mb-3">
-                            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shadow-sm ring-4 ring-white">
-                              <Banknote className="w-6 h-6" />
-                            </div>
-                            <span className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-pink-100 text-pink-900 text-[11px] font-extrabold flex items-center justify-center border-2 border-white shadow-2xs">
-                              2
-                            </span>
-                          </div>
-                          <h3 className="font-display text-sm font-extrabold text-pink-950">
-                            Tarik Nominal Sesuai Kebutuhan
-                          </h3>
-                          <p className="text-[11px] text-pink-900/75 mt-1.5 leading-relaxed">
-                            Klik <strong>Tarik Dana</strong>, masukkan nominal yang diinginkan (maks. saldo aktif), lalu pilih <strong>Tunai</strong> atau <strong>Transfer</strong>.
-                          </p>
-                        </div>
-
-                        {/* Langkah 3 */}
-                        <div className="relative z-10 flex flex-col items-center text-center px-2">
-                          <div className="relative mb-3">
-                            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-pink-600 to-rose-600 text-white flex items-center justify-center shadow-sm ring-4 ring-white">
-                              <MessageCircle className="w-6 h-6" />
-                            </div>
-                            <span className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-pink-100 text-pink-900 text-[11px] font-extrabold flex items-center justify-center border-2 border-white shadow-2xs">
-                              3
-                            </span>
-                          </div>
-                          <h3 className="font-display text-sm font-extrabold text-pink-950">
-                            Konfirmasi ke Admin via WA
-                          </h3>
-                          <p className="text-[11px] text-pink-900/75 mt-1.5 leading-relaxed">
-                            Kirim konfirmasi WA agar Admin cek <strong>Log Transaksi Keluar</strong> (siapkan screenshot bukti agar saldo akhir sinkron).
-                          </p>
-                        </div>
-                      </div>
+                    <div className="space-y-1">
+                      <p className="font-display text-sm sm:text-base font-extrabold text-[#0F4C36]">
+                        Apakah hari ini sudah akhir tahun, dan saldo sudah dibagikan ke warga?
+                      </p>
+                      <p className="text-xs text-[#436152] leading-relaxed">
+                        Saldo tabungan Anda tercatat otomatis dari setiap setoran sampah. Pembagian saldo tabungan kepada warga dilakukan pada akhir tahun oleh pengurus Bumi Hade RW 11.
+                      </p>
                     </div>
                   </div>
 
-                  {/* 2-Column Transaction Ledger */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {/* Riwayat Setoran Sampah */}
-                    <div className="rounded-2xl bg-white border border-[#E2E6D8] shadow-xs overflow-hidden flex flex-col">
+                  {/* Riwayat Setoran Sampah */}
+                  <div className="rounded-2xl bg-white border border-[#E2E6D8] shadow-xs overflow-hidden flex flex-col">
                       <div className="px-5 py-4 border-b border-[#E2E6D8] flex items-center justify-between bg-[#FAF7E8]/60">
                         <div className="flex items-center gap-2.5">
                           <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
@@ -1325,69 +1141,6 @@ export default function HalamanPortalWarga() {
                           </p>
                         </div>
                       )}
-                    </div>
-
-                    {/* Riwayat Penarikan Saldo */}
-                    <div className="rounded-2xl bg-white border border-[#E2E6D8] shadow-xs overflow-hidden flex flex-col">
-                      <div className="px-5 py-4 border-b border-[#E2E6D8] flex items-center justify-between bg-[#FAF7E8]/60">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-xl bg-orange-100 text-[#F06418] flex items-center justify-center">
-                            <Banknote className="w-4 h-4" />
-                          </div>
-                          <div>
-                            <h2 className="font-display text-sm sm:text-base font-extrabold text-[#0F4C36]">
-                              Riwayat Penarikan Saldo
-                            </h2>
-                            <p className="text-[11px] text-[#577364]">Catatan pencairan tabungan</p>
-                          </div>
-                        </div>
-                        <span className="px-2.5 py-1 rounded-full bg-white border border-[#E2E6D8] text-[11px] font-bold text-[#0F4C36]">
-                          {(tabunganData?.riwayat_penarikan || []).length} transaksi
-                        </span>
-                      </div>
-
-                      {tabunganData?.riwayat_penarikan?.length ? (
-                        <div className="divide-y divide-[#F1F3EA] max-h-[420px] overflow-y-auto">
-                          {tabunganData.riwayat_penarikan.map((p) => (
-                            <div
-                              key={p.id}
-                              className="px-5 py-3.5 hover:bg-[#FAF7E8]/60 transition-colors flex items-start justify-between gap-3"
-                            >
-                              <div className="flex items-start gap-3 min-w-0">
-                                <div className="w-9 h-9 rounded-full bg-orange-50 text-[#F06418] flex items-center justify-center shrink-0 mt-0.5">
-                                  <ArrowUpRight className="w-4 h-4" />
-                                </div>
-                                <div className="min-w-0 space-y-1">
-                                  <div className="flex items-center gap-2">
-                                    <p className="text-xs font-extrabold text-[#0F4C36] truncate">
-                                      {p.no_penarikan}
-                                    </p>
-                                    <span className="px-2 py-0.5 rounded-full bg-[#FAF7E8] border border-[#E2E6D8] text-[10px] font-bold text-[#436152]">
-                                      {p.metode}
-                                    </span>
-                                  </div>
-                                  <p className="text-[11px] text-[#577364]">
-                                    {formatTanggal(p.tanggal)}
-                                    {p.keterangan ? ` • ${p.keterangan}` : ''}
-                                  </p>
-                                </div>
-                              </div>
-
-                              <span className="font-display text-sm font-extrabold text-[#F06418] shrink-0">
-                                -{formatRupiah(p.nominal)}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="p-10 text-center space-y-2">
-                          <Wallet className="w-9 h-9 text-[#96AA9E] mx-auto" />
-                          <p className="text-xs font-semibold text-[#577364]">
-                            Belum ada riwayat penarikan saldo.
-                          </p>
-                        </div>
-                      )}
-                    </div>
                   </div>
                 </>
               )}
@@ -1658,212 +1411,6 @@ export default function HalamanPortalWarga() {
                 >
                   <Banknote className="w-4 h-4 text-[#F06418]" />
                   <span>{submittingOrder ? 'Memproses...' : 'Bayar Nanti (Cash Aja)'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Tarik Dana Tabungan */}
-      {tarikModalOpen && (
-        <div className="fixed inset-0 z-[80] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-md rounded-3xl border border-[#E2E6D8] shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#E2E6D8] flex items-center justify-between bg-[#FAF7E8]">
-              <div className="flex items-center gap-2">
-                <Banknote className="w-5 h-5 text-[#0F4C36]" />
-                <h2 className="font-display text-base sm:text-lg font-extrabold text-[#0F4C36]">
-                  Tarik Dana Tabungan
-                </h2>
-              </div>
-              <button
-                type="button"
-                disabled={submittingTarik}
-                onClick={() => setTarikModalOpen(false)}
-                className="p-1.5 rounded-full text-slate-400 hover:bg-white hover:text-slate-700"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleTarikDana} className="p-5 space-y-4">
-              <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-[11px] font-semibold text-amber-900">
-                Penarikan dana dilakukan sesuai jadwal/masa pencairan yang diumumkan di pemberitahuan Bumi Hade RW 11.
-              </div>
-
-              <div className="rounded-2xl bg-[#EBF5D6] border border-[#A3D929] p-3.5 flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] font-bold text-[#436152]">Saldo Tersedia</p>
-                  <p className="font-display text-xl font-extrabold text-[#0F4C36]">
-                    {formatRupiah(warga?.saldo_bank_sampah)}
-                  </p>
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-white text-[#0F4C36] text-[10px] font-extrabold">
-                  {warga?.kode_warga}
-                </span>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
-                  Nominal Penarikan (Rp)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={Number(warga?.saldo_bank_sampah || 0)}
-                  required
-                  value={tarikForm.nominal}
-                  onChange={(e) => setTarikForm({ ...tarikForm, nominal: e.target.value })}
-                  placeholder="Masukkan nominal yang ingin ditarik"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7E8] border border-[#D6DFC8] text-sm font-extrabold text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
-                />
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {[10000, 20000, 50000]
-                    .filter((amt) => amt <= Number(warga?.saldo_bank_sampah || 0))
-                    .map((amt) => (
-                      <button
-                        key={amt}
-                        type="button"
-                        onClick={() => setTarikForm({ ...tarikForm, nominal: String(amt) })}
-                        className="px-2.5 py-1 rounded-full bg-[#FAF7E8] hover:bg-[#EBF5D6] border border-[#D6DFC8] text-[11px] font-bold text-[#0F4C36]"
-                      >
-                        {formatRupiah(amt)}
-                      </button>
-                    ))}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setTarikForm({ ...tarikForm, nominal: String(warga?.saldo_bank_sampah || 0) })
-                    }
-                    className="px-2.5 py-1 rounded-full bg-[#EBF5D6] hover:bg-[#dff0bd] border border-[#A3D929] text-[11px] font-extrabold text-[#0F4C36]"
-                  >
-                    Tarik Semua
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
-                  Metode Pencairan
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {['Tunai', 'Transfer'].map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setTarikForm({ ...tarikForm, metode: m })}
-                      className={`py-2.5 rounded-xl text-xs font-extrabold border transition-all ${tarikForm.metode === m
-                        ? 'bg-[#0F4C36] text-white border-[#0F4C36] shadow-xs'
-                        : 'bg-[#FAF7E8] text-[#436152] border-[#D6DFC8] hover:bg-[#EBF5D6]'
-                        }`}
-                    >
-                      {m}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#0F4C36] mb-1.5">
-                  Catatan / Info Rekening (Opsional)
-                </label>
-                <input
-                  type="text"
-                  value={tarikForm.keterangan}
-                  onChange={(e) => setTarikForm({ ...tarikForm, keterangan: e.target.value })}
-                  placeholder={
-                    tarikForm.metode === 'Transfer'
-                      ? 'Contoh: BCA / DANA 0812xxx a.n. Asri'
-                      : 'Contoh: Ambil tunai di pos RW'
-                  }
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7E8] border border-[#D6DFC8] text-xs text-[#0F4C36] focus:outline-none focus:border-[#0F4C36]"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={submittingTarik}
-                className="w-full py-3 rounded-2xl bg-[#F06418] hover:bg-[#D9530D] disabled:opacity-50 text-white text-sm font-extrabold shadow-md transition-colors"
-              >
-                {submittingTarik ? 'Memproses Penarikan...' : 'Konfirmasi Tarik Dana'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Bukti Penarikan & Konfirmasi ke Admin */}
-      {tarikBukti && (
-        <div className="fixed inset-0 z-[85] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-md rounded-3xl border border-[#E2E6D8] shadow-2xl overflow-hidden">
-            <div className="p-6 text-center space-y-2 border-b border-dashed border-[#E2E6D8]">
-              <img src="/bh%202.png" alt="SakuBumi" className="w-12 h-12 object-contain mx-auto" />
-              <h2 className="font-display text-lg font-extrabold text-[#0F4C36]">
-                Penarikan Dana Berhasil
-              </h2>
-              <p className="text-xs text-[#577364]">
-                Bukti transaksi sinkron dengan Log Transaksi Keluar Admin
-              </p>
-            </div>
-
-            <div className="p-5 space-y-4">
-              <div className="rounded-2xl bg-[#FAF7E8] border border-[#E2E6D8] p-4 space-y-2.5 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-[#577364]">No. Penarikan</span>
-                  <span className="font-mono font-extrabold text-[#0F4C36]">{tarikBukti.no_penarikan}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#577364]">Warga</span>
-                  <span className="font-bold text-[#0F4C36]">
-                    {warga?.nama_warga || user?.nama} ({warga?.kode_warga})
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#577364]">Tanggal &amp; Metode</span>
-                  <span className="font-bold text-[#0F4C36]">
-                    {formatTanggal(tarikBukti.tanggal)} • {tarikBukti.metode}
-                  </span>
-                </div>
-                <div className="pt-2 border-t border-dashed border-[#D6DFC8] flex justify-between items-center">
-                  <span className="font-bold text-[#436152]">Nominal Ditarik</span>
-                  <span className="font-display text-lg font-extrabold text-[#F06418]">
-                    {formatRupiah(tarikBukti.nominal_tarik)}
-                  </span>
-                </div>
-                <div className="flex justify-between text-[11px]">
-                  <span className="text-[#577364]">Saldo Sebelum</span>
-                  <span className="font-semibold text-[#436152]">
-                    {formatRupiah(tarikBukti.saldo_sebelum)}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center bg-[#EBF5D6] px-3 py-2 rounded-xl">
-                  <span className="font-extrabold text-[#0F4C36]">Saldo Akhir Sekarang</span>
-                  <span className="font-display text-sm font-extrabold text-emerald-700">
-                    {formatRupiah(tarikBukti.saldo_warga_terbaru)}
-                  </span>
-                </div>
-              </div>
-
-              <p className="text-[11px] text-[#577364] text-center leading-relaxed">
-                Silakan <strong>screenshot bukti ini</strong> jika Admin meminta, lalu konfirmasi ke Admin agar Admin dapat memeriksa <strong>Log Transaksi Keluar</strong>.
-              </p>
-
-              <div className="space-y-2">
-                <a
-                  href={buildTarikWaUrl(tarikBukti)}
-                  target={isMobileDevice() ? undefined : '_blank'}
-                  rel={isMobileDevice() ? undefined : 'noopener noreferrer'}
-                  className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md transition-colors inline-flex items-center justify-center gap-2"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Konfirmasi ke Admin via WA</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setTarikBukti(null)}
-                  className="w-full py-2.5 rounded-2xl bg-[#FAF7E8] hover:bg-[#EBF5D6] border border-[#D6DFC8] text-xs font-extrabold text-[#0F4C36] transition-colors"
-                >
-                  Tutup
                 </button>
               </div>
             </div>

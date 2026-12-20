@@ -202,7 +202,7 @@ export default function KolaseTokoUmkm({ className = '' }) {
         viewBox="0 0 600 525"
         className="relative z-10 w-full h-auto overflow-visible"
         role="img"
-        aria-label="Kolase Foto Toko Kios dan Cafe UMKM"
+        aria-label="Kolase Foto Toko Kios dan Cafe KSM"
       >
         <defs>
           {/* Warm editorial photo filter to lift brightness & soften harsh yellow cast */}

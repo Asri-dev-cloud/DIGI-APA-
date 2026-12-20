@@ -69,7 +69,7 @@ export default function KerangkaAplikasi() {
       show: hasModule('BANK_SAMPAH'),
       items: [
         { to: '/bank-sampah/setoran', label: 'Input Setoran Sampah', icon: Scale },
-        { to: '/bank-sampah/penarikan', label: 'Saldo & Penarikan', icon: Banknote },
+        { to: '/bank-sampah/penarikan', label: 'Saldo Tabungan', icon: Banknote },
         { to: '/bank-sampah/harga', label: 'Master Harga Sampah', icon: Tags },
       ],
     },
@@ -430,7 +430,7 @@ export default function KerangkaAplikasi() {
             }
           >
             <Package className="w-5 h-5" />
-            <span>{hasModule('POS') ? 'Produk' : 'Penarikan'}</span>
+            <span>{hasModule('POS') ? 'Produk' : 'Tabungan'}</span>
           </NavLink>
 
           {/* 5. Menu Hamburger */}

@@ -35,12 +35,11 @@ import { createProduk, deleteProduk, listProduk, updateProduk } from '../control
 import {
   createJualPengepul,
   createKategoriSampah,
-  createPenarikan,
+  bagiSaldoAkhirTahun,
   createSetoran,
   deleteKategoriSampah,
   listJualPengepul,
   listKategoriSampah,
-  listPenarikan,
   listSetoran,
   updateKategoriSampah,
 } from '../controllers/kontrolerBankSampah.js';
@@ -49,7 +48,6 @@ import {
   getTabunganPribadi,
   listPesananWarga,
   listProdukWarga,
-  tarikDanaWarga,
 } from '../controllers/kontrolerPortalWarga.js';
 import { handleMulterUpload, uploadImage } from '../controllers/kontrolerUpload.js';
 
@@ -74,7 +72,6 @@ router.post('/upload', handleMulterUpload, uploadImage);
 
 // Portal Pribadi Warga (Read Tabungan Sendiri & Belanja/Pesan Panen)
 router.get('/warga-portal/tabungan', getTabunganPribadi);
-router.post('/warga-portal/tarik-dana', tarikDanaWarga);
 router.get('/warga-portal/produk', listProdukWarga);
 router.get('/warga-portal/pesanan', listPesananWarga);
 router.post('/warga-portal/pesanan', createPesananWarga);
@@ -134,8 +131,7 @@ router.delete('/bank-sampah/kategori/:id', requireModule('BANK_SAMPAH'), deleteK
 router.get('/bank-sampah/setoran', requireModule('BANK_SAMPAH'), listSetoran);
 router.post('/bank-sampah/setoran', requireModule('BANK_SAMPAH'), createSetoran);
 
-router.get('/bank-sampah/penarikan', requireModule('BANK_SAMPAH'), listPenarikan);
-router.post('/bank-sampah/penarikan', requireModule('BANK_SAMPAH'), createPenarikan);
+router.post('/bank-sampah/bagi-saldo-akhir-tahun', requireModule('BANK_SAMPAH'), bagiSaldoAkhirTahun);
 
 router.get('/bank-sampah/jual-pengepul', requireModule('BANK_SAMPAH'), listJualPengepul);
 router.post('/bank-sampah/jual-pengepul', requireModule('BANK_SAMPAH'), createJualPengepul);

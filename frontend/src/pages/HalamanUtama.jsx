@@ -87,9 +87,9 @@ const STEPS = [
   },
   {
     step: '04',
-    title: 'Jual Pengepul & Cairkan Tabungan',
+    title: 'Jual ke Bank Sampah Bersinar & Tabungan Warga',
     description:
-      'Pengurus mencatat penjualan sampah ke pengepul secara rapi, dan warga dapat mencairkan saldo tabungannya dengan resmi.',
+      'Pengurus mencatat penjualan sampah ke Bank Sampah Bersinar secara rapi, dan warga dapat memantau saldo tabungannya secara transparan.',
   },
   {
     step: '05',

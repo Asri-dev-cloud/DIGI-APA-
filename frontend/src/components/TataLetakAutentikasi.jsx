@@ -10,7 +10,7 @@ import logoDigitech from '../assets/logo-digitech.png';
 const SLIDES = [
   {
     title: 'Didukung oleh Digitech',
-    subtitle: 'Manajemen Kas & Keuangan UMKM',
+    subtitle: 'Manajemen Kas & Keuangan KSM',
   },
   {
     title: 'Multi-Dompet & Nota',
@@ -130,7 +130,7 @@ export default function AuthLayout({
         >
           <img
             src={g1Bg}
-            alt="Kolase UMKM SAKUBUMI"
+            alt="Kolase KSM SAKUBUMI"
             className="absolute inset-0 w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-[#0F4C36]/40" />

@@ -5,7 +5,6 @@ import {
   Wallet,
   ClipboardList,
   ShoppingCart,
-  Recycle,
   ArrowUpRight,
   ArrowDownRight,
   ArrowLeftRight,
@@ -56,9 +55,7 @@ export default function HalamanDashboard() {
   const hasChartActivity = chartData.some((d) => Number(d.masuk || 0) > 0 || Number(d.keluar || 0) > 0);
   const akunList = data?.akun || [];
   const akunMart = akunList.filter((a) => (a.unit_usaha ? a.unit_usaha === 'MART' : !/sampah/i.test(String(a.nama_akun || ''))));
-  const akunBankSampah = akunList.filter((a) => (a.unit_usaha ? a.unit_usaha === 'BANK_SAMPAH' : /sampah/i.test(String(a.nama_akun || ''))));
   const saldoMart = data?.ringkasan_unit?.mart?.saldo ?? akunMart.reduce((s, a) => s + Number(a.saldo_saat_ini || 0), 0);
-  const saldoBankSampah = data?.ringkasan_unit?.bank_sampah?.saldo ?? akunBankSampah.reduce((s, a) => s + Number(a.saldo_saat_ini || 0), 0);
 
   const formatYAxis = (v) => {
     const num = Number(v || 0);
@@ -93,13 +90,13 @@ export default function HalamanDashboard() {
           <div className="relative z-10 flex items-start justify-between gap-3">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F4C36]/80">
-                Total Saldo Aktif (Mart + Tabungan)
+                Total Saldo Aktif (Buruan Hade)
               </p>
               <p className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">
-                {formatRupiah(r.total_saldo_kas)}
+                {formatRupiah(saldoMart)}
               </p>
               <p className="text-[11px] font-semibold text-[#0F4C36]/75 mt-1">
-                Gabungan dompet belanja Mart &amp; dompet tabungan Bank Sampah
+                Total saldo dompet belanja Buruan Hade (Mart)
               </p>
             </div>
           </div>
@@ -114,8 +111,8 @@ export default function HalamanDashboard() {
             </div>
           </div>
 
-          {/* 4 Quick Action Circles */}
-          <div className="relative z-10 grid grid-cols-4 gap-2 pt-1">
+          {/* 3 Quick Action Circles */}
+          <div className="relative z-10 grid grid-cols-3 gap-2 pt-1">
             <Link to={hasModule('KAS') ? '/kas/pesanan' : '/dashboard'} className="flex flex-col items-center gap-1.5 group">
               <div className="w-11 h-11 rounded-full bg-[#0F4C36] text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
                 <ClipboardList className="w-5 h-5" />
@@ -138,39 +135,23 @@ export default function HalamanDashboard() {
               </div>
               <span className="text-[11px] font-bold text-center leading-tight">Saldo Buruan Hade</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveSaldoUnit((prev) => (prev === 'BANK_SAMPAH' ? null : 'BANK_SAMPAH'))}
-              className="flex flex-col items-center gap-1.5 group"
-            >
-              <div
-                className={`w-11 h-11 rounded-full flex items-center justify-center shadow-xs group-hover:scale-105 transition-all ${
-                  activeSaldoUnit === 'BANK_SAMPAH'
-                    ? 'bg-[#0F4C36] text-white ring-2 ring-white'
-                    : 'bg-white/85 text-[#0F4C36]'
-                }`}
-              >
-                <Recycle className="w-5 h-5" />
-              </div>
-              <span className="text-[11px] font-bold text-center leading-tight">Saldo Bank Sampah</span>
-            </button>
             <Link to={hasModule('BANK_SAMPAH') ? '/bank-sampah/jual-pengepul' : '/dashboard'} className="flex flex-col items-center gap-1.5 group">
               <div className="w-11 h-11 rounded-full bg-white/85 text-[#0F4C36] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
                 <FileBarChart2 className="w-5 h-5" />
               </div>
-              <span className="text-[11px] font-bold text-center leading-tight">Jual Pengepul</span>
+              <span className="text-[11px] font-bold text-center leading-tight">Bank Sampah Bersinar</span>
             </Link>
           </div>
 
-          {activeSaldoUnit && (
+          {activeSaldoUnit === 'MART' && (
             <div className="relative z-10 mt-4 rounded-2xl bg-white/85 backdrop-blur-[2px] p-4 space-y-2.5 border border-white/60 shadow-xs">
               <div className="flex items-center justify-between gap-2 border-b border-[#0F4C36]/15 pb-2">
                 <div>
                   <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#0F4C36]/75">
-                    {activeSaldoUnit === 'MART' ? 'Saldo Buruan Hade (Mart)' : 'Saldo Bank Sampah'}
+                    Saldo Buruan Hade (Mart)
                   </p>
                   <p className="text-lg sm:text-xl font-extrabold text-[#0F4C36]">
-                    {formatRupiah(activeSaldoUnit === 'MART' ? saldoMart : saldoBankSampah)}
+                    {formatRupiah(saldoMart)}
                   </p>
                 </div>
                 {hasModule('KAS') && (
@@ -183,7 +164,7 @@ export default function HalamanDashboard() {
                 )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {(activeSaldoUnit === 'MART' ? akunMart : akunBankSampah).map((a) => (
+                {akunMart.map((a) => (
                   <div
                     key={a.id}
                     className="rounded-xl bg-[#FAF7E8]/90 px-3 py-2 flex items-center justify-between gap-2"

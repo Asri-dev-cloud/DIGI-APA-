@@ -571,7 +571,7 @@ export default function DigiMascot({
             fontWeight: 500,
           }}
         >
-          UMKM yang Rapi &amp; Aman
+          KSM yang Rapi &amp; Aman
         </text>
 
         {/* Ground Shadow */}

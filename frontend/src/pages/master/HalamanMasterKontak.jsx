@@ -131,7 +131,7 @@ export default function HalamanMasterKontak() {
               Data Kontak Relasi Keuangan
             </h1>
             <p className="text-xs sm:text-sm font-medium text-[#0F4C36]/85 max-w-2xl">
-              Kelola kontak warga, pembeli luar, supplier bibit/pakan, dan pengepul sampah dalam satu tempat.
+              Kelola kontak warga, pembeli luar, supplier bibit/pakan, dan Bank Sampah Bersinar dalam satu tempat.
             </p>
           </div>
 
@@ -157,7 +157,7 @@ export default function HalamanMasterKontak() {
           <p className="font-display text-lg sm:text-2xl font-extrabold text-[#0F4C36]">{stats.total}</p>
         </div>
         <div className="px-3 sm:px-5">
-          <p className="text-[11px] sm:text-xs font-bold text-[#577364]">Pengepul Sampah</p>
+          <p className="text-[11px] sm:text-xs font-bold text-[#577364]">Bank Sampah Bersinar</p>
           <p className="font-display text-lg sm:text-2xl font-extrabold text-emerald-700">{stats.pengepul}</p>
         </div>
         <div className="pl-3 sm:pl-5">

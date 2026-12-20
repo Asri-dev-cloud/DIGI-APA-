@@ -5,7 +5,7 @@ export default function IlustrasiVisiMisi({ className = '' }) {
         viewBox="0 0 400 220"
         className="w-full h-auto"
         role="img"
-        aria-label="Ilustrasi Hitam Putih UMKM Naik Kelas"
+        aria-label="Ilustrasi Hitam Putih KSM Naik Kelas"
       >
         {/* Horizon / desk line */}
         <line x1="16" y1="192" x2="384" y2="192" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
@@ -42,7 +42,7 @@ export default function IlustrasiVisiMisi({ className = '' }) {
             fontSize="8.5"
             letterSpacing="1.2"
           >
-            UMKM
+            KSM
           </text>
         </g>
 

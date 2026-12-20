@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Recycle, Search, ArrowLeft, Wallet, Scale, History, Tags, Banknote } from 'lucide-react';
+import { Recycle, Search, ArrowLeft, Wallet, Scale, History, Tags } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage } from '../lib/klienApi';
 
 export default function HalamanCekTabunganPublik() {
@@ -10,7 +10,6 @@ export default function HalamanCekTabunganPublik() {
   const [loading, setLoading] = useState(false);
   const [hasil, setHasil] = useState(null);
   const [hargaSampah, setHargaSampah] = useState([]);
-  const [tab, setTab] = useState('setoran');
 
   useEffect(() => {
     api
@@ -135,70 +134,43 @@ export default function HalamanCekTabunganPublik() {
               </div>
             </div>
 
-            {/* Tabs Riwayat */}
+            {/* Info Akhir Tahun */}
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs sm:text-sm text-amber-950 font-semibold">
+              Apakah hari ini sudah akhir tahun, dan saldo sudah dibagikan ke warga?
+            </div>
+
+            {/* Riwayat Setoran */}
             <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
               <div className="flex border-b border-slate-200">
-                <button
-                  onClick={() => setTab('setoran')}
-                  className={`flex-1 py-3 px-4 text-sm font-bold flex items-center justify-center gap-2 ${
-                    tab === 'setoran' ? 'bg-emerald-50 text-emerald-800 border-b-2 border-emerald-600' : 'text-slate-600'
-                  }`}
-                >
+                <div className="flex-1 py-3 px-4 text-sm font-bold flex items-center justify-center gap-2 bg-emerald-50 text-emerald-800 border-b-2 border-emerald-600">
                   <History className="w-4 h-4" />
                   Riwayat Setoran ({hasil.riwayat_setoran.length})
-                </button>
-                <button
-                  onClick={() => setTab('penarikan')}
-                  className={`flex-1 py-3 px-4 text-sm font-bold flex items-center justify-center gap-2 ${
-                    tab === 'penarikan' ? 'bg-emerald-50 text-emerald-800 border-b-2 border-emerald-600' : 'text-slate-600'
-                  }`}
-                >
-                  <Banknote className="w-4 h-4" />
-                  Riwayat Penarikan ({hasil.riwayat_penarikan.length})
-                </button>
+                </div>
               </div>
 
               <div className="p-4">
-                {tab === 'setoran' ? (
-                  hasil.riwayat_setoran.length === 0 ? (
-                    <p className="text-sm text-slate-500 text-center py-6">Belum ada riwayat setoran sampah.</p>
-                  ) : (
-                    <div className="space-y-3">
-                      {hasil.riwayat_setoran.map((s) => (
-                        <div key={s.id} className="border border-slate-200 rounded-xl p-3.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                            <div>
-                              <span className="text-xs font-bold text-emerald-700">{s.no_nota}</span>
-                              <span className="text-xs text-slate-500 ml-2">{formatTanggal(s.tanggal)}</span>
-                            </div>
-                            <span className="text-sm font-extrabold text-emerald-700">
-                              + {formatRupiah(s.total_nominal_warga)}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {s.items.map((it) => (
-                              <span key={it.id} className="text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">
-                                {it.kode_snapshot}: {it.berat_qty} {it.satuan_snapshot} ({formatRupiah(it.subtotal_warga)})
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )
-                ) : hasil.riwayat_penarikan.length === 0 ? (
-                  <p className="text-sm text-slate-500 text-center py-6">Belum ada riwayat penarikan tabungan.</p>
+                {hasil.riwayat_setoran.length === 0 ? (
+                  <p className="text-sm text-slate-500 text-center py-6">Belum ada riwayat setoran sampah.</p>
                 ) : (
-                  <div className="divide-y divide-slate-100">
-                    {hasil.riwayat_penarikan.map((p) => (
-                      <div key={p.id} className="py-3 flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-bold text-slate-900">{p.no_penarikan}</p>
-                          <p className="text-xs text-slate-500">
-                            {formatTanggal(p.tanggal)} • Metode: {p.metode}
-                          </p>
+                  <div className="space-y-3">
+                    {hasil.riwayat_setoran.map((s) => (
+                      <div key={s.id} className="border border-slate-200 rounded-xl p-3.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                          <div>
+                            <span className="text-xs font-bold text-emerald-700">{s.no_nota}</span>
+                            <span className="text-xs text-slate-500 ml-2">{formatTanggal(s.tanggal)}</span>
+                          </div>
+                          <span className="text-sm font-extrabold text-emerald-700">
+                            + {formatRupiah(s.total_nominal_warga)}
+                          </span>
                         </div>
-                        <span className="text-sm font-extrabold text-rose-600">- {formatRupiah(p.nominal_tarik)}</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {s.items.map((it) => (
+                            <span key={it.id} className="text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">
+                              {it.kode_snapshot}: {it.berat_qty} {it.satuan_snapshot} ({formatRupiah(it.subtotal_warga)})
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     ))}
                   </div>

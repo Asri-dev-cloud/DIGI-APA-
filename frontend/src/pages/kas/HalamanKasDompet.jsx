@@ -99,14 +99,12 @@ export default function HalamanKasDompet() {
 
   const getUnit = (a) => (a.unit_usaha === 'BANK_SAMPAH' || /sampah/i.test(String(a.nama_akun || '')) ? 'BANK_SAMPAH' : 'MART');
   const akunMart = akun.filter((a) => getUnit(a) === 'MART');
-  const akunBankSampah = akun.filter((a) => getUnit(a) === 'BANK_SAMPAH');
   const saldoMart = akunMart.reduce((s, a) => s + Number(a.saldo_saat_ini || 0), 0);
-  const saldoBankSampah = akunBankSampah.reduce((s, a) => s + Number(a.saldo_saat_ini || 0), 0);
-  const totalSaldo = saldoMart + saldoBankSampah;
+  const totalSaldo = saldoMart;
   const asalAkun = akun.find((a) => String(a.id) === String(formTransfer.akun_asal_id));
   const tujuanOptions = asalAkun
-    ? akun.filter((a) => getUnit(a) === getUnit(asalAkun) && String(a.id) !== String(asalAkun.id))
-    : akun;
+    ? akunMart.filter((a) => String(a.id) !== String(asalAkun.id))
+    : akunMart;
 
   return (
     <div className="space-y-6">
@@ -145,7 +143,6 @@ export default function HalamanKasDompet() {
         <div className="space-y-8">
           {[
             { key: 'MART', title: 'Dompet Mart (Buruan Hade)', subtitle: 'Menampung belanja Mart, POS & Pesanan warga', list: akunMart, subtotal: saldoMart },
-            { key: 'BANK_SAMPAH', title: 'Dompet Bank Sampah', subtitle: 'Menampung transaksi Bank Sampah (penjualan pengepul & penarikan warga)', list: akunBankSampah, subtotal: saldoBankSampah },
           ].map((group) => (
             <section key={group.key} className="space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-[#D6DFC8] pb-2">
