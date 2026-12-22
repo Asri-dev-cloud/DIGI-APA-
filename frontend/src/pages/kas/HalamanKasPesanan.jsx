@@ -1,10 +1,143 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Plus, Trash2, CheckCircle2, Clock, XCircle, Banknote, ClipboardList, Receipt, MessageCircle, HandCoins } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Clock, XCircle, Banknote, ClipboardList, Receipt, MessageCircle, HandCoins, Printer, BellRing, X } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
 import { buildWhatsAppUrl, isMobileDevice } from '../../lib/whatsapp';
 import FilterDropdown from '../../components/FilterDropdown';
+
+function escapeHtml(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function printRincianPesanan(order) {
+  const win = window.open('', '_blank', 'width=480,height=720');
+  if (!win) {
+    toast.error('Pop-up diblokir browser. Izinkan pop-up untuk mencetak rincian pesanan.');
+    return;
+  }
+
+  const statusBayarLabel =
+    order.status_bayar === 'SUDAH_BAYAR'
+      ? 'LUNAS'
+      : order.status_bayar === 'DP_SEBAGIAN'
+      ? 'DP SEBAGIAN'
+      : 'BELUM BAYAR';
+
+  const itemsHtml = (order.items || [])
+    .map(
+      (it) => `
+      <tr>
+        <td>${escapeHtml(it.nama_item)}</td>
+        <td style="text-align:center;">${escapeHtml(it.qty)} ${escapeHtml(it.satuan)}</td>
+        <td style="text-align:right;">${escapeHtml(formatRupiah(it.harga_satuan))}</td>
+        <td style="text-align:right;font-weight:bold;">${escapeHtml(formatRupiah(it.subtotal))}</td>
+      </tr>`
+    )
+    .join('');
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Rincian Pesanan ${escapeHtml(order.no_pesanan)}</title>
+  <style>
+    @page { margin: 12mm; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #151719; font-size: 12px; line-height: 1.45; margin: 0; padding: 16px; }
+    .header { text-align: center; border-bottom: 2px solid #0F4C36; padding-bottom: 10px; margin-bottom: 12px; }
+    .header h1 { font-size: 15px; color: #0F4C36; margin: 0 0 2px; }
+    .header p { font-size: 11px; color: #436152; margin: 0; }
+    .meta { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 11.5px; }
+    .meta td { padding: 2px 0; vertical-align: top; }
+    .meta td.label { color: #577364; width: 120px; }
+    table.items { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 11.5px; }
+    table.items th, table.items td { border: 1px solid #cbd5e1; padding: 6px 8px; }
+    table.items th { background: #f1f5f9; color: #0F4C36; text-align: left; }
+    .summary { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .summary td { padding: 3px 0; }
+    .summary tr.total td { font-size: 14px; font-weight: bold; color: #0F4C36; border-top: 1.5px dashed #94a3b8; padding-top: 6px; }
+    .note { margin-top: 10px; padding: 8px; background: #faf7e8; border: 1px solid #e2e6d8; border-radius: 6px; font-size: 11px; }
+    .footer { text-align: center; margin-top: 18px; font-size: 11px; color: #577364; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>KSM BUMI HADE RW 11 — SAKUBUMI</h1>
+    <p>Buruan Sae • Rincian Pesanan Warga</p>
+  </div>
+  <table class="meta">
+    <tr><td class="label">No. Pesanan</td><td><strong>${escapeHtml(order.no_pesanan)}</strong></td></tr>
+    <tr><td class="label">Tanggal Pesan</td><td>${escapeHtml(formatTanggal(order.tanggal_pesan))}</td></tr>
+    ${order.tanggal_ambil_kirim ? `<tr><td class="label">Tgl Ambil/Kirim</td><td>${escapeHtml(formatTanggal(order.tanggal_ambil_kirim))}</td></tr>` : ''}
+    <tr><td class="label">Pembeli</td><td><strong>${escapeHtml(order.nama_pemesan || 'Warga')}</strong>${order.no_hp_pemesan ? ` (${escapeHtml(order.no_hp_pemesan)})` : ''}</td></tr>
+    <tr><td class="label">Status Pesanan</td><td>${escapeHtml(order.status_pesanan)}</td></tr>
+    <tr><td class="label">Status Bayar</td><td><strong>${escapeHtml(statusBayarLabel)}</strong></td></tr>
+  </table>
+  <table class="items">
+    <thead>
+      <tr>
+        <th>Produk</th>
+        <th style="text-align:center;">Qty</th>
+        <th style="text-align:right;">Harga</th>
+        <th style="text-align:right;">Subtotal</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${itemsHtml || '<tr><td colspan="4" style="text-align:center;color:#64748b;">Tidak ada item</td></tr>'}
+    </tbody>
+  </table>
+  <table class="summary">
+    <tr class="total"><td>Total Tagihan</td><td style="text-align:right;">${escapeHtml(formatRupiah(order.total_nominal))}</td></tr>
+    ${Number(order.sisa_tagihan) > 0 ? `<tr><td style="color:#be123c;font-weight:bold;">Sisa Tagihan</td><td style="text-align:right;color:#be123c;font-weight:bold;">${escapeHtml(formatRupiah(order.sisa_tagihan))}</td></tr>` : ''}
+  </table>
+  ${order.catatan ? `<div class="note"><strong>Catatan:</strong> ${escapeHtml(order.catatan)}</div>` : ''}
+  <div class="footer">Terima kasih telah berbelanja di Buruan Sae — KSM Bumi Hade RW 11</div>
+  <script>window.onload = function() { window.print(); };</script>
+</body>
+</html>`;
+
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+}
+
+function buildReminderWaUrl(order) {
+  const sisa = Number(order.sisa_tagihan ?? order.total_nominal ?? 0);
+  const itemsText =
+    Array.isArray(order.items) && order.items.length > 0
+      ? [
+          ``,
+          `🛒 *Rincian Belanja:*`,
+          ...order.items.map(
+            (it) => `  • ${it.nama_item} (${it.qty} ${it.satuan}) — ${formatRupiah(it.subtotal)}`
+          ),
+        ]
+      : [];
+
+  const text = [
+    `🔔 *PENGINGAT PEMBAYARAN — BURUAN SAE*`,
+    `_KSM Bumi Hade RW 11 — SakuBumi_`,
+    ``,
+    `Halo Bapak/Ibu *${order.nama_pemesan || 'Warga'}* 👋`,
+    `Mengingatkan dengan hormat untuk pembayaran pesanan Anda yang masih belum lunas:`,
+    ``,
+    `🧾 No. Pesanan: *${order.no_pesanan}*`,
+    `📅 Tanggal Pesan: ${formatTanggal(order.tanggal_pesan)}`,
+    ...itemsText,
+    ``,
+    `💵 Total Belanja: ${formatRupiah(order.total_nominal)}`,
+    `⏳ *Sisa Tagihan: ${formatRupiah(sisa)}*`,
+    ``,
+    `Mohon konfirmasi jika sudah melakukan pembayaran ya. Terima kasih banyak! 🙏😊`,
+  ].join('\n');
+
+  return buildWhatsAppUrl(order?.no_hp_pemesan, text);
+}
 
 function buildWaUrl(order) {
   const statusPesanan =
@@ -116,6 +249,11 @@ export default function HalamanKasPesanan() {
   useEffect(() => {
     loadAll();
   }, []);
+
+  const unpaidOrders = useMemo(
+    () => pesanan.filter((r) => r.status_bayar !== 'SUDAH_BAYAR' && r.status_pesanan !== 'DIBATALKAN'),
+    [pesanan]
+  );
 
   const filteredPesanan = useMemo(() => {
     if (tab === 'BELUM_LUNAS') {
@@ -382,6 +520,34 @@ export default function HalamanKasPesanan() {
       ) : (
         <>
 
+      {/* Banner Pengingat Pembayaran Semi-Otomatis */}
+      {unpaidOrders.length > 0 && (
+        <div className="rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <BellRing className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-xs sm:text-sm font-extrabold text-amber-950">
+                Pengingat Tagihan: {unpaidOrders.length} pesanan belum lunas
+              </p>
+              <p className="text-[11px] text-amber-800">
+                Klik tombol <strong>Ingatkan WA</strong> pada kartu pesanan untuk mengirim pesan pengingat tagihan otomatis.
+              </p>
+            </div>
+          </div>
+          {tab !== 'BELUM_LUNAS' && (
+            <button
+              type="button"
+              onClick={() => setTab('BELUM_LUNAS')}
+              className="px-3.5 py-1.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold transition-colors"
+            >
+              Tampilkan Belum Lunas ({unpaidOrders.length})
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Filter Dropdown */}
       <div className="flex items-center gap-3 pb-3 border-b border-[#D6DFC8]">
         <FilterDropdown
@@ -433,6 +599,8 @@ export default function HalamanKasPesanan() {
         <div className="space-y-3">
           {filteredPesanan.map((p) => {
             const waUrl = buildWaUrl(p);
+            const isUnpaid = p.status_bayar !== 'SUDAH_BAYAR' && p.status_pesanan !== 'DIBATALKAN';
+            const reminderWaUrl = isUnpaid ? buildReminderWaUrl(p) : null;
             const buyerInitial = String(p.nama_pemesan || 'W').charAt(0).toUpperCase();
             const isExpanded = Boolean(openOrderIds[p.id]);
             const itemCount = (p.items || []).length;
@@ -463,17 +631,40 @@ export default function HalamanKasPesanan() {
                     </span>
                   </div>
 
-                  {waUrl && (
-                    <a
-                      href={waUrl}
-                      target={isMobileDevice() ? undefined : '_blank'}
-                      rel={isMobileDevice() ? undefined : 'noopener noreferrer'}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-2xs transition-colors"
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => printRincianPesanan(p)}
+                      title="Cetak rincian pesanan"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white hover:bg-[#EBF5D6] border border-[#D6DFC8] text-[#0F4C36] text-[11px] font-extrabold shadow-2xs transition-colors"
                     >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>Kirim Pesan WA</span>
-                    </a>
-                  )}
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Cetak</span>
+                    </button>
+                    {reminderWaUrl && (
+                      <a
+                        href={reminderWaUrl}
+                        target={isMobileDevice() ? undefined : '_blank'}
+                        rel={isMobileDevice() ? undefined : 'noopener noreferrer'}
+                        title="Kirim pengingat pembayaran via WhatsApp"
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold shadow-2xs transition-colors"
+                      >
+                        <BellRing className="w-3.5 h-3.5" />
+                        <span>Ingatkan WA</span>
+                      </a>
+                    )}
+                    {waUrl && (
+                      <a
+                        href={waUrl}
+                        target={isMobileDevice() ? undefined : '_blank'}
+                        rel={isMobileDevice() ? undefined : 'noopener noreferrer'}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-2xs transition-colors"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>Kirim Pesan WA</span>
+                      </a>
+                    )}
+                  </div>
                 </div>
 
                 {/* Buyer, Total & Triangle Toggle */}
@@ -628,222 +819,301 @@ export default function HalamanKasPesanan() {
 
       {/* Modal Buat Pesanan */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
-          <form onSubmit={handleCreate} className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-xl my-8">
-            <h2 className="text-lg font-extrabold text-slate-900">Catat Pesanan Baru</h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Tanggal Pesan</label>
-                <input
-                  type="date"
-                  required
-                  value={form.tanggal_pesan}
-                  onChange={(e) => setForm({ ...form, tanggal_pesan: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                />
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleCreate}
+            className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-[#BAE6FD]"
+          >
+            {/* Modal Header */}
+            <div className="px-6 py-4 bg-[#F0F9FF] border-b border-[#BAE6FD] flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <Receipt className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="font-display text-base sm:text-lg font-extrabold text-[#0C4A6E] leading-tight">
+                    Catat Pesanan Baru
+                  </h2>
+                  <p className="text-[11px] font-medium text-[#0369A1]">
+                    Isi data pemesan, item produk, dan status pembayaran.
+                  </p>
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Tanggal Ambil / Kirim</label>
-                <input
-                  type="date"
-                  value={form.tanggal_ambil_kirim}
-                  onChange={(e) => setForm({ ...form, tanggal_ambil_kirim: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                />
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                className="w-8 h-8 rounded-full bg-white text-slate-500 hover:bg-[#FDF2F8] hover:text-[#EC4899] border border-[#BAE6FD] flex items-center justify-center transition-colors"
+                aria-label="Tutup form"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Pilih Kontak (Opsional)</label>
-                <select
-                  value={form.kontak_id}
-                  onChange={(e) => {
-                    const k = kontak.find((c) => String(c.id) === e.target.value);
-                    setForm({
-                      ...form,
-                      kontak_id: e.target.value,
-                      nama_pemesan: k ? k.nama : form.nama_pemesan,
-                      no_hp_pemesan: k ? k.no_hp || '' : form.no_hp_pemesan,
-                    });
-                  }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                >
-                  <option value="">-- Input Manual --</option>
-                  {kontak.map((k) => (
-                    <option key={k.id} value={k.id}>{k.nama} ({k.tipe_kontak})</option>
-                  ))}
-                </select>
+            {/* Modal Body */}
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Tanggal Pesan</label>
+                  <input
+                    type="date"
+                    required
+                    value={form.tanggal_pesan}
+                    onChange={(e) => setForm({ ...form, tanggal_pesan: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-[#0284C7] focus:outline-none text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Tanggal Ambil / Kirim</label>
+                  <input
+                    type="date"
+                    value={form.tanggal_ambil_kirim}
+                    onChange={(e) => setForm({ ...form, tanggal_ambil_kirim: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-[#0284C7] focus:outline-none text-sm"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Nama Pemesan</label>
-                <input
-                  type="text"
-                  required
-                  value={form.nama_pemesan}
-                  onChange={(e) => setForm({ ...form, nama_pemesan: e.target.value })}
-                  placeholder="Nama pemesan"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">No. HP</label>
-                <input
-                  type="text"
-                  value={form.no_hp_pemesan}
-                  onChange={(e) => setForm({ ...form, no_hp_pemesan: e.target.value })}
-                  placeholder="08..."
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                />
-              </div>
-            </div>
 
-            {/* Items */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-slate-700 uppercase">Daftar Item Pesanan</label>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setForm({
-                      ...form,
-                      items: [...form.items, { produk_id: '', nama_item: '', qty: 1, satuan: 'ikat', harga_satuan: 0 }],
-                    })
-                  }
-                  className="text-xs font-bold text-emerald-700 hover:underline"
-                >
-                  + Tambah Item
-                </button>
-              </div>
-              {form.items.map((it, idx) => (
-                <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2.5 rounded-xl">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Pilih Kontak (Opsional)</label>
                   <select
-                    value={it.produk_id}
-                    onChange={(e) => handleSelectProduk(idx, e.target.value)}
-                    className="col-span-12 sm:col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 text-xs"
+                    value={form.kontak_id}
+                    onChange={(e) => {
+                      const k = kontak.find((c) => String(c.id) === e.target.value);
+                      setForm({
+                        ...form,
+                        kontak_id: e.target.value,
+                        nama_pemesan: k ? k.nama : form.nama_pemesan,
+                        no_hp_pemesan: k ? k.no_hp || '' : form.no_hp_pemesan,
+                      });
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-[#0284C7] focus:outline-none text-sm"
                   >
-                    <option value="">Ketik Manual</option>
-                    {produk.map((p) => (
-                      <option key={p.id} value={p.id}>{p.nama_produk}</option>
+                    <option value="">-- Input Manual --</option>
+                    {kontak.map((k) => (
+                      <option key={k.id} value={k.id}>{k.nama} ({k.tipe_kontak})</option>
                     ))}
                   </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Nama Pemesan</label>
                   <input
                     type="text"
                     required
-                    value={it.nama_item}
-                    onChange={(e) => {
-                      const next = [...form.items];
-                      next[idx].nama_item = e.target.value;
-                      setForm({ ...form, items: next });
-                    }}
-                    placeholder="Nama barang"
-                    className="col-span-5 sm:col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 text-xs"
+                    value={form.nama_pemesan}
+                    onChange={(e) => setForm({ ...form, nama_pemesan: e.target.value })}
+                    placeholder="Nama pemesan"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-[#0284C7] focus:outline-none text-sm"
                   />
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0.1"
-                    required
-                    value={it.qty}
-                    onChange={(e) => {
-                      const next = [...form.items];
-                      next[idx].qty = e.target.value;
-                      setForm({ ...form, items: next });
-                    }}
-                    placeholder="Qty"
-                    className="col-span-2 sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs"
-                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">No. HP</label>
                   <input
                     type="text"
-                    required
-                    value={it.satuan}
-                    onChange={(e) => {
-                      const next = [...form.items];
-                      next[idx].satuan = e.target.value;
-                      setForm({ ...form, items: next });
-                    }}
-                    placeholder="Satuan"
-                    className="col-span-2 sm:col-span-1 px-2 py-1.5 rounded-lg border border-slate-300 text-xs"
+                    value={form.no_hp_pemesan}
+                    onChange={(e) => setForm({ ...form, no_hp_pemesan: e.target.value })}
+                    placeholder="08..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-[#0284C7] focus:outline-none text-sm"
                   />
-                  <input
-                    type="number"
-                    min="0"
-                    required
-                    value={it.harga_satuan}
-                    onChange={(e) => {
-                      const next = [...form.items];
-                      next[idx].harga_satuan = e.target.value;
-                      setForm({ ...form, items: next });
-                    }}
-                    placeholder="Harga"
-                    className="col-span-2 sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs"
-                  />
+                </div>
+              </div>
+
+              {/* Items */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-extrabold text-[#0C4A6E] uppercase tracking-wider">
+                    Daftar Item Pesanan
+                  </label>
                   <button
                     type="button"
-                    disabled={form.items.length === 1}
-                    onClick={() => setForm({ ...form, items: form.items.filter((_, i) => i !== idx) })}
-                    className="col-span-1 text-rose-500 hover:text-rose-700 disabled:opacity-30 flex justify-center"
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        items: [...form.items, { produk_id: '', nama_item: '', qty: 1, satuan: 'ikat', harga_satuan: 0 }],
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FDF2F8] hover:bg-[#FCE7F3] text-[#EC4899] border border-[#FBCFE8] text-xs font-extrabold transition-colors"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    + Tambah Item
                   </button>
                 </div>
-              ))}
-              <div className="text-right text-sm font-extrabold text-emerald-800">
-                Total Pesanan: {formatRupiah(totalForm)}
-              </div>
-            </div>
 
-            {/* Pembayaran */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Status Pembayaran</label>
-                <select
-                  value={form.status_bayar}
-                  onChange={(e) => setForm({ ...form, status_bayar: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold"
-                >
-                  <option value="BELUM_BAYAR">BELUM BAYAR (Masuk Piutang)</option>
-                  <option value="DP_SEBAGIAN">DP SEBAGIAN</option>
-                  <option value="SUDAH_BAYAR">SUDAH BAYAR LUNAS</option>
-                </select>
-              </div>
-              {form.status_bayar === 'DP_SEBAGIAN' && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Nominal DP (Rp)</label>
-                  <input
-                    type="number"
-                    required
-                    min="1"
-                    value={form.nominal_dibayar}
-                    onChange={(e) => setForm({ ...form, nominal_dibayar: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                  />
+                <div className="space-y-2.5">
+                  {form.items.map((it, idx) => {
+                    const rowSubtotal = Math.round(Number(it.qty || 0) * Number(it.harga_satuan || 0));
+                    return (
+                      <div
+                        key={idx}
+                        className="rounded-2xl bg-[#F0F9FF]/70 border border-[#BAE6FD] p-3.5 space-y-2.5"
+                      >
+                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                          <div className="sm:col-span-5">
+                            <label className="block text-[10px] font-bold text-[#0369A1] mb-1">Pilih Produk</label>
+                            <select
+                              value={it.produk_id}
+                              onChange={(e) => handleSelectProduk(idx, e.target.value)}
+                              className="w-full px-3 py-2 rounded-xl bg-white border border-[#BAE6FD] focus:border-[#0284C7] focus:outline-none text-xs font-semibold"
+                            >
+                              <option value="">Ketik Manual</option>
+                              {produk.map((p) => (
+                                <option key={p.id} value={p.id}>{p.nama_produk}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="sm:col-span-6">
+                            <label className="block text-[10px] font-bold text-[#0369A1] mb-1">Nama Barang</label>
+                            <input
+                              type="text"
+                              required
+                              value={it.nama_item}
+                              onChange={(e) => {
+                                const next = [...form.items];
+                                next[idx].nama_item = e.target.value;
+                                setForm({ ...form, items: next });
+                              }}
+                              placeholder="Nama barang"
+                              className="w-full px-3 py-2 rounded-xl bg-white border border-[#BAE6FD] focus:border-[#0284C7] focus:outline-none text-xs"
+                            />
+                          </div>
+                          <div className="sm:col-span-1 flex justify-end">
+                            <button
+                              type="button"
+                              disabled={form.items.length === 1}
+                              onClick={() => setForm({ ...form, items: form.items.filter((_, i) => i !== idx) })}
+                              className="w-8 h-8 rounded-xl bg-white border border-rose-200 text-rose-500 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-35 flex items-center justify-center transition-colors"
+                              title="Hapus item"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 sm:grid-cols-12 gap-2.5 items-end">
+                          <div className="sm:col-span-3">
+                            <label className="block text-[10px] font-bold text-[#0369A1] mb-1">Qty</label>
+                            <input
+                              type="number"
+                              step="0.1"
+                              min="0.1"
+                              required
+                              value={it.qty}
+                              onChange={(e) => {
+                                const next = [...form.items];
+                                next[idx].qty = e.target.value;
+                                setForm({ ...form, items: next });
+                              }}
+                              className="w-full px-3 py-2 rounded-xl bg-white border border-[#BAE6FD] focus:border-[#0284C7] focus:outline-none text-xs tabular-nums"
+                            />
+                          </div>
+                          <div className="sm:col-span-3">
+                            <label className="block text-[10px] font-bold text-[#0369A1] mb-1">Satuan</label>
+                            <input
+                              type="text"
+                              required
+                              value={it.satuan}
+                              onChange={(e) => {
+                                const next = [...form.items];
+                                next[idx].satuan = e.target.value;
+                                setForm({ ...form, items: next });
+                              }}
+                              placeholder="ikat"
+                              className="w-full px-3 py-2 rounded-xl bg-white border border-[#BAE6FD] focus:border-[#0284C7] focus:outline-none text-xs"
+                            />
+                          </div>
+                          <div className="sm:col-span-4">
+                            <label className="block text-[10px] font-bold text-[#0369A1] mb-1">Harga Satuan (Rp)</label>
+                            <input
+                              type="number"
+                              min="0"
+                              required
+                              value={it.harga_satuan}
+                              onChange={(e) => {
+                                const next = [...form.items];
+                                next[idx].harga_satuan = e.target.value;
+                                setForm({ ...form, items: next });
+                              }}
+                              className="w-full px-3 py-2 rounded-xl bg-white border border-[#BAE6FD] focus:border-[#0284C7] focus:outline-none text-xs tabular-nums"
+                            />
+                          </div>
+                          <div className="col-span-3 sm:col-span-2 text-right pb-1.5">
+                            <span className="text-[10px] text-slate-500 block">Subtotal</span>
+                            <span className="text-xs font-extrabold text-[#0284C7] tabular-nums">
+                              {formatRupiah(rowSubtotal)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              )}
-              {form.status_bayar !== 'BELUM_BAYAR' && (
+
+                <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#E0F2FE]/60 border border-[#BAE6FD]">
+                  <span className="text-xs font-bold text-[#0369A1]">Total Pesanan</span>
+                  <span className="font-display text-base font-extrabold text-[#0C4A6E] tabular-nums">
+                    {formatRupiah(totalForm)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Pembayaran */}
+              <div className={`grid grid-cols-1 ${form.status_bayar === 'DP_SEBAGIAN' ? 'sm:grid-cols-3' : form.status_bayar === 'SUDAH_BAYAR' ? 'sm:grid-cols-2' : ''} gap-3.5 pt-3 border-t border-slate-200`}>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Dompet / Rekening Penerima</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Status Pembayaran</label>
                   <select
-                    required
-                    value={form.akun_kas_id}
-                    onChange={(e) => setForm({ ...form, akun_kas_id: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    value={form.status_bayar}
+                    onChange={(e) => setForm({ ...form, status_bayar: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-[#0284C7] focus:outline-none text-sm font-bold text-[#151719]"
                   >
-                    <option value="">-- Pilih Dompet --</option>
-                    {akun.map((a) => (
-                      <option key={a.id} value={a.id}>{a.nama_akun}</option>
-                    ))}
+                    <option value="BELUM_BAYAR">BELUM BAYAR (Masuk Piutang)</option>
+                    <option value="DP_SEBAGIAN">DP SEBAGIAN</option>
+                    <option value="SUDAH_BAYAR">SUDAH BAYAR LUNAS</option>
                   </select>
                 </div>
-              )}
+                {form.status_bayar === 'DP_SEBAGIAN' && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Nominal DP (Rp)</label>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      value={form.nominal_dibayar}
+                      onChange={(e) => setForm({ ...form, nominal_dibayar: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-[#0284C7] focus:outline-none text-sm tabular-nums"
+                    />
+                  </div>
+                )}
+                {form.status_bayar !== 'BELUM_BAYAR' && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Dompet / Rekening Penerima</label>
+                    <select
+                      required
+                      value={form.akun_kas_id}
+                      onChange={(e) => setForm({ ...form, akun_kas_id: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-[#0284C7] focus:outline-none text-sm"
+                    >
+                      <option value="">-- Pilih Dompet --</option>
+                      {akun.map((a) => (
+                        <option key={a.id} value={a.id}>{a.nama_akun}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold">
+            {/* Modal Footer */}
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                className="px-5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-bold transition-colors"
+              >
                 Batal
               </button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">
+              <button
+                type="submit"
+                className="px-6 py-2.5 rounded-xl bg-[#EC4899] hover:bg-[#DB2777] text-white text-sm font-extrabold shadow-[0_6px_16px_rgba(236,72,153,0.3)] transition-colors"
+              >
                 Simpan Pesanan
               </button>
             </div>

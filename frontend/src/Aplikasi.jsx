@@ -4,6 +4,7 @@ import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './context/KonteksAutentikasi';
 import KerangkaAplikasi from './components/KerangkaAplikasi';
 import AuthRoutesShell from './components/RuteAutentikasi';
+import './lib/preloadGambar';
 
 // Auto-reload sekali jika chunk lama gagal dimuat setelah deploy baru di Vercel
 function lazyRetry(factory) {
@@ -105,7 +106,6 @@ const HalamanBsHarga = lazyRetry(() => import('./pages/bank-sampah/HalamanBsHarg
 
 const HalamanMasterWarga = lazyRetry(() => import('./pages/master/HalamanMasterWarga'));
 const HalamanMasterKontak = lazyRetry(() => import('./pages/master/HalamanMasterKontak'));
-const HalamanMasterPengguna = lazyRetry(() => import('./pages/master/HalamanMasterPengguna'));
 
 function RouteLoader() {
   return (
@@ -145,12 +145,6 @@ function StaffOnlyRoute({ children }) {
 function ModuleRoute({ modul, children }) {
   const { hasModule } = useAuth();
   if (!hasModule(modul)) return <Navigate to="/dashboard" replace />;
-  return children;
-}
-
-function AdminOnlyRoute({ children }) {
-  const { isAdmin } = useAuth();
-  if (!isAdmin) return <Navigate to="/dashboard" replace />;
   return children;
 }
 
@@ -230,7 +224,7 @@ export default function App() {
               <Route path="/kas/hutang-piutang" element={<ModuleRoute modul="KAS"><HalamanKasHutangPiutang /></ModuleRoute>} />
               <Route path="/kas/laporan" element={<ModuleRoute modul="KAS"><HalamanKasLaporan /></ModuleRoute>} />
 
-              {/* POS Buruan Hade */}
+              {/* POS Buruan Sae */}
               <Route path="/pos/kasir" element={<Navigate to="/pos/produk" replace />} />
               <Route path="/pos/produk" element={<ModuleRoute modul="POS"><HalamanPosProduk /></ModuleRoute>} />
               <Route path="/pos/riwayat" element={<Navigate to="/kas/pesanan?tab=riwayat" replace />} />
@@ -244,7 +238,6 @@ export default function App() {
               {/* Master Data & Pengaturan */}
               <Route path="/master/warga" element={<HalamanMasterWarga />} />
               <Route path="/master/kontak" element={<HalamanMasterKontak />} />
-              <Route path="/master/pengguna" element={<AdminOnlyRoute><HalamanMasterPengguna /></AdminOnlyRoute>} />
             </Route>
 
             <Route path="*" element={<Navigate to="/dashboard" replace />} />

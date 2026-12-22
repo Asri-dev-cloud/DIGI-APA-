@@ -3,7 +3,7 @@
 -- Aman dijalankan ulang — tidak akan membuat data duplikat.
 -- Berisi:
 --   1. 4 Dompet default (saldo Rp 0)
---   2. 12 Produk Panen Buruan Hade
+--   2. 12 Produk Panen Buruan Sae
 --   3. 33 Jenis Sampah Bank Sampah Bumi Hade
 --
 -- Catatan: Akun role ADMIN & PENDAMPING_ADMIN dibuat lewat aplikasi/seed.js
@@ -28,11 +28,11 @@ INSERT INTO dompet (nama_akun, jenis, unit_usaha, nomor_rekening, saldo_saat_ini
 SELECT 'QRIS Bank Sampah', 'EWALLET', 'BANK_SAMPAH', 'QRIS-BANKSAMPAH', 0, TRUE
 WHERE NOT EXISTS (SELECT 1 FROM dompet WHERE nama_akun = 'QRIS Bank Sampah');
 
--- 2. PRODUK PANEN BURUAN HADE (12 item)
+-- 2. PRODUK PANEN BURUAN SAE (12 item)
 INSERT INTO produk (kode_produk, nama_produk, kategori, satuan, harga_jual, stok, gambar_url, status_aktif)
 VALUES
   ('PRD-001', 'Terong', 'Sayuran', 'Kg', 15000, 10, NULL, TRUE),
-  ('PRD-002', 'Ayam', 'Olahan', 'Kg', 72000, 10, NULL, TRUE),
+  ('PRD-002', 'Ayam', 'Ternak', 'Kg', 72000, 10, NULL, TRUE),
   ('PRD-003', 'Jagung Ketan', 'Sayuran', 'Bungkus', 20000, 10, NULL, TRUE),
   ('PRD-004', 'Pepaya', 'Buah', 'Kg', 15000, 10, NULL, TRUE),
   ('PRD-005', 'Cabe', 'Sayuran', 'Ons', 7000, 10, NULL, TRUE),

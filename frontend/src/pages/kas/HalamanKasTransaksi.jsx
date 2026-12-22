@@ -147,7 +147,7 @@ export default function HalamanKasTransaksi() {
       <div className="grid grid-cols-3 sm:inline-flex gap-1 p-1 rounded-2xl bg-white/90 border border-[#D6DFC8] shadow-xs">
         {[
           { value: '', label: 'Semua', fullLabel: 'Semua Unit', Icon: Wallet },
-          { value: 'MART', label: 'Kas Mart', fullLabel: 'Kas Mart (Buruan Hade)', Icon: Store },
+          { value: 'MART', label: 'Kas Mart', fullLabel: 'Kas Mart (Buruan Sae)', Icon: Store },
           { value: 'BANK_SAMPAH', label: 'Bank Sampah', fullLabel: 'Kas Bank Sampah', Icon: Recycle },
         ].map(({ value, label, fullLabel, Icon }) => {
           const active = filter.unit_usaha === value;
@@ -458,7 +458,7 @@ export default function HalamanKasTransaksi() {
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    { value: 'MART', label: 'Mart (Buruan Hade)', Icon: Store },
+                    { value: 'MART', label: 'Mart (Buruan Sae)', Icon: Store },
                     { value: 'BANK_SAMPAH', label: 'Bank Sampah', Icon: Recycle },
                   ].map(({ value, label, Icon }) => {
                     const active = form.unit_usaha === value;

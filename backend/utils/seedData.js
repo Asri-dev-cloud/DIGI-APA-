@@ -48,7 +48,7 @@ export const BANK_SAMPAH_33_ITEMS = [
 
 export const POS_PRODUK_DEFAULT = [
   { kode_produk: 'PRD-001', nama_produk: 'Terong', kategori: 'Sayuran', satuan: 'Kg', harga_jual: 15000, stok: 10 },
-  { kode_produk: 'PRD-002', nama_produk: 'Ayam', kategori: 'Olahan', satuan: 'Kg', harga_jual: 72000, stok: 10 },
+  { kode_produk: 'PRD-002', nama_produk: 'Ayam', kategori: 'Ternak', satuan: 'Kg', harga_jual: 72000, stok: 10 },
   { kode_produk: 'PRD-003', nama_produk: 'Jagung Ketan', kategori: 'Sayuran', satuan: 'Bungkus', harga_jual: 20000, stok: 10 },
   { kode_produk: 'PRD-004', nama_produk: 'Pepaya', kategori: 'Buah', satuan: 'Kg', harga_jual: 15000, stok: 10 },
   { kode_produk: 'PRD-005', nama_produk: 'Cabe', kategori: 'Sayuran', satuan: 'Ons', harga_jual: 7000, stok: 10 },

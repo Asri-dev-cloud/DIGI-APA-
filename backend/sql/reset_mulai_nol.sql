@@ -3,7 +3,7 @@
 -- Aman dijalankan di Supabase SQL Editor (atomik dalam BEGIN ... COMMIT).
 --
 -- YANG TETAP DISIMPAN:
---   - produk        (katalog & stok produk panen Buruan Hade)
+--   - produk        (katalog & stok produk panen Buruan Sae)
 --   - jenis_sampah  (master harga & kategori Bank Sampah)
 --   - akun          (hanya role ADMIN & PENDAMPING_ADMIN)
 --   - dompet        (di-reset menjadi tepat 4 dompet default, semua saldo = 0)

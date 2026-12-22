@@ -45,6 +45,14 @@
   font-family: 'Yellowtail', cursive;
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 .btn-lime-glossy {
   position: relative;
   overflow: hidden;
@@ -176,4 +184,74 @@
     border: none !important;
     box-shadow: none !important;
   }
+}
+
+/* Tema warna dominan per modul + tombol aksen pink */
+[data-tema] {
+  --tema-btn: #ec4899;
+  --tema-btn-hover: #db2777;
+}
+[data-tema='all'] {
+  --tema-dominan: #b91c1c;
+  --tema-soft: #fef2f2;
+  --tema-border: #fecaca;
+}
+[data-tema='kas'] {
+  --tema-dominan: #0284c7;
+  --tema-soft: #e0f2fe;
+  --tema-border: #bae6fd;
+}
+[data-tema='pos'] {
+  --tema-dominan: #ea580c;
+  --tema-soft: #ffedd5;
+  --tema-border: #fed7aa;
+}
+[data-tema='bank_sampah'] {
+  --tema-dominan: #15803d;
+  --tema-soft: #dcfce7;
+  --tema-border: #bbf7d0;
+}
+[data-tema='master'] {
+  --tema-dominan: #7e22ce;
+  --tema-soft: #f3e8ff;
+  --tema-border: #e9d5ff;
+}
+
+/* Sub-halaman: judul, aksen teks, dan banner mengikuti warna dominan modul */
+[data-tema-subpage='true'] h1.text-\[\#0F4C36\],
+[data-tema-subpage='true'] h2.text-\[\#0F4C36\],
+[data-tema-subpage='true'] h3.text-\[\#0F4C36\] {
+  color: var(--tema-dominan) !important;
+}
+
+[data-tema-subpage='true'] .bg-\[\#A3D929\] {
+  background-color: var(--tema-soft) !important;
+  color: var(--tema-dominan) !important;
+  border: 1px solid var(--tema-border);
+}
+
+[data-tema-subpage='true'] .bg-\[\#A3D929\] .text-\[\#0F4C36\],
+[data-tema-subpage='true'] .bg-\[\#A3D929\] .text-\[\#0F4C36\]\/85 {
+  color: var(--tema-dominan) !important;
+}
+
+[data-tema-subpage='true'] .border-\[\#D6DFC8\] {
+  border-color: var(--tema-border) !important;
+}
+
+/* Sub-halaman: tombol utama & CTA berwarna pink */
+[data-tema-subpage='true'] button.bg-\[\#0F4C36\],
+[data-tema-subpage='true'] button.bg-\[\#F06418\],
+[data-tema-subpage='true'] a.bg-\[\#0F4C36\],
+[data-tema-subpage='true'] a.bg-\[\#F06418\] {
+  background-color: var(--tema-btn) !important;
+  color: #ffffff !important;
+  border-color: var(--tema-btn) !important;
+}
+
+[data-tema-subpage='true'] button.bg-\[\#0F4C36\]:hover,
+[data-tema-subpage='true'] button.bg-\[\#F06418\]:hover,
+[data-tema-subpage='true'] a.bg-\[\#0F4C36\]:hover,
+[data-tema-subpage='true'] a.bg-\[\#F06418\]:hover {
+  background-color: var(--tema-btn-hover) !important;
 }

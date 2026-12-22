@@ -1,7 +1,7 @@
 import { withRead, withTransaction } from '../config/basisData.js';
 import { handleControllerError, HttpError, toNum } from '../utils/helpers.js';
 
-const KATEGORI_POS = ['Sayuran', 'Buah', 'Perikanan', 'Olahan'];
+const KATEGORI_POS = ['Sayuran', 'Buah', 'Perikanan', 'Olahan', 'Ternak'];
 
 export async function listProduk(req, res) {
   try {
@@ -32,6 +32,7 @@ export async function createProduk(req, res) {
       nama_produk,
       kategori = 'Sayuran',
       satuan = 'ikat',
+      berat_gram = null,
       harga_jual,
       stok = 0,
       gambar_url = null,
@@ -42,6 +43,14 @@ export async function createProduk(req, res) {
     }
     if (!KATEGORI_POS.includes(kategori)) {
       throw new HttpError(400, 'Kategori produk tidak valid.');
+    }
+
+    const parsedBeratGram =
+      berat_gram !== undefined && berat_gram !== null && String(berat_gram).trim() !== ''
+        ? Math.round(toNum(berat_gram))
+        : null;
+    if (parsedBeratGram !== null && parsedBeratGram < 0) {
+      throw new HttpError(400, 'Berat per satuan tidak boleh negatif.');
     }
 
     const created = await withTransaction(async (tx) => {
@@ -64,6 +73,7 @@ export async function createProduk(req, res) {
         nama_produk: String(nama_produk).trim(),
         kategori,
         satuan: String(satuan).trim(),
+        berat_gram: parsedBeratGram && parsedBeratGram > 0 ? parsedBeratGram : null,
         harga_jual: Math.round(toNum(harga_jual)),
         stok: toNum(stok),
         gambar_url: gambar_url ? String(gambar_url).trim() : null,
@@ -80,7 +90,7 @@ export async function createProduk(req, res) {
 export async function updateProduk(req, res) {
   try {
     const id = Number(req.params.id);
-    const { kode_produk, nama_produk, kategori, satuan, harga_jual, stok, gambar_url, status_aktif } = req.body;
+    const { kode_produk, nama_produk, kategori, satuan, berat_gram, harga_jual, stok, gambar_url, status_aktif } = req.body;
 
     const updated = await withTransaction(async (tx) => {
       const target = await tx.getById('produk', id);
@@ -95,11 +105,23 @@ export async function updateProduk(req, res) {
         throw new HttpError(400, `Kode produk ${nextKode} sudah digunakan.`);
       }
 
+      let nextBeratGram = target.berat_gram ?? null;
+      if (berat_gram !== undefined) {
+        if (berat_gram === null || String(berat_gram).trim() === '') {
+          nextBeratGram = null;
+        } else {
+          const parsed = Math.round(toNum(berat_gram));
+          if (parsed < 0) throw new HttpError(400, 'Berat per satuan tidak boleh negatif.');
+          nextBeratGram = parsed > 0 ? parsed : null;
+        }
+      }
+
       return tx.updateById('produk', id, {
         kode_produk: nextKode,
         nama_produk: nama_produk !== undefined ? String(nama_produk).trim() : target.nama_produk,
         kategori: kategori || target.kategori,
         satuan: satuan !== undefined ? String(satuan).trim() : target.satuan,
+        berat_gram: nextBeratGram,
         harga_jual: harga_jual !== undefined ? Math.round(toNum(harga_jual)) : target.harga_jual,
         stok: stok !== undefined ? toNum(stok) : target.stok,
         gambar_url: gambar_url !== undefined ? (gambar_url ? String(gambar_url).trim() : null) : (target.gambar_url ?? null),

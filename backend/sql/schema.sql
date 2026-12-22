@@ -1,6 +1,6 @@
 -- ============================================================================
 -- SISTEM MANAJEMEN BUMI HADE - POSTGRESQL / SUPABASE SCHEMA
--- Terpadu: RBAC & Warga, Kas & Keuangan, POS Buruan Hade, Bank Sampah
+-- Terpadu: RBAC & Warga, Kas & Keuangan, POS Buruan Sae, Bank Sampah
 -- ============================================================================
 
 -- 1. MANAJEMEN PENGGUNA, WARGA & HAK AKSES (RBAC)
@@ -143,15 +143,16 @@ CREATE TABLE IF NOT EXISTS cicilan_hutang (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 3. MODUL POINT OF SALE (POS) BURUAN HADE
+-- 3. MODUL POINT OF SALE (POS) BURUAN SAE
 
--- [10] Master katalog produk hasil panen/olahan Buruan Hade (harga & stok)
+-- [10] Master katalog produk hasil panen/olahan Buruan Sae (harga & stok)
 CREATE TABLE IF NOT EXISTS produk (
   id SERIAL PRIMARY KEY,
   kode_produk VARCHAR(30) NOT NULL UNIQUE,
   nama_produk VARCHAR(120) NOT NULL,
-  kategori VARCHAR(40) NOT NULL CHECK (kategori IN ('Sayuran', 'Buah', 'Perikanan', 'Olahan')),
+  kategori VARCHAR(40) NOT NULL CHECK (kategori IN ('Sayuran', 'Buah', 'Perikanan', 'Olahan', 'Ternak')),
   satuan VARCHAR(30) NOT NULL,
+  berat_gram INTEGER NULL CHECK (berat_gram IS NULL OR berat_gram >= 0),
   harga_jual INTEGER NOT NULL CHECK (harga_jual >= 0),
   stok NUMERIC(12, 2) NOT NULL DEFAULT 0,
   gambar_url TEXT NULL,

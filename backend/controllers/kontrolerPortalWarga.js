@@ -99,11 +99,18 @@ export async function listProdukWarga(req, res) {
 export async function listPesananWarga(req, res) {
   try {
     const userId = Number(req.user.id);
+    const wargaId = req.user?.warga_id ? Number(req.user.warga_id) : null;
     const data = await withRead(async (tx) => {
-      const [orders, details] = await Promise.all([
-        tx.getAll('pesanan', { user_id: userId }, { orderBy: 'id', orderDir: 'DESC' }),
+      const [allOrders, details, kontaks] = await Promise.all([
+        tx.getAll('pesanan', {}, { orderBy: 'id', orderDir: 'DESC' }),
         tx.getAll('pesanan_item'),
+        wargaId ? tx.getAll('kontak', { warga_id: wargaId }) : Promise.resolve([]),
       ]);
+
+      const wargaKontakIds = new Set(kontaks.map((k) => Number(k.id)));
+      const orders = allOrders.filter(
+        (o) => Number(o.user_id) === userId || (o.kontak_id && wargaKontakIds.has(Number(o.kontak_id)))
+      );
 
       const detailMap = new Map();
       for (const d of details) {
@@ -136,8 +143,11 @@ export async function createPesananWarga(req, res) {
       const produkMap = new Map(produkList.map((p) => [Number(p.id), p]));
 
       let warga = null;
+      let kontakId = null;
       if (req.user?.warga_id) {
         warga = await tx.getById('warga', Number(req.user.warga_id));
+        const matchedKontaks = await tx.getAll('kontak', { warga_id: Number(req.user.warga_id) });
+        if (matchedKontaks.length > 0) kontakId = matchedKontaks[0].id;
       }
 
       let totalNominal = 0;
@@ -206,7 +216,7 @@ export async function createPesananWarga(req, res) {
         no_pesanan: noPesanan,
         tanggal_pesan: todayDate(),
         tanggal_ambil_kirim: tanggal_ambil_kirim || null,
-        kontak_id: null,
+        kontak_id: kontakId,
         nama_pemesan: namaPemesan,
         no_hp_pemesan: req.user.no_hp || warga?.no_hp || '',
         total_nominal: totalNominal,

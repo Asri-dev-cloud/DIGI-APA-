@@ -118,7 +118,7 @@ router.post('/kas/hutang-piutang/:id/bayar', requireModule('KAS'), bayarCicilanH
 router.get('/kas/laporan', requireModule('KAS'), getLaporanKeuangan);
 router.get('/kas/laporan/excel', requireModule('KAS'), exportLaporanExcel);
 
-// Produk Panen Buruan Hade
+// Produk Panen Buruan Sae
 router.get('/pos/produk', requireModule('POS', 'KAS'), listProduk);
 router.post('/pos/produk', requireModule('POS'), createProduk);
 router.put('/pos/produk/:id', requireModule('POS'), updateProduk);

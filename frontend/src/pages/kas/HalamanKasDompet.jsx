@@ -142,7 +142,7 @@ export default function HalamanKasDompet() {
       ) : (
         <div className="space-y-8">
           {[
-            { key: 'MART', title: 'Dompet Mart (Buruan Hade)', subtitle: 'Menampung belanja Mart, POS & Pesanan warga', list: akunMart, subtotal: saldoMart },
+            { key: 'MART', title: 'Dompet Mart (Buruan Sae)', subtitle: 'Menampung belanja Mart, POS & Pesanan warga', list: akunMart, subtotal: saldoMart },
           ].map((group) => (
             <section key={group.key} className="space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-[#D6DFC8] pb-2">
@@ -287,7 +287,7 @@ export default function HalamanKasDompet() {
                 onChange={(e) => setFormAdd({ ...formAdd, unit_usaha: e.target.value })}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"
               >
-                <option value="MART">Mart (Buruan Hade)</option>
+                <option value="MART">Mart (Buruan Sae)</option>
                 <option value="BANK_SAMPAH">Bank Sampah</option>
               </select>
             </div>
@@ -359,7 +359,7 @@ export default function HalamanKasDompet() {
                   onChange={(e) => setFormEdit({ ...formEdit, unit_usaha: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#D6DFC8] text-sm font-bold"
                 >
-                  <option value="MART">Mart (Buruan Hade)</option>
+                  <option value="MART">Mart (Buruan Sae)</option>
                   <option value="BANK_SAMPAH">Bank Sampah</option>
                 </select>
               </div>

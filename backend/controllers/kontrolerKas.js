@@ -68,21 +68,34 @@ export async function getDashboardSummary(req, res) {
         },
       };
 
-      // Grafik 7 hari terakhir
-      const chart7Hari = [];
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const label = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
-        const dayTx = transaksi.filter((t) => String(t.tanggal || '').slice(0, 10) === ymd);
-        chart7Hari.push({
-          tanggal: ymd,
-          label,
-          masuk: dayTx.filter((t) => t.jenis === 'MASUK').reduce((s, t) => s + toNum(t.nominal), 0),
-          keluar: dayTx.filter((t) => t.jenis === 'KELUAR').reduce((s, t) => s + toNum(t.nominal), 0),
-        });
-      }
+      // Grafik 7 hari terakhir & bulan berjalan (semua, Buruan Sae / MART, Bank Sampah)
+      const buildRangeSeries = (daysCount) => {
+        const all = [];
+        const mart = [];
+        const sampah = [];
+        for (let i = daysCount - 1; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          const label = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const dayTx = transaksi.filter((t) => String(t.tanggal || '').slice(0, 10) === ymd);
+          const dayMartTx = dayTx.filter((t) => inferTxUnitUsaha(t, akunObjMap) === 'MART');
+          const daySampahTx = dayTx.filter((t) => inferTxUnitUsaha(t, akunObjMap) === 'BANK_SAMPAH');
+          const sum = (list, jenis) =>
+            list.filter((t) => t.jenis === jenis).reduce((s, t) => s + toNum(t.nominal), 0);
+          all.push({ tanggal: ymd, label, masuk: sum(dayTx, 'MASUK'), keluar: sum(dayTx, 'KELUAR') });
+          mart.push({ tanggal: ymd, label, masuk: sum(dayMartTx, 'MASUK'), keluar: sum(dayMartTx, 'KELUAR') });
+          sampah.push({ tanggal: ymd, label, masuk: sum(daySampahTx, 'MASUK'), keluar: sum(daySampahTx, 'KELUAR') });
+        }
+        return { all, mart, sampah };
+      };
+
+      const series7 = buildRangeSeries(7);
+      const dayOfMonth = new Date().getDate();
+      const seriesBulan = buildRangeSeries(Math.max(dayOfMonth, 7));
+      const chart7Hari = series7.all;
+      const chart7HariMart = series7.mart;
+      const chart7HariSampah = series7.sampah;
 
       const akunMap = new Map(akun.map((a) => [a.id, a.nama_akun]));
       const transaksiTerbaru = transaksi.slice(0, 8).map((t) => ({
@@ -115,6 +128,9 @@ export async function getDashboardSummary(req, res) {
         ringkasan_unit: ringkasanUnit,
         akun: normalizedAkun,
         chart_7_hari: chart7Hari,
+        chart_7_hari_mart: chart7HariMart,
+        chart_7_hari_sampah: chart7HariSampah,
+        chart_bulan_ini: seriesBulan,
         transaksi_terbaru: transaksiTerbaru,
         pesanan_belum_lunas: pesananBelumLunas.slice(0, 5),
       };
@@ -1007,6 +1023,7 @@ async function buildLaporanData(rawStart, rawEnd) {
       bsSetoran,
       bsPenarikan,
       bsJualPengepul,
+      produkList,
     ] = await Promise.all([
       tx.getAll('dompet', {}, { orderBy: 'id', orderDir: 'ASC' }),
       tx.getAll('transaksi_kas', {}, { orderBy: 'tanggal', orderDir: 'ASC' }),
@@ -1016,6 +1033,7 @@ async function buildLaporanData(rawStart, rawEnd) {
       tx.getAll('setoran_sampah'),
       tx.getAll('tarik_sampah'),
       tx.getAll('jual_sampah'),
+      tx.getAll('produk'),
     ]);
 
     const period = String(start).slice(0, 7);
@@ -1074,7 +1092,7 @@ async function buildLaporanData(rawStart, rawEnd) {
 
     const akunObjMap = new Map(akun.map((a) => [Number(a.id), a]));
 
-    // Arus Kas Gabungan, Khusus POS Buruan Hade / Mart, dan Khusus Bank Sampah
+    // Arus Kas Gabungan, Khusus POS Buruan Sae / Mart, dan Khusus Bank Sampah
     const arusKasAkun = buildArusKasByFilter(() => true);
     const arusKasPos = buildArusKasByFilter((t) => inferTxUnitUsaha(t, akunObjMap) === 'MART', 'MART');
     const arusKasBankSampah = buildArusKasByFilter((t) => inferTxUnitUsaha(t, akunObjMap) === 'BANK_SAMPAH', 'BANK_SAMPAH');
@@ -1179,6 +1197,27 @@ async function buildLaporanData(rawStart, rawEnd) {
       prodMap.get(prodKey).push(entry);
     };
 
+    const produkMap = new Map(produkList.map((pr) => [Number(pr.id), pr]));
+    const produkByNameMap = new Map(
+      produkList.map((pr) => [String(pr.nama_produk || '').trim().toLowerCase(), pr])
+    );
+    const computeBeratKg = (it) => {
+      const qty = toNum(it.qty);
+      const prod =
+        (it.produk_id ? produkMap.get(Number(it.produk_id)) : null) ||
+        produkByNameMap.get(String(it.nama_item || '').trim().toLowerCase()) ||
+        null;
+      const beratGram = toNum(prod?.berat_gram);
+      if (beratGram > 0) {
+        return Math.round(((qty * beratGram) / 1000) * 1000) / 1000;
+      }
+      const sat = String(it.satuan || '').trim().toLowerCase();
+      if (sat === 'kg') return Math.round(qty * 1000) / 1000;
+      if (sat === 'ons') return Math.round(qty * 0.1 * 1000) / 1000;
+      if (sat === 'gram' || sat === 'gr' || sat === 'g') return Math.round((qty / 1000) * 1000) / 1000;
+      return null;
+    };
+
     for (const p of pesananPeriode) {
       const items = pesananDetailMap.get(Number(p.id)) || [];
       for (const it of items) {
@@ -1186,6 +1225,7 @@ async function buildLaporanData(rawStart, rawEnd) {
           nama_pembeli: p.nama_pemesan || 'Warga',
           qty: toNum(it.qty),
           satuan: it.satuan || '',
+          berat_kg: computeBeratKg(it),
           harga_satuan: toNum(it.harga_satuan),
           subtotal: toNum(it.subtotal),
           no_ref: p.no_pesanan,
@@ -1271,6 +1311,7 @@ export async function exportLaporanExcel(req, res) {
       { key: 'pembeli', width: 28 },
       { key: 'qty', width: 10 },
       { key: 'satuan', width: 12 },
+      { key: 'berat_kg', width: 13 },
       { key: 'harga', width: 16 },
       { key: 'nominal', width: 18 },
       { key: 'status', width: 15 },
@@ -1284,19 +1325,19 @@ export async function exportLaporanExcel(req, res) {
     };
 
     // Kop Judul
-    ws.mergeCells('A1:H1');
+    ws.mergeCells('A1:I1');
     ws.getCell('A1').value = 'KELOMPOK SWADAYA MASYARAKAT (KSM) BUMI HADE RW 11 — SAKUBUMI';
     ws.getCell('A1').font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF0F4C36' } };
     ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
     ws.getRow(1).height = 24;
 
-    ws.mergeCells('A2:H2');
+    ws.mergeCells('A2:I2');
     ws.getCell('A2').value = 'LAPORAN RINCIAN PENDAPATAN PANEN & PENJUALAN';
     ws.getCell('A2').font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF0F4C36' } };
     ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
     ws.getRow(2).height = 20;
 
-    ws.mergeCells('A3:H3');
+    ws.mergeCells('A3:I3');
     ws.getCell('A3').value = `Periode: ${start} s/d ${end}`;
     ws.getCell('A3').font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF436152' } };
     ws.getCell('A3').alignment = { horizontal: 'center', vertical: 'middle' };
@@ -1311,6 +1352,7 @@ export async function exportLaporanExcel(req, res) {
       'Pembeli',
       'Qty',
       'Satuan',
+      'Berat (kg)',
       'Harga Satuan',
       'Nominal',
       'Status',
@@ -1322,7 +1364,7 @@ export async function exportLaporanExcel(req, res) {
       cell.border = thinBorder;
       cell.alignment = {
         vertical: 'middle',
-        horizontal: colNumber === 4 || colNumber === 8 ? 'center' : colNumber === 6 || colNumber === 7 ? 'right' : 'left',
+        horizontal: colNumber === 4 || colNumber === 6 || colNumber === 9 ? 'center' : colNumber === 7 || colNumber === 8 ? 'right' : 'left',
       };
     });
 
@@ -1338,6 +1380,7 @@ export async function exportLaporanExcel(req, res) {
             it.nama_pembeli,
             it.qty,
             it.satuan,
+            it.berat_kg !== null && it.berat_kg !== undefined ? it.berat_kg : '-',
             it.harga_satuan,
             it.subtotal,
             isLunas ? 'LUNAS' : 'BELUM LUNAS',
@@ -1352,15 +1395,18 @@ export async function exportLaporanExcel(req, res) {
             cell.border = thinBorder;
             cell.alignment = {
               vertical: 'middle',
-              horizontal: colNumber === 4 || colNumber === 8 ? 'center' : colNumber === 6 || colNumber === 7 ? 'right' : 'left',
+              horizontal: colNumber === 4 || colNumber === 6 || colNumber === 9 ? 'center' : colNumber === 7 || colNumber === 8 ? 'right' : 'left',
             };
-            if (colNumber === 6 || colNumber === 7) {
+            if (colNumber === 6 && typeof it.berat_kg === 'number') {
+              cell.numFmt = '0.### "kg"';
+            }
+            if (colNumber === 7 || colNumber === 8) {
               cell.numFmt = '"Rp "#,##0';
             }
-            if (colNumber === 7) {
+            if (colNumber === 8) {
               cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F4C36' } };
             }
-            if (colNumber === 8) {
+            if (colNumber === 9) {
               cell.font = {
                 name: 'Calibri',
                 size: 9,
@@ -1376,20 +1422,20 @@ export async function exportLaporanExcel(req, res) {
     ws.addRow([]);
 
     const addSummaryRow = (label, value, bgArgb, textArgb) => {
-      const r = ws.addRow([label, '', '', '', '', '', value, '']);
+      const r = ws.addRow([label, '', '', '', '', '', '', value, '']);
       r.height = 22;
-      ws.mergeCells(`A${r.number}:F${r.number}`);
-      for (let c = 1; c <= 8; c++) {
+      ws.mergeCells(`A${r.number}:G${r.number}`);
+      for (let c = 1; c <= 9; c++) {
         const cell = r.getCell(c);
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
         cell.border = thinBorder;
         cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: textArgb } };
         cell.alignment = {
           vertical: 'middle',
-          horizontal: c <= 6 ? 'right' : c === 7 ? 'right' : 'center',
+          horizontal: c <= 7 ? 'right' : c === 8 ? 'right' : 'center',
         };
       }
-      r.getCell(7).numFmt = '"Rp "#,##0';
+      r.getCell(8).numFmt = '"Rp "#,##0';
     };
 
     addSummaryRow(
@@ -1410,6 +1456,138 @@ export async function exportLaporanExcel(req, res) {
       'FFECFDF5',
       'FF047857'
     );
+
+    // Sheet 2: Rekap Per Item (termasuk Total Berat)
+    const wsRekap = wb.addWorksheet('Rekap Per Item', {
+      views: [{ state: 'frozen', ySplit: 5 }],
+    });
+    wsRekap.columns = [
+      { key: 'no', width: 6 },
+      { key: 'nama_produk', width: 28 },
+      { key: 'total_qty', width: 18 },
+      { key: 'total_berat', width: 16 },
+      { key: 'transaksi', width: 13 },
+      { key: 'total_nominal', width: 20 },
+    ];
+
+    wsRekap.mergeCells('A1:F1');
+    wsRekap.getCell('A1').value = 'KELOMPOK SWADAYA MASYARAKAT (KSM) BUMI HADE RW 11 — SAKUBUMI';
+    wsRekap.getCell('A1').font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF0F4C36' } };
+    wsRekap.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+    wsRekap.getRow(1).height = 24;
+
+    wsRekap.mergeCells('A2:F2');
+    wsRekap.getCell('A2').value = 'LAPORAN REKAPITULASI PENDAPATAN PANEN PER ITEM';
+    wsRekap.getCell('A2').font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF0F4C36' } };
+    wsRekap.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
+    wsRekap.getRow(2).height = 20;
+
+    wsRekap.mergeCells('A3:F3');
+    wsRekap.getCell('A3').value = `Periode: ${start} s/d ${end}`;
+    wsRekap.getCell('A3').font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF436152' } };
+    wsRekap.getCell('A3').alignment = { horizontal: 'center', vertical: 'middle' };
+    wsRekap.getRow(3).height = 18;
+
+    wsRekap.addRow([]);
+
+    const rekapHeaderRow = wsRekap.addRow([
+      'No',
+      'Nama Item / Produk',
+      'Total Qty',
+      'Total Berat (kg)',
+      'Transaksi',
+      'Total Nominal',
+    ]);
+    rekapHeaderRow.height = 24;
+    rekapHeaderRow.eachCell((cell, colNumber) => {
+      cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F4C36' } };
+      cell.border = thinBorder;
+      cell.alignment = {
+        vertical: 'middle',
+        horizontal: colNumber === 1 || colNumber === 3 || colNumber === 4 || colNumber === 5 ? 'center' : colNumber === 6 ? 'right' : 'left',
+      };
+    });
+
+    const itemRekapMap = new Map();
+    for (const h of data.rincian_pendapatan_panen?.hari || []) {
+      for (const prod of h.produk) {
+        const key = String(prod.nama_produk || 'Produk').trim();
+        if (!itemRekapMap.has(key)) {
+          itemRekapMap.set(key, {
+            nama_produk: key,
+            qtyMap: new Map(),
+            total_berat_kg: 0,
+            has_berat: false,
+            transaksi_count: 0,
+            total_nominal: 0,
+          });
+        }
+        const entry = itemRekapMap.get(key);
+        for (const it of prod.items) {
+          const sat = String(it.satuan || '').trim() || 'pcs';
+          entry.qtyMap.set(sat, (entry.qtyMap.get(sat) || 0) + toNum(it.qty));
+          if (typeof it.berat_kg === 'number' && !Number.isNaN(it.berat_kg)) {
+            entry.total_berat_kg += it.berat_kg;
+            entry.has_berat = true;
+          }
+          entry.transaksi_count += 1;
+          entry.total_nominal += toNum(it.subtotal);
+        }
+      }
+    }
+
+    const rekapList = Array.from(itemRekapMap.values()).sort((a, b) => b.total_nominal - a.total_nominal);
+    rekapList.forEach((item, idx) => {
+      const qtyLabel = Array.from(item.qtyMap.entries())
+        .map(([sat, qty]) => `${Number(qty.toFixed(3))} ${sat}`)
+        .join(', ');
+      const beratVal = item.has_berat ? Math.round(item.total_berat_kg * 1000) / 1000 : '-';
+      const r = wsRekap.addRow([
+        idx + 1,
+        item.nama_produk,
+        qtyLabel,
+        beratVal,
+        `${item.transaksi_count}x`,
+        item.total_nominal,
+      ]);
+      r.height = 20;
+      const zebraFill = idx % 2 === 0 ? 'FFFAF7E8' : 'FFFFFFFF';
+      r.eachCell((cell, colNumber) => {
+        cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF151719' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: zebraFill } };
+        cell.border = thinBorder;
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: colNumber === 1 || colNumber === 3 || colNumber === 4 || colNumber === 5 ? 'center' : colNumber === 6 ? 'right' : 'left',
+        };
+        if (colNumber === 4 && typeof beratVal === 'number') {
+          cell.numFmt = '0.### "kg"';
+        }
+        if (colNumber === 6) {
+          cell.numFmt = '"Rp "#,##0';
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F4C36' } };
+        }
+      });
+    });
+
+    wsRekap.addRow([]);
+    const addRekapSummaryRow = (label, value, bgArgb, textArgb) => {
+      const r = wsRekap.addRow([label, '', '', '', '', value]);
+      r.height = 22;
+      wsRekap.mergeCells(`A${r.number}:E${r.number}`);
+      for (let c = 1; c <= 6; c++) {
+        const cell = r.getCell(c);
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
+        cell.border = thinBorder;
+        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: textArgb } };
+        cell.alignment = { vertical: 'middle', horizontal: 'right' };
+      }
+      r.getCell(6).numFmt = '"Rp "#,##0';
+    };
+    addRekapSummaryRow('TOTAL PENDAPATAN PANEN', data.rincian_pendapatan_panen?.total_pendapatan || 0, 'FFEBF5D6', 'FF0F4C36');
+    addRekapSummaryRow('PIUTANG SAAT INI (BELUM LUNAS)', data.rincian_pendapatan_panen?.total_piutang || 0, 'FFFFF1F2', 'FFBE123C');
+    addRekapSummaryRow('SALDO SAAT INI (SUDAH TERBAYAR)', data.rincian_pendapatan_panen?.total_saldo_saat_ini || 0, 'FFECFDF5', 'FF047857');
 
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="Pendapatan-Panen-Bumi-Hade-${start}-${end}.xlsx"`);

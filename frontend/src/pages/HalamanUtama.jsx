@@ -272,7 +272,7 @@ export default function LandingPage() {
 
               <p className="mt-3 sm:mt-5 text-xs sm:text-lg text-[#436152] max-w-xl leading-relaxed">
                 <strong>SakuBumi</strong> menyatukan pencatatan kas &amp; pesanan, kasir penjualan
-                hasil panen Buruan Hade, serta tabungan Bank Sampah warga Bumi Hade dalam satu ekosistem
+                hasil panen Buruan Sae, serta tabungan Bank Sampah warga Bumi Hade dalam satu ekosistem
                 digital yang rapi dan terpisah dananya.
               </p>
 

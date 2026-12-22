@@ -8,7 +8,7 @@ import MobileScrollHint from '../../components/MobileScrollHint';
 
 const MODUL_OPTIONS = [
   { key: 'KAS', label: 'Kas & Keuangan' },
-  { key: 'POS', label: 'POS Buruan Hade' },
+  { key: 'POS', label: 'POS Buruan Sae' },
   { key: 'BANK_SAMPAH', label: 'Bank Sampah' },
 ];
 

@@ -42,6 +42,8 @@ export default function HalamanKasLaporan() {
           itemMap.set(key, {
             nama_produk: key,
             qtyMap: new Map(),
+            total_berat_kg: 0,
+            has_berat: false,
             transaksi_count: 0,
             total_nominal: 0,
             total_piutang: 0,
@@ -51,6 +53,10 @@ export default function HalamanKasLaporan() {
         for (const it of prod.items || []) {
           const sat = String(it.satuan || '').trim() || 'pcs';
           entry.qtyMap.set(sat, (entry.qtyMap.get(sat) || 0) + Number(it.qty || 0));
+          if (it.berat_kg !== null && it.berat_kg !== undefined && !Number.isNaN(Number(it.berat_kg))) {
+            entry.total_berat_kg += Number(it.berat_kg);
+            entry.has_berat = true;
+          }
           entry.transaksi_count += 1;
           const sub = Number(it.subtotal || 0);
           entry.total_nominal += sub;
@@ -66,6 +72,7 @@ export default function HalamanKasLaporan() {
         qty_label: Array.from(item.qtyMap.entries())
           .map(([sat, qty]) => `${Number(qty.toFixed(3))} ${sat}`)
           .join(', '),
+        berat_label: item.has_berat ? `${Number(item.total_berat_kg.toFixed(3))} kg` : '-',
       }))
       .sort((a, b) => b.total_nominal - a.total_nominal);
   }, [laporan]);
@@ -152,7 +159,7 @@ export default function HalamanKasLaporan() {
 
       const docTitle = isBankSampah
         ? 'LAPORAN KEUANGAN OPERASIONAL — BANK SAMPAH'
-        : 'LAPORAN KEUANGAN OPERASIONAL — POS BURUAN HADE';
+        : 'LAPORAN KEUANGAN OPERASIONAL — POS BURUAN SAE';
 
       const section3Html = isBankSampah
         ? `
@@ -213,7 +220,7 @@ export default function HalamanKasLaporan() {
             <div style="font-size:10pt;color:#436152;">Periode: ${formatTanggal(start)} s/d ${formatTanggal(end)}</div>
           </div>
 
-          <h2>1. Arus Kas ${isBankSampah ? 'Bank Sampah' : 'POS Buruan Hade'} per Dompet / Rekening</h2>
+          <h2>1. Arus Kas ${isBankSampah ? 'Bank Sampah' : 'POS Buruan Sae'} per Dompet / Rekening</h2>
           <table class="data">
             <thead>
               <tr>
@@ -226,7 +233,7 @@ export default function HalamanKasLaporan() {
             <tbody>${arusKasRows}</tbody>
           </table>
 
-          <h2>2. Pemasukan &amp; Pengeluaran ${isBankSampah ? 'Bank Sampah' : 'POS Buruan Hade'}</h2>
+          <h2>2. Pemasukan &amp; Pengeluaran ${isBankSampah ? 'Bank Sampah' : 'POS Buruan Sae'}</h2>
           <table class="data">
             <thead><tr><th colspan="2">Pemasukan</th></tr></thead>
             <tbody>${pemasukanRows}</tbody>
@@ -275,12 +282,13 @@ export default function HalamanKasLaporan() {
                 <td style="text-align:center;">${idx + 1}</td>
                 <td><strong>${item.nama_produk}</strong></td>
                 <td style="text-align:center;">${item.qty_label}</td>
+                <td style="text-align:center;">${item.berat_label}</td>
                 <td style="text-align:center;">${item.transaksi_count}x</td>
                 <td style="text-align:right;font-weight:bold;color:#0F4C36;">${formatRupiah(item.total_nominal)}</td>
               </tr>`
             )
             .join('')
-        : '<tr><td colspan="5" style="text-align:center;color:#64748b;">Belum ada data panen pada periode ini.</td></tr>';
+        : '<tr><td colspan="6" style="text-align:center;color:#64748b;">Belum ada data panen pada periode ini.</td></tr>';
 
       const detailRows = (laporan.rincian_pendapatan_panen?.hari || []).length
         ? laporan.rincian_pendapatan_panen.hari
@@ -297,7 +305,7 @@ export default function HalamanKasLaporan() {
                     (it) => `
                     <tr>
                       <td style="padding-left:20px;">${it.nama_pembeli}${it.status_bayar !== 'SUDAH_BAYAR' ? ' <span style="color:#e11d48;">(Belum Lunas)</span>' : ''}</td>
-                      <td style="text-align:center;">${it.qty} ${it.satuan}</td>
+                      <td style="text-align:center;">${it.qty} ${it.satuan}${it.berat_kg !== null && it.berat_kg !== undefined ? ` (${it.berat_kg} kg)` : ''}</td>
                       <td style="text-align:right;">${formatRupiah(it.subtotal)}</td>
                     </tr>`
                   )
@@ -315,15 +323,15 @@ export default function HalamanKasLaporan() {
 
       const summaryRowsHtml = `
         <tr style="background:#f1f5f9;font-weight:bold;color:#0F4C36;">
-          <td colspan="${isPerItemOnly ? 4 : 3}" style="text-align:right;">TOTAL PENDAPATAN PANEN</td>
+          <td colspan="${isPerItemOnly ? 5 : 3}" style="text-align:right;">TOTAL PENDAPATAN PANEN</td>
           <td style="text-align:right;">${formatRupiah(totalPendapatan)}</td>
         </tr>
         <tr style="background:#fff1f2;font-weight:bold;color:#be123c;">
-          <td colspan="${isPerItemOnly ? 4 : 3}" style="text-align:right;">PIUTANG SAAT INI (BELUM LUNAS)</td>
+          <td colspan="${isPerItemOnly ? 5 : 3}" style="text-align:right;">PIUTANG SAAT INI (BELUM LUNAS)</td>
           <td style="text-align:right;">${formatRupiah(totalPiutang)}</td>
         </tr>
         <tr style="background:#ecfdf5;font-weight:bold;color:#065f46;">
-          <td colspan="${isPerItemOnly ? 4 : 3}" style="text-align:right;">SALDO SAAT INI (SUDAH TERBAYAR)</td>
+          <td colspan="${isPerItemOnly ? 5 : 3}" style="text-align:right;">SALDO SAAT INI (SUDAH TERBAYAR)</td>
           <td style="text-align:right;">${formatRupiah(totalSaldo)}</td>
         </tr>
       `;
@@ -340,6 +348,7 @@ export default function HalamanKasLaporan() {
                 <th style="width:36px;text-align:center;">No</th>
                 <th>Nama Item / Produk</th>
                 <th style="text-align:center;">Total Qty</th>
+                <th style="text-align:center;">Total Berat</th>
                 <th style="text-align:center;">Transaksi</th>
                 <th style="text-align:right;">Total Nominal</th>
               </tr>
@@ -559,7 +568,7 @@ export default function HalamanKasLaporan() {
         {/* Segmented 4-Tab HVS Switcher */}
         <div className="grid grid-cols-2 sm:inline-flex p-1 rounded-none bg-white border border-[#D6DFC8] shadow-2xs gap-1">
           {[
-            { id: 'pos', label: 'POS Buruan Hade', shortLabel: 'POS Hade', icon: FileText },
+            { id: 'pos', label: 'POS Buruan Sae', shortLabel: 'POS Sae', icon: FileText },
             { id: 'bank_sampah', label: 'Bank Sampah', shortLabel: 'Bank Sampah', icon: Recycle },
             { id: 'panen_item', label: 'Rekap Panen Per Item', shortLabel: 'Panen Per Item', icon: ListOrdered },
             { id: 'panen', label: 'Rincian Panen Harian', shortLabel: 'Panen Harian', icon: Sprout },
@@ -605,7 +614,7 @@ export default function HalamanKasLaporan() {
         </div>
       ) : (
         <>
-        {/* Kertas HVS A4 #1: POS Buruan Hade */}
+        {/* Kertas HVS A4 #1: POS Buruan Sae */}
         {activeSheet === 'pos' && (
         <div className="hvs-sheet max-w-[794px] mx-auto bg-white border border-[#D6DFC8] shadow-[0_14px_42px_-10px_rgba(15,76,54,0.16)] px-3.5 sm:px-12 py-5 sm:py-12 space-y-4 sm:space-y-6 text-[#151719]">
           {/* Kop Laporan Resmi */}
@@ -634,17 +643,17 @@ export default function HalamanKasLaporan() {
           {/* Judul Dokumen */}
           <div className="text-center space-y-0.5 sm:space-y-1">
             <h3 className="font-display text-xs sm:text-base font-extrabold uppercase underline underline-offset-4 text-[#0F4C36]">
-              Laporan Keuangan Operasional — POS Buruan Hade
+              Laporan Keuangan Operasional — POS Buruan Sae
             </h3>
             <p className="text-[10px] sm:text-xs text-[#436152]">
               Periode: {formatTanggal(start)} s/d {formatTanggal(end)}
             </p>
           </div>
 
-          {/* 1. Arus Kas POS Buruan Hade per Dompet */}
+          {/* 1. Arus Kas POS Buruan Sae per Dompet */}
           <div className="space-y-1.5 sm:space-y-2.5">
             <h4 className="font-display text-[11px] sm:text-sm font-extrabold text-[#0F4C36]">
-              1. Arus Kas POS Buruan Hade per Dompet / Rekening
+              1. Arus Kas POS Buruan Sae per Dompet / Rekening
             </h4>
             <MobileScrollHint className="rounded-lg border border-pink-100" />
             <div className="overflow-x-auto">
@@ -674,15 +683,15 @@ export default function HalamanKasLaporan() {
             </div>
           </div>
 
-          {/* 2. Laba Rugi POS Buruan Hade */}
+          {/* 2. Laba Rugi POS Buruan Sae */}
           <div className="space-y-1.5 sm:space-y-2.5">
             <h4 className="font-display text-[11px] sm:text-sm font-extrabold text-[#0F4C36]">
-              2. Laporan Laba Rugi Operasional (POS Buruan Hade)
+              2. Laporan Laba Rugi Operasional (POS Buruan Sae)
             </h4>
             <div className="border border-slate-300 p-3 sm:p-4 space-y-1.5 sm:space-y-2 text-[10px] sm:text-sm">
               <p className="text-[9px] sm:text-[11px] font-bold uppercase text-emerald-700">Pemasukan</p>
               {(laporan.laba_rugi_pos?.rincian_pemasukan || []).length === 0 ? (
-                <p className="text-[10px] sm:text-xs text-slate-400">Tidak ada pemasukan POS Buruan Hade.</p>
+                <p className="text-[10px] sm:text-xs text-slate-400">Tidak ada pemasukan POS Buruan Sae.</p>
               ) : (
                 laporan.laba_rugi_pos.rincian_pemasukan.map((p) => (
                   <div key={p.kategori} className="flex justify-between gap-2">
@@ -694,7 +703,7 @@ export default function HalamanKasLaporan() {
 
               <p className="text-[9px] sm:text-[11px] font-bold uppercase text-rose-700 pt-1.5 sm:pt-2">Pengeluaran</p>
               {(laporan.laba_rugi_pos?.rincian_pengeluaran || []).length === 0 ? (
-                <p className="text-[10px] sm:text-xs text-slate-400">Tidak ada pengeluaran POS Buruan Hade.</p>
+                <p className="text-[10px] sm:text-xs text-slate-400">Tidak ada pengeluaran POS Buruan Sae.</p>
               ) : (
                 laporan.laba_rugi_pos.rincian_pengeluaran.map((k) => (
                   <div key={k.kategori} className="flex justify-between gap-2">
@@ -705,7 +714,7 @@ export default function HalamanKasLaporan() {
               )}
 
               <div className="pt-2 border-t border-slate-300 flex justify-between items-center">
-                <span className="font-extrabold text-[#0F4C36]">Surplus / Defisit POS Buruan Hade</span>
+                <span className="font-extrabold text-[#0F4C36]">Surplus / Defisit POS Buruan Sae</span>
                 <span className={`font-extrabold text-xs sm:text-base ${(laporan.laba_rugi_pos?.surplus_defisit || 0) >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                   {formatRupiah(laporan.laba_rugi_pos?.surplus_defisit || 0)}
                 </span>
@@ -952,6 +961,7 @@ export default function HalamanKasLaporan() {
                       <th className="border border-slate-300 px-2 py-2 text-center w-9">No</th>
                       <th className="border border-slate-300 px-2.5 py-2 text-left">Nama Item / Produk</th>
                       <th className="border border-slate-300 px-2.5 py-2 text-center whitespace-nowrap">Total Qty</th>
+                      <th className="border border-slate-300 px-2.5 py-2 text-center whitespace-nowrap">Total Berat</th>
                       <th className="border border-slate-300 px-2.5 py-2 text-center whitespace-nowrap">Transaksi</th>
                       <th className="border border-slate-300 px-2.5 py-2 text-right whitespace-nowrap">Total Nominal</th>
                     </tr>
@@ -962,6 +972,7 @@ export default function HalamanKasLaporan() {
                         <td className="border border-slate-300 px-2 py-2 text-center text-[#436152]">{idx + 1}</td>
                         <td className="border border-slate-300 px-2.5 py-2 font-bold text-[#0F4C36]">{item.nama_produk}</td>
                         <td className="border border-slate-300 px-2.5 py-2 text-center text-[#436152] whitespace-nowrap">{item.qty_label}</td>
+                        <td className="border border-slate-300 px-2.5 py-2 text-center font-semibold text-[#0F4C36] whitespace-nowrap">{item.berat_label}</td>
                         <td className="border border-slate-300 px-2.5 py-2 text-center text-[#436152]">{item.transaksi_count}x</td>
                         <td className="border border-slate-300 px-2.5 py-2 text-right font-extrabold text-[#0F4C36] whitespace-nowrap">
                           {formatRupiah(item.total_nominal)}
@@ -969,7 +980,7 @@ export default function HalamanKasLaporan() {
                       </tr>
                     ))}
                     <tr className="bg-slate-100 font-extrabold text-[#0F4C36]">
-                      <td colSpan={4} className="border border-slate-300 px-3 py-2 text-right uppercase">
+                      <td colSpan={5} className="border border-slate-300 px-3 py-2 text-right uppercase">
                         Total Pendapatan Panen
                       </td>
                       <td className="border border-slate-300 px-3 py-2 text-right whitespace-nowrap text-xs sm:text-sm">
@@ -977,7 +988,7 @@ export default function HalamanKasLaporan() {
                       </td>
                     </tr>
                     <tr className="bg-rose-50/70 font-bold text-rose-700">
-                      <td colSpan={4} className="border border-slate-300 px-3 py-2 text-right uppercase">
+                      <td colSpan={5} className="border border-slate-300 px-3 py-2 text-right uppercase">
                         Piutang Saat Ini (Belum Lunas)
                       </td>
                       <td className="border border-slate-300 px-3 py-2 text-right whitespace-nowrap text-xs sm:text-sm">
@@ -985,7 +996,7 @@ export default function HalamanKasLaporan() {
                       </td>
                     </tr>
                     <tr className="bg-emerald-50 font-extrabold text-emerald-800">
-                      <td colSpan={4} className="border border-slate-300 px-3 py-2 text-right uppercase">
+                      <td colSpan={5} className="border border-slate-300 px-3 py-2 text-right uppercase">
                         Saldo Saat Ini (Sudah Terbayar)
                       </td>
                       <td className="border border-slate-300 px-3 py-2 text-right whitespace-nowrap text-xs sm:text-sm">
@@ -1113,7 +1124,14 @@ export default function HalamanKasLaporan() {
                                 )}
                               </td>
                               <td className="border border-slate-300 px-2.5 py-1.5 text-center whitespace-nowrap text-[#436152]">
-                                {it.qty} {it.satuan}
+                                <span>{it.qty} {it.satuan}</span>
+                                {it.berat_kg !== null &&
+                                  it.berat_kg !== undefined &&
+                                  String(it.satuan || '').trim().toLowerCase() !== 'kg' && (
+                                    <span className="block text-[10px] font-bold text-[#0F4C36]">
+                                      ({it.berat_kg} kg)
+                                    </span>
+                                  )}
                               </td>
                               <td className="border border-slate-300 px-2.5 py-1.5 text-right font-semibold whitespace-nowrap text-[#151719]">
                                 {formatRupiah(it.subtotal)}

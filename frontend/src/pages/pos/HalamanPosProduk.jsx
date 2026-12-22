@@ -13,6 +13,7 @@ import {
   Apple,
   Fish,
   Cookie,
+  Drumstick,
   CheckCircle2,
   XCircle,
   ClipboardList,
@@ -24,13 +25,14 @@ import FilterDropdown from '../../components/FilterDropdown';
 import SmoothImage from '../../components/SmoothImage';
 import MobileScrollHint from '../../components/MobileScrollHint';
 
-const KATEGORI_LIST = ['Semua', 'Sayuran', 'Buah', 'Perikanan', 'Olahan'];
+const KATEGORI_LIST = ['Semua', 'Sayuran', 'Buah', 'Perikanan', 'Olahan', 'Ternak'];
 
 const KATEGORI_STYLE = {
   Sayuran: { badge: 'bg-emerald-100 text-emerald-800', iconBg: 'bg-emerald-600 text-white', Icon: Leaf },
   Buah: { badge: 'bg-orange-100 text-orange-800', iconBg: 'bg-orange-500 text-white', Icon: Apple },
   Perikanan: { badge: 'bg-sky-100 text-sky-800', iconBg: 'bg-sky-600 text-white', Icon: Fish },
   Olahan: { badge: 'bg-amber-100 text-amber-800', iconBg: 'bg-amber-600 text-white', Icon: Cookie },
+  Ternak: { badge: 'bg-rose-100 text-rose-800', iconBg: 'bg-rose-600 text-white', Icon: Drumstick },
 };
 
 const EMPTY_FORM = {
@@ -38,6 +40,7 @@ const EMPTY_FORM = {
   nama_produk: '',
   kategori: 'Sayuran',
   satuan: 'ikat',
+  berat_gram: '',
   harga_jual: '',
   stok: '0',
   gambar_url: '',
@@ -102,7 +105,8 @@ export default function HalamanPosProduk() {
       kode_produk: p.kode_produk || '',
       nama_produk: p.nama_produk || '',
       kategori: p.kategori || 'Sayuran',
-      satuan: p.satuan || 'ikat',
+      satuan: String(p.satuan || 'ikat').toLowerCase(),
+      berat_gram: p.berat_gram ? String(p.berat_gram) : '',
       harga_jual: String(p.harga_jual ?? ''),
       stok: String(p.stok ?? '0'),
       gambar_url: p.gambar_url || '',
@@ -118,6 +122,7 @@ export default function HalamanPosProduk() {
     try {
       const payload = {
         ...form,
+        berat_gram: form.berat_gram !== '' ? Number(form.berat_gram) : null,
         harga_jual: Number(form.harga_jual),
         stok: Number(form.stok),
         gambar_url: form.gambar_url ? form.gambar_url.trim() : null,
@@ -200,7 +205,7 @@ export default function HalamanPosProduk() {
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1">
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F4C36]">
-              Stok Produk Panen Buruan Hade
+              Stok Produk Panen Buruan Sae
             </h1>
             <p className="text-xs sm:text-sm font-medium text-[#0F4C36]/85 max-w-2xl">
               Kelola stok, harga jual, dan foto produk panen (mendukung satuan desimal seperti kg/ons). Produk aktif tampil di Portal Belanja Warga.
@@ -402,12 +407,20 @@ export default function HalamanPosProduk() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <span className="font-extrabold text-[#F06418]">{formatRupiah(p.harga_jual)}</span>
-                        <span className="text-xs text-[#577364]"> / {p.satuan}</span>
+                        <span className="text-xs text-[#577364]">
+                          {' '}/ {p.satuan}
+                          {Number(p.berat_gram) > 0 ? ` (${p.berat_gram} gr)` : ''}
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-extrabold ${stokBadge}`}>
                           {p.stok} {p.satuan}
                         </span>
+                        {Number(p.berat_gram) > 0 && (
+                          <p className="text-[10px] font-semibold text-[#577364] mt-0.5">
+                            ≈ {Math.round(((Number(p.stok || 0) * Number(p.berat_gram)) / 1000) * 100) / 100} kg
+                          </p>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-center">
                         <button
@@ -504,6 +517,7 @@ export default function HalamanPosProduk() {
                   <option value="Buah">Buah</option>
                   <option value="Perikanan">Perikanan</option>
                   <option value="Olahan">Olahan</option>
+                  <option value="Ternak">Ternak</option>
                 </select>
               </div>
             </div>
@@ -529,10 +543,12 @@ export default function HalamanPosProduk() {
                   className="w-full px-3 py-2 rounded-xl border border-[#D6DFC8] text-sm bg-white focus:outline-none focus:border-[#0F4C36]"
                 >
                   <option value="ikat">ikat</option>
+                  <option value="bungkus">bungkus</option>
                   <option value="kg">kg</option>
                   <option value="ons">ons</option>
                   <option value="ekor">ekor</option>
                   <option value="pack">pack</option>
+                  <option value="botol">botol</option>
                   <option value="pcs">pcs</option>
                 </select>
               </div>
@@ -559,6 +575,22 @@ export default function HalamanPosProduk() {
                   className="w-full px-3 py-2 rounded-xl border border-[#D6DFC8] text-sm focus:outline-none focus:border-[#0F4C36]"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#0F4C36] mb-1">
+                Berat per Satuan (gram){' '}
+                <span className="font-normal text-[#577364]">(Opsional — otomatis dikonversi ke kg di laporan)</span>
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={form.berat_gram}
+                onChange={(e) => setForm({ ...form, berat_gram: e.target.value })}
+                placeholder="Contoh: 400 (untuk 400 gr per bungkus)"
+                className="w-full px-3 py-2 rounded-xl border border-[#D6DFC8] text-sm focus:outline-none focus:border-[#0F4C36]"
+              />
             </div>
 
             <div>
