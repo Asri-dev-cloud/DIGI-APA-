@@ -310,6 +310,9 @@ export async function ensureSchemaCompat() {
       UPDATE dompet SET unit_usaha = 'BANK_SAMPAH' WHERE LOWER(nama_akun) LIKE '%sampah%' AND unit_usaha <> 'BANK_SAMPAH';
       UPDATE dompet SET is_default = TRUE WHERE LOWER(nama_akun) IN ('tunai mart', 'qris mart', 'tunai bank sampah', 'qris bank sampah');
       UPDATE transaksi_kas SET unit_usaha = 'BANK_SAMPAH' WHERE sumber_modul = 'BANK_SAMPAH' AND unit_usaha <> 'BANK_SAMPAH';
+      ALTER TABLE jenis_sampah DROP CONSTRAINT IF EXISTS bs_kategori_sampah_satuan_check;
+      ALTER TABLE jenis_sampah DROP CONSTRAINT IF EXISTS jenis_sampah_satuan_check;
+      ALTER TABLE jenis_sampah ADD CONSTRAINT jenis_sampah_satuan_check CHECK (satuan IN ('kg', 'liter', 'pcs'));
     `);
     await pgPool.query(`
       DO $$
