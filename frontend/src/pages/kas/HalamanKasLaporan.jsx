@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Download, FileSpreadsheet, FileText, ListOrdered, Printer, Recycle, Sprout } from 'lucide-react';
+import { BarChart3, Download, FileSpreadsheet, FileText, ListOrdered, Recycle, Sprout } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
-import FilterDropdown from '../../components/FilterDropdown';
 import KalenderInput from '../../components/KalenderInput';
+import LaporanRekapBankSampah from '../../components/LaporanRekapBankSampah';
 import MobileScrollHint from '../../components/MobileScrollHint';
 
 async function fetchLogoDataUrl() {
@@ -25,6 +25,16 @@ export default function HalamanKasLaporan() {
   const today = todayYmd();
   const [start, setStart] = useState(`${today.slice(0, 7)}-01`);
   const [end, setEnd] = useState(today);
+
+  const handleStartChange = (val) => {
+    setStart(val);
+    if (val && end && val > end) setEnd(val);
+  };
+
+  const handleEndChange = (val) => {
+    setEnd(val);
+    if (val && start && val < start) setStart(val);
+  };
   const [laporan, setLaporan] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -211,6 +221,7 @@ export default function HalamanKasLaporan() {
                 <div style="font-size:16pt;font-weight:bold;color:#0F4C36;">BUMI HADE RW 11 — SAKUBUMI</div>
                 <div style="font-size:9.5pt;color:#577364;">Buruan SAE • Bank Sampah • Rumah Maggot • Pengelolaan Kas Warga</div>
               </td>
+              <td style="width:76px;"></td>
             </tr>
           </table>
           <div class="kop-sub"></div>
@@ -403,6 +414,7 @@ export default function HalamanKasLaporan() {
                 <div style="font-size:16pt;font-weight:bold;color:#0F4C36;">BUMI HADE RW 11 — SAKUBUMI</div>
                 <div style="font-size:9.5pt;color:#577364;">Buruan SAE • Bank Sampah • Rumah Maggot • Pengelolaan Kas Warga</div>
               </td>
+              <td style="width:76px;"></td>
             </tr>
           </table>
           <div class="kop-sub"></div>
@@ -440,136 +452,32 @@ export default function HalamanKasLaporan() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Page Title & Desktop Download Button */}
-      <div className="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="font-display text-xl sm:text-3xl font-extrabold text-[#0F4C36] tracking-tight">
-            Laporan Keuangan Bumi Hade
-          </h1>
-          <p className="text-xs sm:text-sm text-[#436152]">
-            Pratinjau dokumen resmi HVS A4 siap cetak &amp; unduh ({activeSheet === 'panen' || activeSheet === 'panen_item' ? 'HVS / Word / Excel' : 'HVS / Word'}).
-          </p>
-        </div>
-        <div className="hidden sm:flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            disabled={loading || !laporan}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white border border-[#D6DFC8] hover:bg-[#FAF7E8] disabled:opacity-50 text-[#0F4C36] text-xs font-extrabold shadow-xs transition-colors"
-          >
-            <Printer className="w-4 h-4 text-[#0F4C36]" />
-            <span>Cetak HVS</span>
-          </button>
-          {activeSheet === 'panen' || activeSheet === 'panen_item' ? (
-            <>
-              <button
-                type="button"
-                onClick={handleDownloadWordPanen}
-                disabled={loading || !laporan}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#F06418] hover:bg-[#D9530D] disabled:opacity-50 text-white text-xs font-extrabold shadow-sm transition-colors"
-              >
-                <Download className="w-4 h-4" />
-                <span>Unduh Word HVS</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleDownloadExcel}
-                disabled={loading || !laporan || downloadingExcel}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#0F4C36] hover:bg-[#146346] disabled:opacity-50 text-white text-xs font-extrabold shadow-sm transition-colors"
-              >
-                <FileSpreadsheet className="w-4 h-4 text-[#A3D929]" />
-                <span>{downloadingExcel ? 'Menyiapkan Excel...' : 'Unduh Excel (.xlsx)'}</span>
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={handleDownloadWord}
-              disabled={loading || !laporan}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#F06418] hover:bg-[#D9530D] disabled:opacity-50 text-white text-xs font-extrabold shadow-sm transition-colors"
-            >
-              <Download className="w-4 h-4" />
-              Unduh Word (.doc)
-            </button>
-          )}
-        </div>
+      {/* Page Title */}
+      <div className="no-print">
+        <h1 className="font-display text-xl sm:text-3xl font-extrabold text-[#0F4C36] tracking-tight">
+          Laporan Keuangan Bumi Hade
+        </h1>
+        <p className="text-xs sm:text-sm text-[#436152]">
+          Pratinjau dokumen resmi HVS A4 siap cetak &amp; unduh (
+          {activeSheet === 'rekap_bs'
+            ? 'Excel / PDF'
+            : activeSheet === 'panen' || activeSheet === 'panen_item'
+            ? 'Word / Excel'
+            : 'Word'}
+          ).
+        </p>
       </div>
 
-      {/* Toolbar: Filter Periode + Mobile Download + Segmented HVS Switcher */}
-      <div className="no-print space-y-3 pb-3 border-b border-[#D6DFC8]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <FilterDropdown
-              label="Periode"
-              activeCount={1}
-            >
-              <div className="space-y-2.5">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-pink-700 mb-1">
-                    Dari Tanggal
-                  </label>
-                  <KalenderInput value={start} onChange={setStart} />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-pink-700 mb-1">
-                    Sampai Tanggal
-                  </label>
-                  <KalenderInput value={end} onChange={setEnd} />
-                </div>
-              </div>
-            </FilterDropdown>
-            <span className="hidden sm:inline text-xs font-semibold text-[#436152]">
-              <strong className="text-[#0F4C36]">{formatTanggal(start)}</strong> s/d{' '}
-              <strong className="text-[#0F4C36]">{formatTanggal(end)}</strong>
-            </span>
-          </div>
-
-          {/* Mobile Download Button (sebaris dengan Filter) */}
-          <div className="sm:hidden flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => window.print()}
-              disabled={loading || !laporan}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-white border border-[#D6DFC8] disabled:opacity-50 text-[#0F4C36] text-xs font-extrabold shadow-xs transition-colors"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>HVS</span>
-            </button>
-            {activeSheet === 'panen' || activeSheet === 'panen_item' ? (
-              <button
-                type="button"
-                onClick={handleDownloadExcel}
-                disabled={loading || !laporan || downloadingExcel}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0F4C36] hover:bg-[#146346] disabled:opacity-50 text-white text-xs font-extrabold shadow-xs transition-colors"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-[#A3D929]" />
-                <span>{downloadingExcel ? 'Proses...' : 'Excel'}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleDownloadWord}
-                disabled={loading || !laporan}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F06418] hover:bg-[#D9530D] disabled:opacity-50 text-white text-xs font-extrabold shadow-xs transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Unduh Word</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Mobile Period Info */}
-        <p className="sm:hidden text-[11px] font-semibold text-[#577364]">
-          Periode: <strong className="text-[#0F4C36]">{formatTanggal(start)}</strong> s/d{' '}
-          <strong className="text-[#0F4C36]">{formatTanggal(end)}</strong>
+      {/* Segmented 5-Tab HVS Switcher */}
+      <div className="no-print pb-3 border-b border-[#D6DFC8]">
+        <p className="sm:hidden text-[11px] font-semibold text-[#577364] mb-1.5">
+          ↔ Geser kanan/kiri untuk memilih jenis laporan
         </p>
-
-        {/* Segmented 4-Tab HVS Switcher */}
-        <div className="grid grid-cols-2 sm:inline-flex p-1 rounded-none bg-white border border-[#D6DFC8] shadow-2xs gap-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 sm:inline-flex sm:flex-wrap sm:p-1 sm:bg-white sm:border sm:border-[#D6DFC8] sm:shadow-2xs sm:gap-1">
           {[
             { id: 'pos', label: 'POS Buruan Sae', shortLabel: 'POS Sae', icon: FileText },
             { id: 'bank_sampah', label: 'Bank Sampah', shortLabel: 'Bank Sampah', icon: Recycle },
+            { id: 'rekap_bs', label: 'Rekap Sampah Per Item', shortLabel: 'Sampah Per Item', icon: BarChart3 },
             { id: 'panen_item', label: 'Rekap Panen Per Item', shortLabel: 'Panen Per Item', icon: ListOrdered },
             { id: 'panen', label: 'Rincian Panen Harian', shortLabel: 'Panen Harian', icon: Sprout },
           ].map((item) => {
@@ -580,14 +488,14 @@ export default function HalamanKasLaporan() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveSheet(item.id)}
-                className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-2 rounded-none text-[11px] sm:text-xs font-extrabold transition-all text-center ${
+                className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg sm:rounded-none text-xs font-extrabold whitespace-nowrap transition-all border sm:border-0 ${
                   active
-                    ? 'bg-[#0F4C36] text-white shadow-xs'
-                    : 'text-[#436152] hover:text-[#0F4C36] hover:bg-[#FAF7E8]'
+                    ? 'bg-[#0F4C36] text-white border-[#0F4C36] shadow-xs'
+                    : 'bg-white text-[#436152] border-[#D6DFC8] hover:text-[#0F4C36] hover:bg-[#FAF7E8]'
                 }`}
               >
                 <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#A3D929]' : ''}`} />
-                <span className="sm:hidden leading-tight">{item.shortLabel}</span>
+                <span className="sm:hidden">{item.shortLabel}</span>
                 <span className="hidden sm:inline">{item.label}</span>
               </button>
             );
@@ -595,7 +503,71 @@ export default function HalamanKasLaporan() {
         </div>
       </div>
 
-      {loading ? (
+      {/* Filter Dari Tanggal - Sampai Tanggal & Export (sama dengan Rekap Sampah Bulanan) */}
+      {activeSheet !== 'rekap_bs' && (
+        <div className="no-print bg-white border border-[#D6DFC8] p-3.5 sm:p-4 shadow-2xs">
+          <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-3">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-end gap-2.5 sm:gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#436152] mb-1">
+                  Dari Tanggal
+                </label>
+                <KalenderInput value={start} onChange={handleStartChange} />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#436152] mb-1">
+                  Sampai Tanggal
+                </label>
+                <KalenderInput value={end} onChange={handleEndChange} />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {activeSheet === 'panen' || activeSheet === 'panen_item' ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleDownloadWordPanen}
+                    disabled={loading || !laporan}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F06418] hover:bg-[#D9530D] disabled:opacity-50 text-white text-xs font-extrabold shadow-xs transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Unduh Word</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadExcel}
+                    disabled={loading || !laporan || downloadingExcel}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0F4C36] hover:bg-[#146346] disabled:opacity-50 text-white text-xs font-extrabold shadow-xs transition-colors"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-[#A3D929]" />
+                    <span>{downloadingExcel ? 'Menyiapkan...' : 'Export Excel'}</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleDownloadWord}
+                  disabled={loading || !laporan}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F06418] hover:bg-[#D9530D] disabled:opacity-50 text-white text-xs font-extrabold shadow-xs transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Unduh Word (.doc)</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeSheet === 'rekap_bs' ? (
+        <LaporanRekapBankSampah
+          startDate={start}
+          endDate={end}
+          onStartDateChange={handleStartChange}
+          onEndDateChange={handleEndChange}
+        />
+      ) : loading ? (
         <div className="max-w-[794px] mx-auto bg-white border border-[#D6DFC8] p-12 text-center text-sm text-[#577364] shadow-sm">
           Menyusun dokumen laporan A4...
         </div>
@@ -619,13 +591,13 @@ export default function HalamanKasLaporan() {
         <div className="hvs-sheet max-w-[794px] mx-auto bg-white border border-[#D6DFC8] shadow-[0_14px_42px_-10px_rgba(15,76,54,0.16)] px-3.5 sm:px-12 py-5 sm:py-12 space-y-4 sm:space-y-6 text-[#151719]">
           {/* Kop Laporan Resmi */}
           <div>
-            <div className="flex items-center gap-2.5 sm:gap-4 pb-2.5 sm:pb-3 border-b-[2px] sm:border-b-[3px] border-[#0F4C36]">
+            <div className="grid grid-cols-[44px_1fr_44px] sm:grid-cols-[80px_1fr_80px] items-center gap-2.5 sm:gap-4 pb-2.5 sm:pb-3 border-b-[2px] sm:border-b-[3px] border-[#0F4C36]">
               <img
                 src="/bh%201.png"
                 alt="Logo Bumi Hade"
                 className="w-11 h-11 sm:w-20 sm:h-20 object-contain shrink-0"
               />
-              <div className="flex-1 text-center min-w-0">
+              <div className="text-center min-w-0">
                 <p className="text-[8px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest text-[#436152]">
                   Kelompok Swadaya Masyarakat (KSM)
                 </p>
@@ -636,6 +608,7 @@ export default function HalamanKasLaporan() {
                   Buruan SAE • Bank Sampah • Rumah Maggot • Pengelolaan Kas Warga
                 </p>
               </div>
+              <div aria-hidden="true" />
             </div>
             <div className="border-b border-[#0F4C36] mt-0.5" />
           </div>
@@ -770,13 +743,13 @@ export default function HalamanKasLaporan() {
         <div className="hvs-sheet max-w-[794px] mx-auto bg-white border border-[#D6DFC8] shadow-[0_14px_42px_-10px_rgba(15,76,54,0.16)] px-3.5 sm:px-12 py-5 sm:py-12 space-y-4 sm:space-y-6 text-[#151719]">
           {/* Kop Laporan Resmi */}
           <div>
-            <div className="flex items-center gap-2.5 sm:gap-4 pb-2.5 sm:pb-3 border-b-[2px] sm:border-b-[3px] border-[#0F4C36]">
+            <div className="grid grid-cols-[44px_1fr_44px] sm:grid-cols-[80px_1fr_80px] items-center gap-2.5 sm:gap-4 pb-2.5 sm:pb-3 border-b-[2px] sm:border-b-[3px] border-[#0F4C36]">
               <img
                 src="/bh%201.png"
                 alt="Logo Bumi Hade"
                 className="w-11 h-11 sm:w-20 sm:h-20 object-contain shrink-0"
               />
-              <div className="flex-1 text-center min-w-0">
+              <div className="text-center min-w-0">
                 <p className="text-[8px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest text-[#436152]">
                   Kelompok Swadaya Masyarakat (KSM)
                 </p>
@@ -787,6 +760,7 @@ export default function HalamanKasLaporan() {
                   Buruan SAE • Bank Sampah • Rumah Maggot • Pengelolaan Kas Warga
                 </p>
               </div>
+              <div aria-hidden="true" />
             </div>
             <div className="border-b border-[#0F4C36] mt-0.5" />
           </div>
@@ -916,13 +890,13 @@ export default function HalamanKasLaporan() {
         <div className="hvs-sheet max-w-[794px] mx-auto bg-white border border-[#D6DFC8] shadow-[0_14px_42px_-10px_rgba(15,76,54,0.16)] px-3.5 sm:px-12 py-5 sm:py-12 space-y-4 sm:space-y-6 text-[#151719]">
           {/* Kop Laporan Resmi */}
           <div>
-            <div className="flex items-center gap-2.5 sm:gap-4 pb-2.5 sm:pb-3 border-b-[2px] sm:border-b-[3px] border-[#0F4C36]">
+            <div className="grid grid-cols-[44px_1fr_44px] sm:grid-cols-[80px_1fr_80px] items-center gap-2.5 sm:gap-4 pb-2.5 sm:pb-3 border-b-[2px] sm:border-b-[3px] border-[#0F4C36]">
               <img
                 src="/bh%201.png"
                 alt="Logo Bumi Hade"
                 className="w-11 h-11 sm:w-20 sm:h-20 object-contain shrink-0"
               />
-              <div className="flex-1 text-center min-w-0">
+              <div className="text-center min-w-0">
                 <p className="text-[8px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest text-[#436152]">
                   Kelompok Swadaya Masyarakat (KSM)
                 </p>
@@ -933,6 +907,7 @@ export default function HalamanKasLaporan() {
                   Buruan SAE • Bank Sampah • Rumah Maggot • Pengelolaan Kas Warga
                 </p>
               </div>
+              <div aria-hidden="true" />
             </div>
             <div className="border-b border-[#0F4C36] mt-0.5" />
           </div>
@@ -1033,13 +1008,13 @@ export default function HalamanKasLaporan() {
         <div className="hvs-sheet max-w-[794px] mx-auto bg-white border border-[#D6DFC8] shadow-[0_14px_42px_-10px_rgba(15,76,54,0.16)] px-3.5 sm:px-12 py-5 sm:py-12 space-y-4 sm:space-y-6 text-[#151719]">
           {/* Kop Laporan Resmi */}
           <div>
-            <div className="flex items-center gap-2.5 sm:gap-4 pb-2.5 sm:pb-3 border-b-[2px] sm:border-b-[3px] border-[#0F4C36]">
+            <div className="grid grid-cols-[44px_1fr_44px] sm:grid-cols-[80px_1fr_80px] items-center gap-2.5 sm:gap-4 pb-2.5 sm:pb-3 border-b-[2px] sm:border-b-[3px] border-[#0F4C36]">
               <img
                 src="/bh%201.png"
                 alt="Logo Bumi Hade"
                 className="w-11 h-11 sm:w-20 sm:h-20 object-contain shrink-0"
               />
-              <div className="flex-1 text-center min-w-0">
+              <div className="text-center min-w-0">
                 <p className="text-[8px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest text-[#436152]">
                   Kelompok Swadaya Masyarakat (KSM)
                 </p>
@@ -1050,6 +1025,7 @@ export default function HalamanKasLaporan() {
                   Buruan SAE • Bank Sampah • Rumah Maggot • Pengelolaan Kas Warga
                 </p>
               </div>
+              <div aria-hidden="true" />
             </div>
             <div className="border-b border-[#0F4C36] mt-0.5" />
           </div>

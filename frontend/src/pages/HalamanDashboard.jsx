@@ -25,6 +25,7 @@ import {
 } from 'recharts';
 import { api, formatRupiah, getApiErrorMessage } from '../lib/klienApi';
 import { useAuth } from '../context/KonteksAutentikasi';
+import { useAutoSync } from '../hooks/useAutoSync';
 import { getMenuGroups } from '../lib/menuNavigasi';
 import { getThemeByKey } from '../lib/temaGrup';
 import patternGinkgoHijau from '../assets/pattern-ginkgo-hijau.jpg';
@@ -73,7 +74,7 @@ const TAB_THEMES = {
     textMain: 'text-white',
     textSub: 'text-white/90',
     headline: 'Bank Sampah Bersinar RW 11',
-    subline: 'Catat setoran sampah warga, kelola tabungan, dan pantau penjualan pengepul.',
+    subline: 'Catat setoran sampah warga, kelola tabungan, dan pantau penjualan ke Bank Sampah Bersinar.',
   },
   master: {
     ...getThemeByKey('master'),
@@ -118,13 +119,23 @@ export default function HalamanDashboard() {
     setDashboardThemeKey?.(selectedGroup);
   }, [selectedGroup, setDashboardThemeKey]);
 
-  useEffect(() => {
+  const loadDashboard = ({ silent = false } = {}) => {
     api
       .get('/dashboard')
       .then((res) => setData(res.data?.data))
-      .catch((err) => toast.error(getApiErrorMessage(err, 'Gagal memuat dashboard.')))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (!silent) toast.error(getApiErrorMessage(err, 'Gagal memuat dashboard.'));
+      })
+      .finally(() => {
+        if (!silent) setLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    loadDashboard();
   }, []);
+
+  useAutoSync(() => loadDashboard({ silent: true }), 15000);
 
   const menuGroups = useMemo(
     () => getMenuGroups({ hasModule }),
@@ -327,10 +338,11 @@ export default function HalamanDashboard() {
                     navigate('/login');
                   }}
                   title="Keluar dari akun"
-                  className="hidden lg:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-black/25 hover:bg-rose-500/90 hover:text-white backdrop-blur-xs text-xs font-bold transition-colors"
+                  aria-label="Keluar dari akun"
+                  className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl bg-black/25 hover:bg-rose-500/90 hover:text-white backdrop-blur-xs text-xs font-bold transition-colors"
                 >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Keluar</span>
+                  <LogOut className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                  <span className="hidden sm:inline">Keluar</span>
                 </button>
               </div>
             </div>

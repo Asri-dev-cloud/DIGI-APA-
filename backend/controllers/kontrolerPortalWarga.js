@@ -96,21 +96,38 @@ export async function listProdukWarga(req, res) {
   }
 }
 
+function normPhoneTail(hp) {
+  const digits = String(hp || '').replace(/\D/g, '');
+  if (!digits) return '';
+  return digits.length > 9 ? digits.slice(-9) : digits;
+}
+
 export async function listPesananWarga(req, res) {
   try {
     const userId = Number(req.user.id);
     const wargaId = req.user?.warga_id ? Number(req.user.warga_id) : null;
     const data = await withRead(async (tx) => {
-      const [allOrders, details, kontaks] = await Promise.all([
+      const [allOrders, details, kontaks, warga] = await Promise.all([
         tx.getAll('pesanan', {}, { orderBy: 'id', orderDir: 'DESC' }),
         tx.getAll('pesanan_item'),
         wargaId ? tx.getAll('kontak', { warga_id: wargaId }) : Promise.resolve([]),
+        wargaId ? tx.getById('warga', wargaId) : Promise.resolve(null),
       ]);
 
       const wargaKontakIds = new Set(kontaks.map((k) => Number(k.id)));
-      const orders = allOrders.filter(
-        (o) => Number(o.user_id) === userId || (o.kontak_id && wargaKontakIds.has(Number(o.kontak_id)))
+      const phoneTails = new Set(
+        [normPhoneTail(req.user?.no_hp), normPhoneTail(warga?.no_hp)].filter(Boolean)
       );
+      const kodeWarga = String(warga?.kode_warga || '').trim().toUpperCase();
+
+      const orders = allOrders.filter((o) => {
+        if (Number(o.user_id) === userId) return true;
+        if (o.kontak_id && wargaKontakIds.has(Number(o.kontak_id))) return true;
+        const orderPhoneTail = normPhoneTail(o.no_hp_pemesan);
+        if (orderPhoneTail && phoneTails.has(orderPhoneTail)) return true;
+        if (kodeWarga && String(o.nama_pemesan || '').toUpperCase().includes(kodeWarga)) return true;
+        return false;
+      });
 
       const detailMap = new Map();
       for (const d of details) {

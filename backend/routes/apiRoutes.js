@@ -20,8 +20,11 @@ import {
   createTransaksi,
   deleteAkun,
   exportLaporanExcel,
+  exportRekapBankSampahExcel,
+  exportRekapBankSampahPdf,
   getDashboardSummary,
   getLaporanKeuangan,
+  getRekapBankSampahTahunan,
   listAkun,
   listHutangPiutang,
   listPesanan,
@@ -117,6 +120,9 @@ router.post('/kas/hutang-piutang/:id/bayar', requireModule('KAS'), bayarCicilanH
 
 router.get('/kas/laporan', requireModule('KAS'), getLaporanKeuangan);
 router.get('/kas/laporan/excel', requireModule('KAS'), exportLaporanExcel);
+router.get('/kas/laporan/bank-sampah-rekap', requireModule('KAS'), getRekapBankSampahTahunan);
+router.get('/kas/laporan/bank-sampah-rekap/excel', requireModule('KAS'), exportRekapBankSampahExcel);
+router.get('/kas/laporan/bank-sampah-rekap/pdf', requireModule('KAS'), exportRekapBankSampahPdf);
 
 // Produk Panen Buruan Sae
 router.get('/pos/produk', requireModule('POS', 'KAS'), listProduk);

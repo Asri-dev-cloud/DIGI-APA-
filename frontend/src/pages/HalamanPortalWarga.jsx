@@ -38,6 +38,7 @@ import { toast } from 'sonner';
 import { api, formatTanggal, getApiErrorMessage } from '../lib/klienApi';
 import { buildWhatsAppUrl, isMobileDevice } from '../lib/whatsapp';
 import { useAuth } from '../context/KonteksAutentikasi';
+import { useAutoSync } from '../hooks/useAutoSync';
 import FilterDropdown from '../components/FilterDropdown';
 import BarcodeStruk from '../components/BarcodeStruk';
 import SmoothImage from '../components/SmoothImage';
@@ -161,48 +162,61 @@ export default function HalamanPortalWarga() {
     setOpenStrukIds((prev) => ({ ...prev, [orderId]: !prev[orderId] }));
   };
 
-  const fetchTabungan = useCallback(async () => {
-    setLoadingTabungan(true);
-    setTabunganError('');
+  const fetchTabungan = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoadingTabungan(true);
+      setTabunganError('');
+    }
     try {
       const { data } = await api.get('/warga-portal/tabungan');
       setTabunganData(data?.data || null);
+      if (silent) setTabunganError('');
     } catch (err) {
-      setTabunganError(getApiErrorMessage(err, 'Gagal memuat data tabungan pribadi.'));
+      if (!silent) {
+        setTabunganError(getApiErrorMessage(err, 'Gagal memuat data tabungan pribadi.'));
+      }
     } finally {
-      setLoadingTabungan(false);
+      if (!silent) setLoadingTabungan(false);
     }
   }, []);
 
-  const fetchProduk = useCallback(async () => {
-    setLoadingProduk(true);
+  const fetchProduk = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoadingProduk(true);
     try {
       const { data } = await api.get('/warga-portal/produk');
       setProdukList(Array.isArray(data?.data) ? data.data : []);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Gagal memuat produk panen.'));
+      if (!silent) toast.error(getApiErrorMessage(err, 'Gagal memuat produk panen.'));
     } finally {
-      setLoadingProduk(false);
+      if (!silent) setLoadingProduk(false);
     }
   }, []);
 
-  const fetchPesanan = useCallback(async () => {
-    setLoadingPesanan(true);
+  const fetchPesanan = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoadingPesanan(true);
     try {
       const { data } = await api.get('/warga-portal/pesanan');
       setPesananList(Array.isArray(data?.data) ? data.data : []);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Gagal memuat riwayat pesanan.'));
+      if (!silent) toast.error(getApiErrorMessage(err, 'Gagal memuat riwayat pesanan.'));
     } finally {
-      setLoadingPesanan(false);
+      if (!silent) setLoadingPesanan(false);
     }
   }, []);
+
+  const syncPortalSilent = useCallback(() => {
+    fetchTabungan({ silent: true });
+    fetchProduk({ silent: true });
+    fetchPesanan({ silent: true });
+  }, [fetchTabungan, fetchProduk, fetchPesanan]);
 
   useEffect(() => {
     fetchTabungan();
     fetchProduk();
     fetchPesanan();
   }, [fetchTabungan, fetchProduk, fetchPesanan]);
+
+  useAutoSync(syncPortalSilent, 12000);
 
   const filteredProduk = useMemo(() => {
     const q = searchProduk.trim().toLowerCase();

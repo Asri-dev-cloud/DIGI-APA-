@@ -1,4 +1,25 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import ExcelJS from 'exceljs';
+import PDFDocument from 'pdfkit';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const LOGO_PATH = path.resolve(__dirname, '../../frontend/public/bh 1.png');
+
+function addExcelLogo(wb, ws) {
+  try {
+    if (!fs.existsSync(LOGO_PATH)) return;
+    const imageId = wb.addImage({ filename: LOGO_PATH, extension: 'png' });
+    ws.addImage(imageId, {
+      tl: { col: 0.15, row: 0.1 },
+      ext: { width: 54, height: 54 },
+    });
+  } catch {
+    // Abaikan jika logo gagal dimuat
+  }
+}
 import { withRead, withTransaction } from '../config/basisData.js';
 import {
   assertAkunUnitUsaha,
@@ -1006,9 +1027,29 @@ export async function bayarCicilanHutangPiutang(req, res) {
 // ============================================================================
 // 6. LAPORAN KEUANGAN & EXPORT EXCEL
 // ============================================================================
+function normalizeYmd(val) {
+  if (!val) return '';
+  if (val instanceof Date && !Number.isNaN(val.getTime())) {
+    const y = val.getFullYear();
+    const m = String(val.getMonth() + 1).padStart(2, '0');
+    const d = String(val.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  const str = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+  const parsed = new Date(str);
+  if (!Number.isNaN(parsed.getTime())) {
+    const y = parsed.getFullYear();
+    const m = String(parsed.getMonth() + 1).padStart(2, '0');
+    const d = String(parsed.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  return '';
+}
+
 async function buildLaporanData(rawStart, rawEnd) {
-  let start = String(rawStart || '').slice(0, 10) || `${currentPeriod()}-01`;
-  let end = String(rawEnd || '').slice(0, 10) || todayDate();
+  let start = normalizeYmd(rawStart) || `${currentPeriod()}-01`;
+  let end = normalizeYmd(rawEnd) || todayDate();
   if (start > end) {
     [start, end] = [end, start];
   }
@@ -1038,8 +1079,8 @@ async function buildLaporanData(rawStart, rawEnd) {
 
     const period = String(start).slice(0, 7);
     const txPeriode = transaksi.filter((t) => {
-      const d = String(t.tanggal || '').slice(0, 10);
-      return d >= start && d <= end;
+      const d = normalizeYmd(t.tanggal);
+      return Boolean(d) && d >= start && d <= end;
     });
 
     const buildArusKasByFilter = (predicate, unitFilter = null) =>
@@ -1052,7 +1093,8 @@ async function buildLaporanData(rawStart, rawEnd) {
 
           for (const t of transaksi) {
             if (!predicate(t)) continue;
-            const d = String(t.tanggal || '').slice(0, 10);
+            const d = normalizeYmd(t.tanggal);
+            if (!d) continue;
             const nom = toNum(t.nominal);
             const inPeriod = d >= start && d <= end;
             const afterEnd = d > end;
@@ -1132,16 +1174,16 @@ async function buildLaporanData(rawStart, rawEnd) {
     );
 
     const setoranPeriode = bsSetoran.filter((s) => {
-      const d = String(s.tanggal || '').slice(0, 10);
-      return d >= start && d <= end;
+      const d = normalizeYmd(s.tanggal);
+      return Boolean(d) && d >= start && d <= end;
     });
     const penarikanPeriode = bsPenarikan.filter((p) => {
-      const d = String(p.tanggal || '').slice(0, 10);
-      return d >= start && d <= end;
+      const d = normalizeYmd(p.tanggal);
+      return Boolean(d) && d >= start && d <= end;
     });
     const jualPengepulPeriode = bsJualPengepul.filter((j) => {
-      const d = String(j.tanggal || '').slice(0, 10);
-      return d >= start && d <= end;
+      const d = normalizeYmd(j.tanggal);
+      return Boolean(d) && d >= start && d <= end;
     });
 
     const rekapBankSampah = {
@@ -1159,8 +1201,8 @@ async function buildLaporanData(rawStart, rawEnd) {
 
     // Rekap Pesanan
     const pesananPeriode = pesanan.filter((p) => {
-      const d = String(p.tanggal_pesan || '').slice(0, 10);
-      return d >= start && d <= end && p.status_pesanan !== 'DIBATALKAN';
+      const d = normalizeYmd(p.tanggal_pesan);
+      return Boolean(d) && d >= start && d <= end && p.status_pesanan !== 'DIBATALKAN';
     });
     const rekapPesanan = {
       total_pesanan: pesananPeriode.length,
@@ -1324,7 +1366,8 @@ export async function exportLaporanExcel(req, res) {
       right: { style: 'thin', color: { argb: 'FFD6DFC8' } },
     };
 
-    // Kop Judul
+    // Kop Judul + Logo
+    addExcelLogo(wb, ws);
     ws.mergeCells('A1:I1');
     ws.getCell('A1').value = 'KELOMPOK SWADAYA MASYARAKAT (KSM) BUMI HADE RW 11 — SAKUBUMI';
     ws.getCell('A1').font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF0F4C36' } };
@@ -1398,7 +1441,7 @@ export async function exportLaporanExcel(req, res) {
               horizontal: colNumber === 4 || colNumber === 6 || colNumber === 9 ? 'center' : colNumber === 7 || colNumber === 8 ? 'right' : 'left',
             };
             if (colNumber === 6 && typeof it.berat_kg === 'number') {
-              cell.numFmt = '0.### "kg"';
+              cell.numFmt = Number.isInteger(it.berat_kg) ? '0 "kg"' : '0.### "kg"';
             }
             if (colNumber === 7 || colNumber === 8) {
               cell.numFmt = '"Rp "#,##0';
@@ -1489,6 +1532,7 @@ export async function exportLaporanExcel(req, res) {
     wsRekap.getRow(3).height = 18;
 
     wsRekap.addRow([]);
+    addExcelLogo(wb, wsRekap);
 
     const rekapHeaderRow = wsRekap.addRow([
       'No',
@@ -1562,7 +1606,7 @@ export async function exportLaporanExcel(req, res) {
           horizontal: colNumber === 1 || colNumber === 3 || colNumber === 4 || colNumber === 5 ? 'center' : colNumber === 6 ? 'right' : 'left',
         };
         if (colNumber === 4 && typeof beratVal === 'number') {
-          cell.numFmt = '0.### "kg"';
+          cell.numFmt = Number.isInteger(beratVal) ? '0 "kg"' : '0.### "kg"';
         }
         if (colNumber === 6) {
           cell.numFmt = '"Rp "#,##0';
@@ -1572,6 +1616,7 @@ export async function exportLaporanExcel(req, res) {
     });
 
     wsRekap.addRow([]);
+    addExcelLogo(wb, wsRekap);
     const addRekapSummaryRow = (label, value, bgArgb, textArgb) => {
       const r = wsRekap.addRow([label, '', '', '', '', value]);
       r.height = 22;
@@ -1595,5 +1640,659 @@ export async function exportLaporanExcel(req, res) {
     return res.end();
   } catch (err) {
     return handleControllerError(res, err, 'Gagal mengekspor laporan Excel.');
+  }
+}
+
+// ============================================================================
+// REKAPITULASI BANK SAMPAH BULANAN (MINGGUAN) PER KATEGORI SAMPAH
+// ============================================================================
+const NAMA_BULAN_ID = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+const MINGGU_BUCKETS = [
+  { minggu: 1, label: 'Minggu 1', rentang: 'Tgl 1–7', minDay: 1, maxDay: 7 },
+  { minggu: 2, label: 'Minggu 2', rentang: 'Tgl 8–14', minDay: 8, maxDay: 14 },
+  { minggu: 3, label: 'Minggu 3', rentang: 'Tgl 15–21', minDay: 15, maxDay: 21 },
+  { minggu: 4, label: 'Minggu 4', rentang: 'Tgl 22–28', minDay: 22, maxDay: 28 },
+  { minggu: 5, label: 'Minggu 5', rentang: 'Tgl 29–31', minDay: 29, maxDay: 31 },
+];
+
+const KATEGORI_SAMPAH_DEFAULT = ['Plastik', 'Kertas', 'Logam', 'Kaca', 'Lain-lain'];
+
+function roundKg(val) {
+  return Math.round(toNum(val) * 1000) / 1000;
+}
+
+async function buildRekapBankSampahTahunanData(tahunInput, startInput = '', endInput = '') {
+  const currentYear = new Date().getFullYear();
+  const parsedYear = parseInt(tahunInput || String(startInput || '').slice(0, 4), 10);
+  const tahun = Number.isFinite(parsedYear) && parsedYear >= 2000 && parsedYear <= 2100 ? parsedYear : currentYear;
+  const tahunStr = String(tahun);
+  let start = normalizeYmd(startInput) || `${tahunStr}-01-01`;
+  let end = normalizeYmd(endInput) || `${tahunStr}-12-31`;
+  if (start > end) {
+    [start, end] = [end, start];
+  }
+
+  return withRead(async (tx) => {
+    const [setoranList, setoranItems, jenisSampah] = await Promise.all([
+      tx.getAll('setoran_sampah', {}, { orderBy: 'tanggal', orderDir: 'ASC' }),
+      tx.getAll('setoran_item'),
+      tx.getAll('jenis_sampah', {}, { orderBy: 'id', orderDir: 'ASC' }),
+    ]);
+
+    // Kumpulkan tahun yang tersedia dari data + 2025, 2026, tahun saat ini
+    const yearSet = new Set([2025, 2026, currentYear, tahun]);
+    for (const s of setoranList) {
+      const y = parseInt(String(s.tanggal || '').slice(0, 4), 10);
+      if (Number.isFinite(y) && y >= 2000 && y <= 2100) yearSet.add(y);
+    }
+    const availableYears = Array.from(yearSet).sort((a, b) => b - a);
+
+    // Kumpulkan daftar kategori_utama & master item (33+ jenis sampah)
+    const kategoriSet = new Set(KATEGORI_SAMPAH_DEFAULT);
+    const jenisById = new Map();
+    const jenisByKode = new Map();
+    const itemStatsMap = new Map();
+
+    const makeEmptyItemEntry = (meta) => ({
+      key: meta.key,
+      kategori_id: meta.kategori_id ?? null,
+      kode: meta.kode || '-',
+      nama_item: meta.nama_item || 'Item Lainnya',
+      kategori_utama: meta.kategori_utama || 'Lain-lain',
+      satuan: meta.satuan || 'kg',
+      harga_warga: toNum(meta.harga_warga),
+      harga_pengepul: toNum(meta.harga_pengepul),
+      bulanan: Array(12).fill(0),
+      nominal_bulanan: Array(12).fill(0),
+      mingguan_per_bulan: Object.fromEntries(
+        Array.from({ length: 12 }, (_, idx) => [idx + 1, Array(5).fill(0)])
+      ),
+      nominal_mingguan_per_bulan: Object.fromEntries(
+        Array.from({ length: 12 }, (_, idx) => [idx + 1, Array(5).fill(0)])
+      ),
+      total_berat: 0,
+      total_nominal: 0,
+      jumlah_transaksi: 0,
+    });
+
+    for (const j of jenisSampah) {
+      const kat = String(j.kategori_utama || 'Lain-lain').trim() || 'Lain-lain';
+      kategoriSet.add(kat);
+      jenisById.set(Number(j.id), j);
+      if (j.kode) jenisByKode.set(String(j.kode).trim().toUpperCase(), j);
+
+      const key = `id:${j.id}`;
+      itemStatsMap.set(
+        key,
+        makeEmptyItemEntry({
+          key,
+          kategori_id: j.id,
+          kode: j.kode,
+          nama_item: j.nama_item,
+          kategori_utama: kat,
+          satuan: j.satuan || 'kg',
+          harga_warga: j.harga_warga,
+          harga_pengepul: j.harga_pengepul,
+        })
+      );
+    }
+    const kategoriList = Array.from(kategoriSet);
+
+    const makeEmptyKatMap = () => {
+      const obj = {};
+      for (const k of kategoriList) obj[k] = 0;
+      return obj;
+    };
+
+    // Siapkan 12 bulan (Januari - Desember) beserta 5 slot minggu per bulan
+    const bulanRows = NAMA_BULAN_ID.map((nama_bulan, idx) => ({
+      bulan: idx + 1,
+      nama_bulan,
+      per_kategori: makeEmptyKatMap(),
+      total_berat: 0,
+      total_nominal: 0,
+      jumlah_transaksi: 0,
+      mingguan: MINGGU_BUCKETS.map((mb) => ({
+        minggu: mb.minggu,
+        label: mb.label,
+        rentang: mb.rentang,
+        per_kategori: makeEmptyKatMap(),
+        total_berat: 0,
+        total_nominal: 0,
+        jumlah_transaksi: 0,
+      })),
+    }));
+
+    const itemBySetoran = new Map();
+    for (const it of setoranItems) {
+      const sid = Number(it.setoran_id);
+      if (!itemBySetoran.has(sid)) itemBySetoran.set(sid, []);
+      itemBySetoran.get(sid).push(it);
+    }
+
+    const totalPerKategori = makeEmptyKatMap();
+    let totalBeratTahunan = 0;
+    let totalNominalTahunan = 0;
+    let totalTransaksiTahunan = 0;
+
+    for (const s of setoranList) {
+      const tgl = normalizeYmd(s.tanggal);
+      if (!tgl || tgl < start || tgl > end) continue;
+
+      const monthIdx = parseInt(tgl.slice(5, 7), 10) - 1;
+      const dayOfMonth = parseInt(tgl.slice(8, 10), 10);
+      if (monthIdx < 0 || monthIdx > 11 || !Number.isFinite(dayOfMonth)) continue;
+
+      const weekIdx = Math.min(4, Math.max(0, Math.floor((dayOfMonth - 1) / 7)));
+      const bRow = bulanRows[monthIdx];
+      const wRow = bRow.mingguan[weekIdx];
+
+      bRow.jumlah_transaksi += 1;
+      wRow.jumlah_transaksi += 1;
+      totalTransaksiTahunan += 1;
+
+      const items = itemBySetoran.get(Number(s.id)) || [];
+      if (items.length === 0) {
+        const berat = toNum(s.total_berat);
+        const nominal = toNum(s.total_nominal_warga);
+        if (berat > 0 || nominal > 0) {
+          const fallbackKat = kategoriList.includes('Lain-lain') ? 'Lain-lain' : kategoriList[0];
+          bRow.per_kategori[fallbackKat] = roundKg(bRow.per_kategori[fallbackKat] + berat);
+          wRow.per_kategori[fallbackKat] = roundKg(wRow.per_kategori[fallbackKat] + berat);
+          totalPerKategori[fallbackKat] = roundKg(totalPerKategori[fallbackKat] + berat);
+          bRow.total_berat = roundKg(bRow.total_berat + berat);
+          wRow.total_berat = roundKg(wRow.total_berat + berat);
+          totalBeratTahunan = roundKg(totalBeratTahunan + berat);
+          bRow.total_nominal += nominal;
+          wRow.total_nominal += nominal;
+          totalNominalTahunan += nominal;
+
+          const legacyKey = 'snap:SETORAN-UMUM';
+          if (!itemStatsMap.has(legacyKey)) {
+            itemStatsMap.set(
+              legacyKey,
+              makeEmptyItemEntry({
+                key: legacyKey,
+                kategori_id: null,
+                kode: 'UMUM',
+                nama_item: 'Setoran Sampah (Tanpa Rincian Item)',
+                kategori_utama: fallbackKat,
+                satuan: 'kg',
+                harga_warga: berat > 0 ? Math.round(nominal / berat) : 0,
+                harga_pengepul: 0,
+              })
+            );
+          }
+          const legacyEntry = itemStatsMap.get(legacyKey);
+          legacyEntry.bulanan[monthIdx] = roundKg(legacyEntry.bulanan[monthIdx] + berat);
+          legacyEntry.nominal_bulanan[monthIdx] += nominal;
+          legacyEntry.total_berat = roundKg(legacyEntry.total_berat + berat);
+          legacyEntry.total_nominal += nominal;
+          legacyEntry.jumlah_transaksi += 1;
+        }
+        continue;
+      }
+
+      for (const it of items) {
+        const berat = toNum(it.berat_qty);
+        const nominal = toNum(it.subtotal_warga);
+        if (berat <= 0 && nominal <= 0) continue;
+
+        const masterJenis =
+          jenisById.get(Number(it.kategori_id)) ||
+          jenisByKode.get(String(it.kode_snapshot || '').trim().toUpperCase()) ||
+          null;
+
+        const kat = masterJenis
+          ? String(masterJenis.kategori_utama || 'Lain-lain').trim() || 'Lain-lain'
+          : 'Lain-lain';
+
+        if (!(kat in bRow.per_kategori)) {
+          bRow.per_kategori[kat] = 0;
+          wRow.per_kategori[kat] = 0;
+          totalPerKategori[kat] = 0;
+        }
+
+        bRow.per_kategori[kat] = roundKg(bRow.per_kategori[kat] + berat);
+        wRow.per_kategori[kat] = roundKg(wRow.per_kategori[kat] + berat);
+        totalPerKategori[kat] = roundKg(totalPerKategori[kat] + berat);
+
+        bRow.total_berat = roundKg(bRow.total_berat + berat);
+        wRow.total_berat = roundKg(wRow.total_berat + berat);
+        totalBeratTahunan = roundKg(totalBeratTahunan + berat);
+
+        bRow.total_nominal += nominal;
+        wRow.total_nominal += nominal;
+        totalNominalTahunan += nominal;
+
+        // Agregasi per item (33+ jenis sampah)
+        const itemKey = masterJenis
+          ? `id:${masterJenis.id}`
+          : `snap:${String(it.kode_snapshot || it.nama_item_snapshot || 'LAIN').toUpperCase()}`;
+
+        if (!itemStatsMap.has(itemKey)) {
+          itemStatsMap.set(
+            itemKey,
+            makeEmptyItemEntry({
+              key: itemKey,
+              kategori_id: it.kategori_id || null,
+              kode: it.kode_snapshot || '-',
+              nama_item: it.nama_item_snapshot || 'Item Sampah',
+              kategori_utama: kat,
+              satuan: it.satuan_snapshot || 'kg',
+              harga_warga: it.harga_warga_snapshot,
+              harga_pengepul: it.harga_pengepul_snapshot,
+            })
+          );
+        }
+
+        const itemEntry = itemStatsMap.get(itemKey);
+        itemEntry.bulanan[monthIdx] = roundKg(itemEntry.bulanan[monthIdx] + berat);
+        itemEntry.nominal_bulanan[monthIdx] += nominal;
+        itemEntry.mingguan_per_bulan[monthIdx + 1][weekIdx] = roundKg(
+          itemEntry.mingguan_per_bulan[monthIdx + 1][weekIdx] + berat
+        );
+        itemEntry.nominal_mingguan_per_bulan[monthIdx + 1][weekIdx] += nominal;
+        itemEntry.total_berat = roundKg(itemEntry.total_berat + berat);
+        itemEntry.total_nominal += nominal;
+        itemEntry.jumlah_transaksi += 1;
+      }
+    }
+
+    const katOrder = new Map(kategoriList.map((k, idx) => [k, idx]));
+    const itemsList = Array.from(itemStatsMap.values()).sort((a, b) => {
+      const ka = katOrder.get(a.kategori_utama) ?? 99;
+      const kb = katOrder.get(b.kategori_utama) ?? 99;
+      if (ka !== kb) return ka - kb;
+      return String(a.nama_item).localeCompare(String(b.nama_item), 'id');
+    });
+
+    return {
+      tahun,
+      periode: { start, end },
+      available_years: availableYears,
+      kategori_list: kategoriList,
+      bulanan: bulanRows,
+      items: itemsList,
+      total_tahunan: {
+        per_kategori: totalPerKategori,
+        total_berat: totalBeratTahunan,
+        total_nominal: totalNominalTahunan,
+        jumlah_transaksi: totalTransaksiTahunan,
+      },
+    };
+  });
+}
+
+export async function getRekapBankSampahTahunan(req, res) {
+  try {
+    const data = await buildRekapBankSampahTahunanData(req.query.tahun, req.query.start, req.query.end);
+    return res.json({ success: true, data });
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal memuat rekapitulasi Bank Sampah.');
+  }
+}
+
+export async function exportRekapBankSampahExcel(req, res) {
+  try {
+    const data = await buildRekapBankSampahTahunanData(req.query.tahun, req.query.start, req.query.end);
+    const { periode, items = [], total_tahunan: totalTahunan } = data;
+    const activeItems = items.filter((it) => it.total_berat > 0 || it.total_nominal > 0);
+
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'Sistem Manajemen Bumi Hade';
+
+    const thinBorder = {
+      top: { style: 'thin', color: { argb: 'FFD6DFC8' } },
+      left: { style: 'thin', color: { argb: 'FFD6DFC8' } },
+      bottom: { style: 'thin', color: { argb: 'FFD6DFC8' } },
+      right: { style: 'thin', color: { argb: 'FFD6DFC8' } },
+    };
+
+    // Hanya 1 Sheet: Rekap Sampah Per Item
+    const ws = wb.addWorksheet('Rekap Sampah Per Item', {
+      views: [{ state: 'frozen', ySplit: 5 }],
+    });
+
+    ws.columns = [
+      { key: 'no', width: 6 },
+      { key: 'kode', width: 14 },
+      { key: 'kategori', width: 14 },
+      { key: 'nama_item', width: 32 },
+      { key: 'harga', width: 16 },
+      { key: 'setoran', width: 12 },
+      { key: 'total_kg', width: 16 },
+      { key: 'total_rp', width: 18 },
+    ];
+
+    addExcelLogo(wb, ws);
+    ws.mergeCells('A1:H1');
+    ws.getCell('A1').value = 'KELOMPOK SWADAYA MASYARAKAT (KSM) BUMI HADE RW 11 — SAKUBUMI';
+    ws.getCell('A1').font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF0F4C36' } };
+    ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getRow(1).height = 24;
+
+    ws.mergeCells('A2:H2');
+    ws.getCell('A2').value = 'LAPORAN REKAPITULASI BANK SAMPAH PER ITEM';
+    ws.getCell('A2').font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF0F4C36' } };
+    ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getRow(2).height = 20;
+
+    ws.mergeCells('A3:H3');
+    ws.getCell('A3').value = `Periode: ${periode.start} s/d ${periode.end}`;
+    ws.getCell('A3').font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF436152' } };
+    ws.getCell('A3').alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getRow(3).height = 18;
+
+    ws.addRow([]);
+
+    const headerRow = ws.addRow([
+      'No',
+      'Kode',
+      'Kategori',
+      'Nama Item Sampah',
+      'Harga/Item',
+      'Setoran',
+      'Total Berat / Qty',
+      'Total Nilai (Rp)',
+    ]);
+    headerRow.height = 24;
+    headerRow.eachCell((cell, colNumber) => {
+      cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F4C36' } };
+      cell.border = thinBorder;
+      cell.alignment = {
+        vertical: 'middle',
+        horizontal:
+          colNumber === 1 || colNumber === 3 || colNumber === 6
+            ? 'center'
+            : colNumber === 2 || colNumber === 4
+            ? 'left'
+            : 'right',
+      };
+    });
+
+    activeItems.forEach((it, idx) => {
+      const row = ws.addRow([
+        idx + 1,
+        it.kode,
+        it.kategori_utama,
+        `${it.nama_item} (${it.satuan})`,
+        it.harga_warga || 0,
+        it.jumlah_transaksi || 0,
+        it.total_berat || 0,
+        it.total_nominal || 0,
+      ]);
+      row.height = 20;
+      const zebra = idx % 2 === 1 ? 'FFFAF7E8' : 'FFFFFFFF';
+      row.eachCell((cell, colNumber) => {
+        cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF151719' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: zebra } };
+        cell.border = thinBorder;
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal:
+            colNumber === 1 || colNumber === 3 || colNumber === 6
+              ? 'center'
+              : colNumber === 2 || colNumber === 4
+              ? 'left'
+              : 'right',
+        };
+        if (colNumber === 5 || colNumber === 8) {
+          cell.numFmt = '"Rp "#,##0';
+        } else if (colNumber === 6) {
+          cell.numFmt = '0"x"';
+        } else if (colNumber === 7) {
+          const sat = String(it.satuan || 'kg').replace(/"/g, '');
+          cell.numFmt = Number.isInteger(Number(cell.value)) ? `#,##0 "${sat}"` : `#,##0.### "${sat}"`;
+        }
+        if (colNumber === 7 || colNumber === 8) {
+          cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F4C36' } };
+        }
+      });
+    });
+
+    const unitMap = new Map();
+    for (const it of activeItems) {
+      const sat = it.satuan || 'kg';
+      unitMap.set(sat, (unitMap.get(sat) || 0) + toNum(it.total_berat));
+    }
+    const totalSatuanExcel =
+      unitMap.size <= 1
+        ? totalTahunan.total_berat || 0
+        : Array.from(unitMap.entries())
+            .map(([sat, val]) => `${roundKg(val).toLocaleString('id-ID')} ${sat}`)
+            .join(' + ');
+    const singleUnitExcel = unitMap.size === 1 ? Array.from(unitMap.keys())[0] : 'kg';
+
+    const totalRow = ws.addRow([
+      'TOTAL PERIODE TERPILIH',
+      '',
+      '',
+      '',
+      '',
+      '',
+      totalSatuanExcel,
+      totalTahunan.total_nominal || 0,
+    ]);
+    totalRow.height = 22;
+    ws.mergeCells(`A${totalRow.number}:F${totalRow.number}`);
+    totalRow.eachCell((cell, colNumber) => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEBF5D6' } };
+      cell.border = thinBorder;
+      cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F4C36' } };
+      cell.alignment = {
+        vertical: 'middle',
+        horizontal: 'right',
+      };
+      if (colNumber === 7 && typeof totalSatuanExcel === 'number') {
+        cell.numFmt = Number.isInteger(totalSatuanExcel) ? `#,##0 "${singleUnitExcel}"` : `#,##0.### "${singleUnitExcel}"`;
+      }
+      else if (colNumber === 8) cell.numFmt = '"Rp "#,##0';
+    });
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="Rekap-Bank-Sampah-${periode.start}-sd-${periode.end}.xlsx"`);
+    await wb.xlsx.write(res);
+    return res.end();
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal mengekspor rekap Bank Sampah ke Excel.');
+  }
+}
+
+export async function exportRekapBankSampahPdf(req, res) {
+  try {
+    const data = await buildRekapBankSampahTahunanData(req.query.tahun, req.query.start, req.query.end);
+    const { periode, items = [], total_tahunan: totalTahunan } = data;
+    const activeItems = items.filter((it) => it.total_berat > 0 || it.total_nominal > 0);
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="Rekap-Bank-Sampah-${periode.start}-sd-${periode.end}.pdf"`);
+
+    const doc = new PDFDocument({ size: 'A4', layout: 'portrait', margin: 36 });
+    doc.pipe(res);
+
+    const pageWidth = doc.page.width - 72; // 595.28 - 72 = 523.28
+    const startX = 36;
+    const fmtKg = (n) => {
+      const val = Number(n || 0);
+      return val.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+    };
+    const fmtRp = (n) => `Rp ${Number(n || 0).toLocaleString('id-ID')}`;
+
+    const drawKop = () => {
+      try {
+        if (fs.existsSync(LOGO_PATH)) {
+          doc.image(LOGO_PATH, startX, 24, { width: 46, height: 46 });
+        }
+      } catch {
+        // Abaikan jika logo gagal dimuat
+      }
+      doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#436152').text('KELOMPOK SWADAYA MASYARAKAT (KSM)', startX, 28, {
+        width: pageWidth,
+        align: 'center',
+      });
+      doc.font('Helvetica-Bold').fontSize(14).fillColor('#0F4C36').text('BUMI HADE RW 11 — SAKUBUMI', {
+        width: pageWidth,
+        align: 'center',
+      });
+      doc.font('Helvetica').fontSize(8.5).fillColor('#577364').text('Buruan SAE • Bank Sampah • Rumah Maggot • Pengelolaan Kas Warga', {
+        width: pageWidth,
+        align: 'center',
+      });
+      doc.moveTo(startX, 74).lineTo(startX + pageWidth, 74).lineWidth(2).strokeColor('#0F4C36').stroke();
+      doc.moveTo(startX, 77).lineTo(startX + pageWidth, 77).lineWidth(0.75).strokeColor('#0F4C36').stroke();
+    };
+
+    const drawTableRow = (y, values, columnDefs, options = {}) => {
+      const { bg = '#FFFFFF', textColor = '#151719', bold = false, height = 20, fontSize = 8 } = options;
+      let x = startX;
+      doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(fontSize);
+      columnDefs.forEach((col, i) => {
+        doc.rect(x, y, col.width, height).fillAndStroke(bg, '#CBD5E1');
+        doc.fillColor(textColor).text(String(values[i] ?? ''), x + 4, y + Math.max(4, (height - fontSize) / 2 - 1), {
+          width: col.width - 8,
+          align: col.align,
+          lineBreak: false,
+          ellipsis: true,
+        });
+        x += col.width;
+      });
+    };
+
+    drawKop();
+    doc.font('Helvetica-Bold').fontSize(11).fillColor('#0F4C36').text(
+      'LAPORAN REKAPITULASI BANK SAMPAH PER ITEM',
+      startX,
+      88,
+      { width: pageWidth, align: 'center' }
+    );
+    doc.font('Helvetica').fontSize(9).fillColor('#436152').text(
+      `Periode: ${periode.start} s/d ${periode.end}`,
+      { width: pageWidth, align: 'center' }
+    );
+
+    const cols = [
+      { label: 'No', width: 24, align: 'center' },
+      { label: 'Kode', width: 58, align: 'left' },
+      { label: 'Kategori', width: 54, align: 'center' },
+      { label: 'Nama Item Sampah', width: 145, align: 'left' },
+      { label: 'Harga/Item', width: 64, align: 'right' },
+      { label: 'Setoran', width: 42, align: 'center' },
+      { label: 'Berat / Qty', width: 62, align: 'right' },
+      { label: 'Total (Rp)', width: 74, align: 'right' },
+    ];
+    const sumW = cols.reduce((s, c) => s + c.width, 0);
+    cols[3].width += Math.floor(pageWidth - sumW);
+
+    let y = 122;
+    const drawHeader = (topY) => {
+      drawTableRow(
+        topY,
+        cols.map((c) => c.label),
+        cols,
+        { bg: '#0F4C36', textColor: '#FFFFFF', bold: true, height: 22, fontSize: 8 }
+      );
+      return topY + 22;
+    };
+    y = drawHeader(y);
+
+    if (activeItems.length === 0) {
+      drawTableRow(
+        y,
+        ['', '', '', 'Belum ada setoran sampah pada periode ini.', '', '', '', ''],
+        cols,
+        { bg: '#FFFFFF', textColor: '#64748B', height: 24, fontSize: 8 }
+      );
+      y += 24;
+    } else {
+      activeItems.forEach((it, idx) => {
+        if (y > doc.page.height - 90) {
+          doc.addPage({ size: 'A4', layout: 'portrait', margin: 36 });
+          y = drawHeader(36);
+        }
+        drawTableRow(
+          y,
+          [
+            idx + 1,
+            it.kode,
+            it.kategori_utama,
+            it.nama_item,
+            fmtRp(it.harga_warga),
+            `${it.jumlah_transaksi}x`,
+            `${fmtKg(it.total_berat)} ${it.satuan || 'kg'}`,
+            fmtRp(it.total_nominal),
+          ],
+          cols,
+          { bg: idx % 2 === 1 ? '#FAF7E8' : '#FFFFFF', textColor: '#151719', height: 19, fontSize: 7.5 }
+        );
+        y += 19;
+      });
+    }
+
+    const pdfUnitMap = new Map();
+    for (const it of activeItems) {
+      const sat = it.satuan || 'kg';
+      pdfUnitMap.set(sat, (pdfUnitMap.get(sat) || 0) + toNum(it.total_berat));
+    }
+    const pdfTotalLabel =
+      pdfUnitMap.size === 0
+        ? `${fmtKg(totalTahunan.total_berat)} kg`
+        : Array.from(pdfUnitMap.entries())
+            .map(([sat, val]) => `${fmtKg(val)} ${sat}`)
+            .join(' + ');
+
+    drawTableRow(
+      y,
+      [
+        '',
+        '',
+        '',
+        'TOTAL PERIODE TERPILIH',
+        '',
+        '',
+        pdfTotalLabel,
+        fmtRp(totalTahunan.total_nominal),
+      ],
+      cols,
+      { bg: '#EBF5D6', textColor: '#0F4C36', bold: true, height: 22, fontSize: 8 }
+    );
+    y += 36;
+
+    if (y > doc.page.height - 100) {
+      doc.addPage({ size: 'A4', layout: 'portrait', margin: 36 });
+      y = 36;
+    }
+    const tglCetak = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+    doc.font('Helvetica').fontSize(9).fillColor('#151719').text(`Bandung, ${tglCetak}`, startX + pageWidth - 200, y, {
+      width: 200,
+      align: 'center',
+    });
+    doc.font('Helvetica-Bold').fontSize(9).fillColor('#0F4C36').text('Pengurus Bank Sampah Bumi Hade RW 11', startX + pageWidth - 200, y + 14, {
+      width: 200,
+      align: 'center',
+    });
+    doc.font('Helvetica').fontSize(9).fillColor('#151719').text('( ________________________ )', startX + pageWidth - 200, y + 52, {
+      width: 200,
+      align: 'center',
+    });
+
+    doc.end();
+  } catch (err) {
+    return handleControllerError(res, err, 'Gagal mengekspor rekap Bank Sampah ke PDF.');
   }
 }

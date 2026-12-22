@@ -9,6 +9,7 @@ import {
   Scale,
   ShoppingCart,
   Tags,
+  Truck,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -102,6 +103,13 @@ export function getMenuGroups({ hasModule }) {
           label: 'Saldo Tabungan',
           shortLabel: 'Tabungan',
           icon: Banknote,
+          tone: 'bg-[#EBF5D6] text-[#0F4C36] border-[#D6DFC8]',
+        },
+        {
+          to: '/bank-sampah/jual-pengepul',
+          label: 'Jual ke Bank Sampah Bersinar',
+          shortLabel: 'Jual Pengepul',
+          icon: Truck,
           tone: 'bg-[#EBF5D6] text-[#0F4C36] border-[#D6DFC8]',
         },
         {

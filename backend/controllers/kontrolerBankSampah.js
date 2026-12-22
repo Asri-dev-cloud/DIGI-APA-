@@ -55,8 +55,8 @@ export async function createKategoriSampah(req, res) {
     if (!KATEGORI_UTAMA.includes(kategori_utama)) {
       throw new HttpError(400, 'Kategori utama sampah tidak valid.');
     }
-    if (!['kg', 'liter'].includes(satuan)) {
-      throw new HttpError(400, 'Satuan harus kg atau liter.');
+    if (!['kg', 'liter', 'pcs'].includes(satuan)) {
+      throw new HttpError(400, 'Satuan harus kg, liter, atau pcs.');
     }
 
     const cleanKode = String(kode).trim().toUpperCase();
@@ -99,7 +99,7 @@ export async function updateKategoriSampah(req, res) {
       return tx.updateById('jenis_sampah', id, {
         nama_item: nama_item !== undefined ? String(nama_item).trim() : target.nama_item,
         kategori_utama: kategori_utama && KATEGORI_UTAMA.includes(kategori_utama) ? kategori_utama : target.kategori_utama,
-        satuan: satuan && ['kg', 'liter'].includes(satuan) ? satuan : target.satuan,
+        satuan: satuan && ['kg', 'liter', 'pcs'].includes(satuan) ? satuan : target.satuan,
         harga_warga: isB3 ? 0 : (harga_warga !== undefined ? Math.max(0, Math.round(toNum(harga_warga))) : target.harga_warga),
         harga_pengepul: isB3 ? 0 : (harga_pengepul !== undefined ? Math.max(0, Math.round(toNum(harga_pengepul))) : target.harga_pengepul),
         panduan_pilah: panduan_pilah !== undefined ? String(panduan_pilah).trim() : target.panduan_pilah,

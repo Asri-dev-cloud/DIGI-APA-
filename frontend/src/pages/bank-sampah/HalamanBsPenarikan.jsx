@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Search, Scale, Users, CalendarClock, CheckCircle2, ShieldAlert, X } from 'lucide-react';
 import { api, formatRupiah, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
+import { useAutoSync } from '../../hooks/useAutoSync';
 import patternGinkgoHijau from '../../assets/pattern-ginkgo-hijau.jpg';
 import FilterDropdown from '../../components/FilterDropdown';
 import KalenderInput from '../../components/KalenderInput';
@@ -22,21 +23,23 @@ export default function HalamanBsPenarikan() {
   const [bagiKeterangan, setBagiKeterangan] = useState('');
   const [submittingBagi, setSubmittingBagi] = useState(false);
 
-  const loadAll = async () => {
-    setLoading(true);
+  const loadAll = async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const wRes = await api.get('/warga', { params: { aktif: 'true' } });
       setWarga(wRes.data?.data || []);
     } catch (err) {
-      toast.error(getApiErrorMessage(err));
+      if (!silent) toast.error(getApiErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     loadAll();
   }, []);
+
+  useAutoSync(() => loadAll({ silent: true }), 15000);
 
   const stats = useMemo(() => {
     const totalWarga = warga.length;

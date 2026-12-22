@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Plus, Trash2, CheckCircle2, Clock, XCircle, Banknote, ClipboardList, Receipt, MessageCircle, HandCoins, Printer, BellRing, X } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
 import { buildWhatsAppUrl, isMobileDevice } from '../../lib/whatsapp';
+import { useAutoSync } from '../../hooks/useAutoSync';
 import FilterDropdown from '../../components/FilterDropdown';
 
 function escapeHtml(val) {
@@ -222,9 +223,11 @@ export default function HalamanKasPesanan() {
     setOpenOrderIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const loadAll = async () => {
-    setLoading(true);
-    setLoadingSales(true);
+  const loadAll = async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+      setLoadingSales(true);
+    }
     try {
       const [pRes, akRes, kRes, prRes] = await Promise.all([
         api.get('/kas/pesanan'),
@@ -239,16 +242,20 @@ export default function HalamanKasPesanan() {
       setProduk(prRes.data?.data || []);
       setSales([]);
     } catch (err) {
-      toast.error(getApiErrorMessage(err));
+      if (!silent) toast.error(getApiErrorMessage(err));
     } finally {
-      setLoading(false);
-      setLoadingSales(false);
+      if (!silent) {
+        setLoading(false);
+        setLoadingSales(false);
+      }
     }
   };
 
   useEffect(() => {
     loadAll();
   }, []);
+
+  useAutoSync(() => loadAll({ silent: true }), 12000);
 
   const unpaidOrders = useMemo(
     () => pesanan.filter((r) => r.status_bayar !== 'SUDAH_BAYAR' && r.status_pesanan !== 'DIBATALKAN'),

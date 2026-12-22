@@ -13,6 +13,7 @@ import {
   Recycle,
 } from 'lucide-react';
 import { api, formatRupiah, getApiErrorMessage } from '../../lib/klienApi';
+import { useAutoSync } from '../../hooks/useAutoSync';
 import patternGinkgoHijau from '../../assets/pattern-ginkgo-hijau.jpg';
 import FilterDropdown from '../../components/FilterDropdown';
 import MobileScrollHint from '../../components/MobileScrollHint';
@@ -53,21 +54,23 @@ export default function HalamanBsHarga() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const res = await api.get('/bank-sampah/kategori');
       setItems(res.data?.data || []);
     } catch (err) {
-      toast.error(getApiErrorMessage(err));
+      if (!silent) toast.error(getApiErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     loadData();
   }, []);
+
+  useAutoSync(() => loadData({ silent: true }), 15000);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -483,6 +486,7 @@ export default function HalamanBsHarga() {
                 >
                   <option value="kg">kg</option>
                   <option value="liter">liter</option>
+                  <option value="pcs">pcs</option>
                 </select>
               </div>
             </div>

@@ -27,6 +27,7 @@ export default function KerangkaAplikasi() {
 
   useEffect(() => {
     setQuickKasOpen(false);
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [pathname]);
 
   const handleBack = () => {
@@ -104,11 +105,10 @@ export default function KerangkaAplikasi() {
 
       {/* Main Content */}
       <main
-        className={`flex-1 w-full ${
-          isDashboard
-            ? 'px-0 pt-0 pb-20 lg:pb-8'
-            : 'max-w-7xl mx-auto px-4 pt-4 pb-20 sm:px-6 sm:pt-5 lg:px-8 lg:py-6'
-        }`}
+        className={`flex-1 w-full ${isDashboard
+          ? 'px-0 pt-0 pb-20 lg:pb-8'
+          : 'max-w-7xl mx-auto px-4 pt-4 pb-20 sm:px-6 sm:pt-5 lg:px-8 lg:py-6'
+          }`}
       >
         {/* Desktop Sub-page Breadcrumb */}
         {!isDashboard && (
@@ -162,108 +162,105 @@ export default function KerangkaAplikasi() {
         aria-label="Navigasi utama mobile"
         className="fixed bottom-0 inset-x-0 z-50 lg:hidden bg-white border-t border-slate-200/90 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] no-print"
       >
-          {/* Quick Action Floating Strip */}
-          {quickKasOpen && (
-            <div className="absolute -top-14 inset-x-0 flex items-center justify-center gap-2.5 px-4">
-              {hasModule('KAS') ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuickKasOpen(false);
-                      navigate('/kas/transaksi?catat=MASUK');
-                    }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0F4C36] text-white text-xs font-extrabold shadow-lg"
-                  >
-                    <ArrowDownLeft className="w-4 h-4 text-[#A3D929]" />
-                    <span>Kas Masuk</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuickKasOpen(false);
-                      navigate('/kas/transaksi?catat=KELUAR');
-                    }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#F06418] text-white text-xs font-extrabold shadow-lg"
-                  >
-                    <ArrowUpRight className="w-4 h-4" />
-                    <span>Kas Keluar</span>
-                  </button>
-                </>
-              ) : (
+        {/* Quick Action Floating Strip */}
+        {quickKasOpen && (
+          <div className="absolute -top-14 inset-x-0 flex items-center justify-center gap-2.5 px-4">
+            {hasModule('KAS') ? (
+              <>
                 <button
                   type="button"
                   onClick={() => {
                     setQuickKasOpen(false);
-                    navigate(hasModule('BANK_SAMPAH') ? '/bank-sampah/setoran' : '/pos/produk');
+                    navigate('/kas/transaksi?catat=MASUK');
                   }}
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0F4C36] text-white text-xs font-extrabold shadow-lg"
                 >
-                  <Plus className="w-4 h-4 text-[#A3D929]" />
-                  <span>
-                    {hasModule('BANK_SAMPAH') ? 'Catat Setoran' : 'Kelola Produk'}
-                  </span>
+                  <ArrowDownLeft className="w-4 h-4 text-[#A3D929]" />
+                  <span>Kas Masuk</span>
                 </button>
-              )}
-            </div>
-          )}
-
-          <div className="max-w-lg mx-auto h-16 grid grid-cols-3 items-stretch">
-            {/* 1. Beranda */}
-            <NavLink
-              to="/dashboard"
-              onClick={() => setQuickKasOpen(false)}
-              className={({ isActive }) =>
-                `relative flex flex-col items-center justify-center gap-1 text-[11px] transition-colors ${
-                  isActive ? 'text-[#0F4C36] font-extrabold' : 'text-slate-500 font-medium'
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <span className="absolute top-0 w-9 h-[3px] rounded-b-full bg-[#F06418]" />
-                  )}
-                  <Home className="w-5 h-5" />
-                  <span>Beranda</span>
-                </>
-              )}
-            </NavLink>
-
-            {/* 2. Catat (Center) */}
-            <button
-              type="button"
-              onClick={() => setQuickKasOpen((prev) => !prev)}
-              className={`relative flex flex-col items-center justify-center gap-1 text-[11px] transition-colors ${
-                quickKasOpen ? 'text-[#F06418] font-extrabold' : 'text-slate-500 font-medium'
-              }`}
-            >
-              <PlusCircle className="w-5 h-5 text-[#F06418]" />
-              <span>Catat</span>
-            </button>
-
-            {/* 3. Pesanan */}
-            <NavLink
-              to={hasModule('KAS') ? '/kas/pesanan' : '/bank-sampah/setoran'}
-              onClick={() => setQuickKasOpen(false)}
-              className={({ isActive }) =>
-                `relative flex flex-col items-center justify-center gap-1 text-[11px] transition-colors ${
-                  isActive ? 'text-[#0F4C36] font-extrabold' : 'text-slate-500 font-medium'
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <span className="absolute top-0 w-9 h-[3px] rounded-b-full bg-[#F06418]" />
-                  )}
-                  <ClipboardList className="w-5 h-5" />
-                  <span>{hasModule('KAS') ? 'Pesanan' : 'Setoran'}</span>
-                </>
-              )}
-            </NavLink>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickKasOpen(false);
+                    navigate('/kas/transaksi?catat=KELUAR');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#F06418] text-white text-xs font-extrabold shadow-lg"
+                >
+                  <ArrowUpRight className="w-4 h-4" />
+                  <span>Kas Keluar</span>
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickKasOpen(false);
+                  navigate(hasModule('BANK_SAMPAH') ? '/bank-sampah/setoran' : '/pos/produk');
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0F4C36] text-white text-xs font-extrabold shadow-lg"
+              >
+                <Plus className="w-4 h-4 text-[#A3D929]" />
+                <span>
+                  {hasModule('BANK_SAMPAH') ? 'Catat Setoran' : 'Kelola Produk'}
+                </span>
+              </button>
+            )}
           </div>
-        </nav>
+        )}
+
+        <div className="max-w-lg mx-auto h-16 grid grid-cols-3 items-stretch">
+          {/* 1. Beranda */}
+          <NavLink
+            to="/dashboard"
+            onClick={() => setQuickKasOpen(false)}
+            className={({ isActive }) =>
+              `relative flex flex-col items-center justify-center gap-1 text-[11px] transition-colors ${isActive ? 'text-[#0F4C36] font-extrabold' : 'text-slate-500 font-medium'
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <span className="absolute top-0 w-9 h-[3px] rounded-b-full bg-[#F06418]" />
+                )}
+                <Home className="w-5 h-5" />
+                <span>Beranda</span>
+              </>
+            )}
+          </NavLink>
+
+          {/* 2. Catat (Center) */}
+          <button
+            type="button"
+            onClick={() => setQuickKasOpen((prev) => !prev)}
+            className={`relative flex flex-col items-center justify-center gap-1 text-[11px] transition-colors ${quickKasOpen ? 'text-[#F06418] font-extrabold' : 'text-slate-500 font-medium'
+              }`}
+          >
+            <PlusCircle className="w-5 h-5 text-[#F06418]" />
+            <span>Catat</span>
+          </button>
+
+          {/* 3. Pesanan */}
+          <NavLink
+            to={hasModule('KAS') ? '/kas/pesanan' : '/bank-sampah/setoran'}
+            onClick={() => setQuickKasOpen(false)}
+            className={({ isActive }) =>
+              `relative flex flex-col items-center justify-center gap-1 text-[11px] transition-colors ${isActive ? 'text-[#0F4C36] font-extrabold' : 'text-slate-500 font-medium'
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <span className="absolute top-0 w-9 h-[3px] rounded-b-full bg-[#F06418]" />
+                )}
+                <ClipboardList className="w-5 h-5" />
+                <span>{hasModule('KAS') ? 'Pesanan' : 'Setoran'}</span>
+              </>
+            )}
+          </NavLink>
+        </div>
+      </nav>
     </div>
   );
 }

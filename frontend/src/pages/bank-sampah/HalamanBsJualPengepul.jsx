@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, Scale, Save, Recycle } from 'lucide-react';
+import { ArrowLeftRight, Scale, Save, Recycle, Wallet } from 'lucide-react';
 import { api, formatRupiah, formatTanggal, getApiErrorMessage, todayYmd } from '../../lib/klienApi';
 import KalenderInput from '../../components/KalenderInput';
 import patternGinkgoHijau from '../../assets/pattern-ginkgo-hijau.jpg';
 
 export default function HalamanBsJualPengepul() {
   const [riwayat, setRiwayat] = useState([]);
+  const [wargaList, setWargaList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -19,8 +19,12 @@ export default function HalamanBsJualPengepul() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const rRes = await api.get('/bank-sampah/jual-pengepul');
+      const [rRes, wRes] = await Promise.all([
+        api.get('/bank-sampah/jual-pengepul'),
+        api.get('/warga'),
+      ]);
       setRiwayat(rRes.data?.data || []);
+      setWargaList(wRes.data?.data || []);
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     } finally {
@@ -35,8 +39,10 @@ export default function HalamanBsJualPengepul() {
   const stats = useMemo(() => {
     const totalBeratJual = riwayat.reduce((s, r) => s + Number(r.total_berat || 0), 0);
     const totalDiterima = riwayat.reduce((s, r) => s + Number(r.total_nominal || 0), 0);
-    return { totalBeratJual, totalDiterima };
-  }, [riwayat]);
+    const totalSaldoBankSampah = wargaList.reduce((s, w) => s + Number(w.saldo_bank_sampah || 0), 0);
+    const selisih = totalDiterima - totalSaldoBankSampah;
+    return { totalBeratJual, totalDiterima, totalSaldoBankSampah, selisih };
+  }, [riwayat, wargaList]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -86,19 +92,12 @@ export default function HalamanBsJualPengepul() {
               Pencatatan untuk mencocokkan uang yang diterima dari Bank Sampah Bersinar dengan saldo Bank Sampah. Tidak menambah saldo dompet otomatis.
             </p>
           </div>
-          <Link
-            to="/dashboard"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/85 hover:bg-white text-[#0F4C36] text-xs font-extrabold shadow-xs transition-colors shrink-0"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Kembali ke Dashboard</span>
-          </Link>
         </div>
       </div>
 
-      {/* Ringkasan — Strip terbuka 2 kolom */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 sm:divide-x divide-[#D6DFC8] px-1">
-        <div className="sm:pr-5">
+      {/* Ringkasan — Strip terbuka 4 kolom */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-4 lg:divide-x divide-[#D6DFC8] px-1">
+        <div className="lg:pr-5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#577364] flex items-center gap-1.5">
             <Scale className="w-3.5 h-3.5 text-emerald-700" />
             Total Berat Terjual
@@ -108,13 +107,52 @@ export default function HalamanBsJualPengepul() {
           </p>
         </div>
 
-        <div className="sm:pl-5">
+        <div className="lg:px-5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#577364] flex items-center gap-1.5">
             <Recycle className="w-3.5 h-3.5 text-[#F06418]" />
             Diterima dari Bank Sampah Bersinar
           </p>
           <p className="font-display text-2xl font-extrabold text-[#F06418] mt-0.5">
             {formatRupiah(stats.totalDiterima)}
+          </p>
+        </div>
+
+        <div className="lg:px-5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#577364] flex items-center gap-1.5">
+            <Wallet className="w-3.5 h-3.5 text-[#0F4C36]" />
+            Saldo Bank Sampah (Warga)
+          </p>
+          <p className="font-display text-2xl font-extrabold text-[#0F4C36] mt-0.5">
+            {formatRupiah(stats.totalSaldoBankSampah)}
+          </p>
+        </div>
+
+        <div className="lg:pl-5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#577364] flex items-center gap-1.5">
+            <ArrowLeftRight className="w-3.5 h-3.5 text-[#436152]" />
+            Selisih (Penjualan − Saldo)
+          </p>
+          <p
+            className={`font-display text-2xl font-extrabold mt-0.5 ${
+              stats.selisih > 0
+                ? 'text-emerald-700'
+                : stats.selisih < 0
+                ? 'text-rose-600'
+                : 'text-[#0F4C36]'
+            }`}
+          >
+            {stats.selisih > 0
+              ? `+${formatRupiah(stats.selisih)}`
+              : stats.selisih < 0
+              ? `-${formatRupiah(Math.abs(stats.selisih))}`
+              : 'Rp 0'}
+          </p>
+          <p className="text-[11px] font-semibold text-[#577364] mt-0.5">
+            {stats.selisih > 0
+              ? 'Penjualan lebih besar dari saldo warga'
+              : stats.selisih < 0
+              ? 'Penjualan lebih kecil dari saldo warga'
+              : 'Sesuai / tidak ada selisih'}
           </p>
         </div>
       </div>
