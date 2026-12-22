@@ -169,7 +169,7 @@ CREATE TABLE IF NOT EXISTS jenis_sampah (
   kode VARCHAR(30) NOT NULL UNIQUE,
   nama_item VARCHAR(150) NOT NULL,
   kategori_utama VARCHAR(40) NOT NULL CHECK (kategori_utama IN ('Plastik', 'Kertas', 'Logam', 'Kaca', 'Lain-lain')),
-  satuan VARCHAR(20) NOT NULL CHECK (satuan IN ('kg', 'liter')),
+  satuan VARCHAR(20) NOT NULL CHECK (satuan IN ('kg', 'liter', 'pcs')),
   harga_warga INTEGER NOT NULL DEFAULT 0,
   harga_pengepul INTEGER NOT NULL DEFAULT 0,
   panduan_pilah TEXT,
